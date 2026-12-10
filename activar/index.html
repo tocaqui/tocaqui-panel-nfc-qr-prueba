@@ -136,6 +136,8 @@ body.tq-field-activator .brand small,body.tq-field-activator .tq-appearance-trig
 body.tq-field-activator .device-pill{min-height:32px;font-size:11px;background:#3d536b!important;border:1px solid #8598ad!important;color:#fff!important;padding-inline:9px}
 body.tq-field-activator .device-pill.offline{background:#653d16!important;border-color:#e8bb80!important}
 body.tq-field-activator .device-pill .dot{box-shadow:none}
+body.tq-field-activator #handoffBanner .copy{flex:1;min-width:0;overflow-wrap:anywhere}
+html body.tq-field-activator :is(#backToCards,#closeCardChoices){width:44px;min-width:44px;height:44px;border-radius:10px;padding:0;font-size:27px!important;line-height:1;flex:0 0 44px;background:#eaf2fc!important;color:#174374!important}
 body.tq-field-activator :is(.panel,.sheet,#studioCardDialog,#pickerOverlay){background:var(--field-panel)!important;border:1px solid var(--field-line)!important;color:var(--field-ink)!important;box-shadow:none!important;border-radius:16px}
 body.tq-field-activator :is(.panel-head h2,.hero h1,.success-wrap h2,.success-wrap p,.sheet-head strong,.studio-card-dialog header strong){color:var(--field-ink)!important}
 body.tq-field-activator :is(.panel-head p,.hero p,.chosen span,.summary-sub,.filter small,.choice small,.card small,.pager,#studioFilterCounts,.quick small,.recent-item small,.success-metrics,.loading){color:var(--field-muted)!important;font-size:13px!important;line-height:1.38}
@@ -245,7 +247,7 @@ body.tq-field-activator .notice{color:#614013!important;background:#fff4d9!impor
   <div id="handoffSearching" class="handoff-searching hidden" hidden><div class="spin"></div><div><strong>Buscando tarjeta escaneada…</strong><small>Sincronizando el último QR/NFC detectado.</small></div></div>
   <div id="handoffBanner" class="handoff-banner hidden">
     <div class="ico"><i class="fa-solid fa-qrcode" aria-hidden="true"></i></div>
-    <div class="copy"><div class="ey" id="handoffTitle">Tarjeta seleccionada</div><strong id="handoffCardNo">—</strong><small id="handoffCardMeta">Lista para asignar negocio.</small></div>
+    <div class="copy"><div class="ey" id="handoffTitle">Tarjeta seleccionada</div><strong id="handoffCardNo">—</strong><small id="handoffCardMeta">Lista para asignar negocio.</small></div><button id="backToCards" type="button" class="mini-btn card-close" aria-label="Volver al selector de tarjetas" title="Volver al selector"><span aria-hidden="true">×</span></button>
   </div>
 
   <section class="hero tq-dynamic-activator" hidden>
@@ -288,7 +290,7 @@ body.tq-field-activator .notice{color:#614013!important;background:#fff4d9!impor
 
   <section id="configPanel" class="panel hidden">
     <div class="panel-head"><h2>Revisar activación</h2></div>
-    <div class="review-row"><div id="selectedCardBox" class="chosen"></div><button id="changeStudioCard" class="mini-btn" type="button">Cambiar tarjeta</button></div><div class="review-row review-business"><div><small>Negocio</small><strong id="reviewBusiness"></strong></div><button id="changeReviewBusiness" class="mini-btn" type="button">Cambiar</button></div><div id="summaryBox" class="summary"><div class="summary-label">Destino</div><div id="summaryMain" class="summary-main"></div><div id="summarySub" class="summary-sub"></div><a id="testDestination" class="tq-test-destination hidden" target="_blank" rel="noopener noreferrer">Probar enlace ↗</a></div><details id="advancedActivation"><summary>Cambiar destino y opciones</summary>
+    <div class="review-row"><div id="selectedCardBox" class="chosen"></div><button id="changeStudioCard" class="mini-btn" type="button">‹ Volver a tarjetas</button></div><div class="review-row review-business"><div><small>Negocio</small><strong id="reviewBusiness"></strong></div><button id="changeReviewBusiness" class="mini-btn" type="button">Cambiar</button></div><div id="summaryBox" class="summary"><div class="summary-label">Destino</div><div id="summaryMain" class="summary-main"></div><div id="summarySub" class="summary-sub"></div><a id="testDestination" class="tq-test-destination hidden" target="_blank" rel="noopener noreferrer">Probar enlace ↗</a></div><details id="advancedActivation"><summary>Cambiar destino y opciones</summary>
     <div class="destinations">
       <button class="dest active" data-dest="google_review"><i class="fa-brands fa-google" aria-hidden="true"></i> Google Reseñas<small>Directo a reseña</small></button>
       <button class="dest" data-dest="review_gate"><i class="fa-solid fa-star-half-stroke" aria-hidden="true"></i> Experiencia<small>Experiencia + reseña</small></button>
@@ -314,7 +316,7 @@ body.tq-field-activator .notice{color:#614013!important;background:#fff4d9!impor
   </div>
 </footer>
 
-<dialog id="studioCardDialog" class="studio-card-dialog" aria-label="Seleccionar tarjeta"><header><strong>Seleccionar tarjeta</strong><button id="closeCardChoices" type="button" class="mini-btn" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button></header><div class="studio-card-controls">    <div class="search"><input id="cardSearch" class="input" autocomplete="off" aria-label="Buscar tarjeta por folio, TAG, lote o diseño" placeholder="Buscar folio, TAG, lote o diseño…"></div>
+<dialog id="studioCardDialog" class="studio-card-dialog" aria-label="Seleccionar tarjeta"><header><strong>Seleccionar tarjeta</strong><button id="closeCardChoices" type="button" class="mini-btn" aria-label="Cerrar selector" title="Cerrar selector"><span aria-hidden="true">×</span></button></header><div class="studio-card-controls">    <div class="search"><input id="cardSearch" class="input" autocomplete="off" aria-label="Buscar tarjeta por folio, TAG, lote o diseño" placeholder="Buscar folio, TAG, lote o diseño…"></div>
     <div id="categoryChips" class="chips" hidden></div><div id="studioFilterCounts" class="studio-filter-counts"></div><button id="clearStudioFilters" type="button" class="mini-btn">Limpiar filtros</button>
     <div class="filter-row">
       <button id="batchFilterBtn" class="filter"><small>Lote</small><strong>Todos los lotes</strong></button>
@@ -330,7 +332,7 @@ body.tq-field-activator .notice{color:#614013!important;background:#fff4d9!impor
 <script>
 (function(){
 'use strict';
-var BUILD='2026.12.10.activador-niebla-1';
+var BUILD='2026.12.10.activador-niebla-2';
 var API='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-private-workshop';
 var DEVICE='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-device-activation';
 var KEY='sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3';
@@ -382,7 +384,7 @@ async function resume(){
   var found=false;
   state.cards=state.cards.map(function(c){if(c.id===out.handoffCard.id){found=true;return out.handoffCard}return c});
   if(!found)state.cards.push(out.handoffCard);
-  state.card=out.handoffCard;state.physicalVerified=true;state.physicalMismatch='';
+  rememberCardPicker();state.card=out.handoffCard;state.physicalVerified=true;state.physicalMismatch='';
   if(out.handoffCard.batchId){state.batch=out.handoffCard.batchId;state.batchLocked=true;localStorage.setItem('tocaqui_activator_batch_v2',out.handoffCard.batchId);localStorage.setItem('tocaqui_activator_batch_locked_v2','1')}
   cacheSet('tocaqui_activator_cards_v1',state.cards);
  }
@@ -400,7 +402,7 @@ function applyRequestedCard(){
  var c=state.cards.find(function(x){return [x.id,x.trackingCode,x.serialNumber].some(function(v){return String(v||'').toUpperCase()===code})});
  if(!c)return false;
  if(c.status==='active'){toast(cardNo(c)+' ya está activa.');state.requestedCardCode='';clearPendingHandoff();return true}
- state.card=c;state.physicalVerified=state.externalHandoff&&state.externalHandoffStatus==='ok';state.physicalMismatch='';
+ rememberCardPicker();state.card=c;state.physicalVerified=state.externalHandoff&&state.externalHandoffStatus==='ok';state.physicalMismatch='';
  if(c.batchId){state.batch=c.batchId;state.batchLocked=true;localStorage.setItem('tocaqui_activator_batch_v2',c.batchId);localStorage.setItem('tocaqui_activator_batch_locked_v2','1')}
  state.requestedCardCode='';
  return true;
@@ -415,7 +417,7 @@ async function claimActivationHandoff(){
   var found=false;
   state.cards=state.cards.map(function(c){if(c.id===out.card.id){found=true;return out.card}return c});
   if(!found)state.cards.push(out.card);
-  state.card=out.card;state.physicalVerified=true;state.physicalMismatch='';
+  rememberCardPicker();state.card=out.card;state.physicalVerified=true;state.physicalMismatch='';
   if(out.card.batchId){state.batch=out.card.batchId;state.batchLocked=true;localStorage.setItem('tocaqui_activator_batch_v2',out.card.batchId);localStorage.setItem('tocaqui_activator_batch_locked_v2','1')}
   cacheSet('tocaqui_activator_cards_v1',state.cards);
   state.handoffChecking=false;renderBusiness();
@@ -480,7 +482,32 @@ function renderCards(){
  var bs=batches().find(function(x){return x.id===state.batch});$('batchFilterBtn').querySelector('strong').textContent=state.batch==='all'?'Todos los lotes':(bs?bs.label:state.batch);$('batchFilterBtn').classList.toggle('locked',state.batchLocked);
  var ds=designs().find(function(x){return x.id===state.design});$('designFilterBtn').querySelector('strong').textContent=state.design==='all'?'Todos los diseños':(ds?ds.label:state.design);renderProgress()
 }
-function selectCard(id){var c=state.cards.find(function(x){return x.id===id});if(!c||c.status==='active')return;var dlg=$('studioCardDialog');if(dlg.open)dlg.close();state.card=c;state.physicalVerified=false;state.physicalMismatch='';if(state.batch==='all'&&c.batchId)lockBatch(c.batchId);renderAll();if(state.business)$('configPanel').scrollIntoView({block:'nearest'});else $('businessPanel').scrollIntoView({block:'nearest'})}
+function rememberCardPicker(){
+ if(!state.cardPickerBefore)state.cardPickerBefore={
+  batch:state.batch,batchLocked:state.batchLocked,design:state.design,category:state.category,
+  page:state.page,term:$('cardSearch').value
+ };
+}
+function returnToCards(){
+ if(state.activating)return;
+ var previous=state.cardPickerBefore;
+ state.card=null;state.physicalVerified=false;state.physicalMismatch='';
+ state.cardPickerBefore=null;state.requestedCardCode='';clearPendingHandoff();
+ setActivationStatus('','');
+ if(previous){
+  state.batch=previous.batch;state.batchLocked=previous.batchLocked;state.design=previous.design;
+  state.category=previous.category;state.page=previous.page;$('cardSearch').value=previous.term;
+  try{
+   if(previous.batch==='all')localStorage.removeItem('tocaqui_activator_batch_v2');
+   else localStorage.setItem('tocaqui_activator_batch_v2',previous.batch);
+   if(previous.batchLocked)localStorage.setItem('tocaqui_activator_batch_locked_v2','1');
+   else localStorage.removeItem('tocaqui_activator_batch_locked_v2');
+  }catch(e){}
+  validateLockedBatch();
+ }
+ openCardSelector();
+}
+function selectCard(id){var c=state.cards.find(function(x){return x.id===id});if(!c||c.status==='active')return;rememberCardPicker();var dlg=$('studioCardDialog');if(dlg.open)dlg.close();state.card=c;state.physicalVerified=false;state.physicalMismatch='';if(state.batch==='all'&&c.batchId)lockBatch(c.batchId);renderAll();if(state.business)$('configPanel').scrollIntoView({block:'nearest'});else $('businessPanel').scrollIntoView({block:'nearest'})}
 function makeDestination(){if(state.destination==='google_review'||state.destination==='review_gate')return state.business&&state.business.placeId?'https://search.google.com/local/writereview?placeid='+encodeURIComponent(state.business.placeId):'';var raw=$('customUrl').value.trim();if(state.destination==='whatsapp'){var digits=raw.replace(/\D/g,'');if(digits.length<8)return '';return 'https://wa.me/'+digits}if(state.destination==='instagram'){var user=raw.replace(/^@/,'');if(/^[a-z0-9_.]{1,30}$/i.test(user))return 'https://www.instagram.com/'+user+'/';try{var u=new URL(raw);return u.protocol==='https:'&&['instagram.com','www.instagram.com'].includes(u.hostname)?u.href:''}catch(e){return ''}}return /^https:\/\//i.test(raw)?raw:''}
 function renderConfig(){if(!state.card||!state.business)return;$('reviewBusiness').textContent=state.business.name;var t=templateFor(state.card);$('selectedCardBox').innerHTML='<div class="check">✓</div><div class="copy"><strong>'+esc(cardNo(state.card))+'</strong><span>'+esc((state.card.batchName||state.card.batchId||'Sin lote')+' · '+(t?t.name:'Sin diseño'))+'</span></div>';Array.from(document.querySelectorAll('.dest')).forEach(function(b){b.classList.toggle('active',b.getAttribute('data-dest')===state.destination)});show('customWrap',state.destination==='custom_url'||state.destination==='whatsapp'||state.destination==='instagram');$('customUrl').placeholder=state.destination==='whatsapp'?'+56 9 1234 5678':state.destination==='instagram'?'@usuario o enlace':'https://…';var cl=state.clients.find(function(c){return c.id===state.clientId});$('clientBtn').querySelector('strong').textContent=cl?(cl.name+(cl.company?' · '+cl.company:'')):'Asignar cliente';var url=makeDestination();var destLabel={google_review:'Google Reseñas',review_gate:'Experiencia + reseña',whatsapp:'WhatsApp',instagram:'Instagram',custom_url:'URL / Catálogo'}[state.destination]||state.destination;$('summaryMain').textContent=destLabel;$('summarySub').textContent=url||'Completa el destino';var test=$('testDestination');if(url){test.href=url;show('testDestination',true)}else{test.removeAttribute('href');show('testDestination',false)}var ps=$('physicalStatus'),pst=$('physicalStatusText');ps.className='physical-status '+(state.physicalVerified?'ok':state.physicalMismatch?'bad':'');pst.textContent=state.physicalVerified?'QR leído · '+cardNo(state.card):(state.physicalMismatch||'QR físico aún no verificado');$('verifyPhysicalBtn').textContent=state.physicalVerified?'Verificado ✓':'Verificar QR';$('bottomSummary').textContent=state.business.name+' · '+cardNo(state.card)+' · '+destLabel+(state.physicalVerified?' · QR verificado':'');$('activateBtn').disabled=!url||!!state.activating||state.card.status==='active'||!!state.physicalMismatch||!navigator.onLine}
 function renderRecent(){state.recent=state.recent.slice(0,5);$('recentCount').textContent=String(state.recent.length);$('recentList').innerHTML=state.recent.length?state.recent.map(function(r){var d=new Date(r.at);return '<div class="recent-item"><div><strong>'+esc(r.business)+' · '+esc(r.card)+'</strong><small>'+esc(r.destination)+'</small></div><time>'+d.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+'</time></div>'}).join(''):'<div class="recent-item"><small>Aún no hay activaciones en esta sesión.</small></div>'}
@@ -523,7 +550,7 @@ $('businessSearch').addEventListener('input',function(){
   }
  },220)
 });
-$('changeStudioCard').onclick=function(){if(state.activating)return;setActivationStatus('','');state.card=null;state.physicalVerified=false;state.physicalMismatch='';openCardSelector()};$('clearStudioFilters').onclick=function(){state.design='all';state.category='Todos';$('cardSearch').value='';state.page=1;renderCards()};function openCardSelector(){renderAll();renderCards();var dlg=$('studioCardDialog');if(!dlg.open)dlg.showModal()}$('openCardChoices').onclick=openCardSelector;$('manualCardBtn').onclick=openCardSelector;$('closeCardChoices').onclick=function(){$('studioCardDialog').close()};$('changeReviewBusiness').onclick=function(){if(state.activating)return;state.business=null;renderAll();$('businessSearch').focus()};
+$('backToCards').onclick=returnToCards;$('changeStudioCard').onclick=returnToCards;$('clearStudioFilters').onclick=function(){state.design='all';state.category='Todos';$('cardSearch').value='';state.page=1;renderCards()};function openCardSelector(){renderAll();renderCards();var dlg=$('studioCardDialog');if(!dlg.open)dlg.showModal()}$('openCardChoices').onclick=openCardSelector;$('manualCardBtn').onclick=openCardSelector;$('closeCardChoices').onclick=function(){$('studioCardDialog').close()};$('studioCardDialog').addEventListener('close',function(){if(!state.card){var trigger=$(state.business?'openCardChoices':'manualCardBtn');if(trigger)trigger.focus({preventScroll:true})}});$('changeReviewBusiness').onclick=function(){if(state.activating)return;state.business=null;renderAll();$('businessSearch').focus()};
 $('changeBusiness').onclick=function(){state.business=null;state.card=null;renderAll();setTimeout(function(){$('businessSearch').focus()},80)};
 $('cardSearch').addEventListener('input',function(){state.page=1;renderCards()});$('prevPage').onclick=function(){state.page=Math.max(1,state.page-1);renderCards()};$('nextPage').onclick=function(){state.page++;renderCards()};
 function openLotPicker(){var items=[{id:'all',label:'Todos los lotes',sub:'Ver todas las tarjetas'}].concat(batches().map(function(b){return {id:b.id,label:b.label,sub:b.pending+' disponibles de '+b.total}}));picker('Elegir lote',items,state.batch,lockBatch)}
@@ -532,7 +559,7 @@ $('designFilterBtn').onclick=function(){picker('Filtrar por diseño',[{id:'all',
 $('clientBtn').onclick=function(){picker('Cliente opcional',[{id:'',label:'Sin cliente',sub:'Asignar después'}].concat(state.clients.map(function(c){return {id:c.id,label:c.name,sub:c.company||c.email||c.phone||''}})),state.clientId,function(id){state.clientId=id;renderConfig()})};
 Array.from(document.querySelectorAll('.dest')).forEach(function(b){b.onclick=function(){state.destination=b.getAttribute('data-dest');renderConfig()}});$('customUrl').addEventListener('input',renderConfig);
 $('pickerClose').onclick=function(){show('pickerOverlay',false)};$('pickerOverlay').onclick=function(e){if(e.target===this)show('pickerOverlay',false)};
-function resetFlow(keepBusiness){if(state.activating)return;setActivationStatus('','');state.card=null;state.clientId='';state.destination='google_review';state.physicalVerified=false;state.physicalMismatch='';$('customUrl').value='';if(!keepBusiness){state.business=null;$('businessSearch').value=''}renderAll()}
+function resetFlow(keepBusiness){if(state.activating)return;state.cardPickerBefore=null;setActivationStatus('','');state.card=null;state.clientId='';state.destination='google_review';state.physicalVerified=false;state.physicalMismatch='';$('customUrl').value='';if(!keepBusiness){state.business=null;$('businessSearch').value=''}renderAll()}
 $('resetBtn').onclick=function(){resetFlow(false);window.scrollTo({top:0,behavior:'smooth'})};
 function destinationLabel(){return {google_review:'Google Reseñas',review_gate:'Experiencia + reseña',whatsapp:'WhatsApp',instagram:'Instagram',custom_url:'URL / Catálogo'}[state.destination]||state.destination}
 function nextPendingSameBatch(){var batch=state.batch!=='all'?state.batch:(state.card&&state.card.batchId);if(!batch)return null;return state.cards.filter(function(c){return c.status!=='active'&&(c.batchId||'legacy')===batch}).sort(function(a,b){return String(cardNo(a)).localeCompare(String(cardNo(b)),'es',{numeric:true})})[0]||null}
@@ -545,7 +572,7 @@ $('activateBtn').onclick=async function(){
   var card=Object.assign({},original,{status:'active',clientId:state.clientId||null,businessName:businessName,businessAddress:state.business.address||'',placeId:state.business.placeId||null,functionType:(state.destination==='google_review'||state.destination==='review_gate')?state.destination:'custom_url',destinationType:state.destination,dynamicUrl:url,updatedAt:now});
   var out=await api({action:'activateCard',card:card});
   if(!out.card||out.card.id!==original.id||out.card.status!=='active')throw new Error('No se pudo confirmar el estado de esta tarjeta.');
-  inventoryRevision++;state.cards=state.cards.map(function(c){return c.id===out.card.id?out.card:c});state.card=out.card;clearPendingHandoff();
+  inventoryRevision++;state.cards=state.cards.map(function(c){return c.id===out.card.id?out.card:c});state.card=out.card;state.cardPickerBefore=null;clearPendingHandoff();
   cacheSet('tocaqui_activator_cards_v1',state.cards);notifyCoreChange(out.card);renderAll();
   state.recent.unshift({card:cardNo(out.card),business:businessName,destination:destName,at:Date.now(),batch:out.card.batchId||''});state.recent=state.recent.slice(0,5);cacheSet('tocaqui_activator_recent_v2',state.recent);
   state.lastActivatedUrl=baseTagUrl(out.card,true);
@@ -581,7 +608,7 @@ $('backBtn').onclick=function(){
   toast('Acceso restringido · Este acceso solo permite activación y verificación.');
 };
 $('finishBtn').onclick=function(){show('successOverlay',false);resetFlow(false);window.scrollTo({top:0,behavior:'smooth'})};
-$('nextCardBtn').onclick=function(){var next=nextPendingSameBatch();if(!next){show('successOverlay',false);toast('No quedan tarjetas pendientes en este lote.');return}show('successOverlay',false);state.card=next;state.clientId='';state.destination='google_review';state.physicalVerified=false;state.physicalMismatch='';$('customUrl').value='';renderAll();setTimeout(function(){$('configPanel').scrollIntoView({behavior:'smooth',block:'start'})},60)};
+$('nextCardBtn').onclick=function(){var next=nextPendingSameBatch();if(!next){show('successOverlay',false);toast('No quedan tarjetas pendientes en este lote.');return}show('successOverlay',false);rememberCardPicker();state.card=next;state.clientId='';state.destination='google_review';state.physicalVerified=false;state.physicalMismatch='';$('customUrl').value='';renderAll();setTimeout(function(){$('configPanel').scrollIntoView({behavior:'smooth',block:'start'})},60)};
 $('recentToggle').onclick=function(){var el=$('recentList');el.style.display=el.style.display==='block'?'none':'block'};
 function resolveCard(raw){raw=String(raw||'');var tag=(raw.match(/TAG-[A-Z0-9-]+/i)||[])[0],serial=(raw.match(/TQ-\d+/i)||[])[0];return state.cards.find(function(c){return (tag&&[c.id,c.trackingCode].some(function(v){return String(v||'').toUpperCase()===tag.toUpperCase()}))||(serial&&String(c.serialNumber||'').toUpperCase()===serial.toUpperCase())})}
 async function toggleTorch(){
@@ -625,11 +652,11 @@ async function startScanner(purpose){
       if(state.scanPurpose==='verify'||c.status!=='active'){$('scannerOverlay').classList.add('detected');$('scannerMessage').textContent='QR detectado';await new Promise(function(resolve){setTimeout(resolve,250)});if(state.scanGeneration!==generation)return;}
       if(state.scanPurpose==='verify'){
        stopScanner();
-       if(!state.card){state.card=c;state.physicalVerified=true;state.physicalMismatch='';if(c.batchId)lockBatch(c.batchId);renderAll();return}
+       if(!state.card){rememberCardPicker();state.card=c;state.physicalVerified=true;state.physicalMismatch='';if(c.batchId)lockBatch(c.batchId);renderAll();return}
        if(c.id===state.card.id){state.physicalVerified=true;state.physicalMismatch='';renderConfig();toast('QR leído · '+cardNo(c)+' coincide con esta tarjeta.');return}
        state.physicalVerified=false;state.physicalMismatch='El QR físico corresponde a '+cardNo(c)+', no a '+cardNo(state.card)+'.';renderConfig();toast(state.physicalMismatch,'error');return
       }
-      if(c.status!=='active'){stopScanner();state.card=c;state.physicalVerified=true;state.physicalMismatch='';if(c.batchId)lockBatch(c.batchId);renderAll();if(!state.business){$('preselectedCardHint').textContent='Tarjeta '+cardNo(c)+' detectada. Ahora selecciona el negocio.';$('businessPanel').scrollIntoView({behavior:'smooth',block:'start'})}return}
+      if(c.status!=='active'){stopScanner();rememberCardPicker();state.card=c;state.physicalVerified=true;state.physicalMismatch='';if(c.batchId)lockBatch(c.batchId);renderAll();if(!state.business){$('preselectedCardHint').textContent='Tarjeta '+cardNo(c)+' detectada. Ahora selecciona el negocio.';$('businessPanel').scrollIntoView({behavior:'smooth',block:'start'})}return}
       $('scannerMessage').textContent='Esta tarjeta ya está activa.'
      }else $('scannerMessage').textContent='QR leído, pero no corresponde a una tarjeta cargada.'
     }
