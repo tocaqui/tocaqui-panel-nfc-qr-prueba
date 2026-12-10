@@ -220,6 +220,105 @@ body.tq-field-activator #selectedCardBox .copy span{white-space:normal;overflow-
 body.tq-field-activator .summary-main{line-height:1.24;overflow-wrap:anywhere}
 body.tq-field-activator .physical-status .mini-btn{white-space:nowrap}
 body.tq-field-activator .notice{color:#614013!important;background:#fff4d9!important;border-color:#dac293!important;font-size:13px!important}
+</style><style id="tq-inventory-neutral">
+/* Card selector: neutral, compact, touchable. Never changes inventory behavior. */
+html body.tq-field-activator :is(#studioCardDialog,#pickerOverlay){
+ --picker-bg:#f9f9f7;--picker-ink:#23282d;--picker-muted:#505963;--picker-line:#d6dad9;
+ --picker-control:#f3f4f2;--picker-press:#e4e8e6;
+ color:var(--picker-ink)!important;background:var(--picker-bg)!important;border:1px solid var(--picker-line)!important;
+ border-radius:20px!important;box-shadow:0 12px 38px #171c282e!important;
+ width:min(500px,calc(100% - 20px));inset:auto 0 max(8px,env(safe-area-inset-bottom,0px));max-height:min(86dvh,640px);
+ padding:0;scroll-padding-top:70px;color-scheme:light
+}
+html body.tq-field-activator :is(#studioCardDialog,#pickerOverlay)::backdrop{background:#242b36a3}
+html body.tq-field-activator #studioCardDialog>header,
+html body.tq-field-activator #pickerOverlay>.sheet-head{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ padding:14px 15px 10px;background:var(--picker-bg)!important;border-bottom:0!important
+}
+html body.tq-field-activator :is(#studioCardDialog>header,#pickerOverlay>.sheet-head) strong{
+ color:var(--picker-ink)!important;font-size:17px!important;font-weight:780;letter-spacing:-.02em
+}
+html body.tq-field-activator :is(#closeCardChoices,#pickerClose){
+ min-width:44px;min-height:44px;width:auto;flex:0 0 auto;padding-inline:10px;
+ background:var(--picker-control)!important;color:var(--picker-ink)!important;
+ border:1px solid var(--picker-line)!important;border-radius:11px!important;
+ box-shadow:0 1px 1px #10172213!important
+}
+html body.tq-field-activator #studioCardDialog .studio-card-controls{
+ padding:2px 15px 8px;border-bottom:0;display:grid;gap:6px
+}
+html body.tq-field-activator #studioCardDialog .studio-card-controls>.search{margin:0}
+html body.tq-field-activator #studioCardDialog :is(.search,.input){
+ background:#fff!important;color:var(--picker-ink)!important;border-color:var(--picker-line)!important;border-radius:10px!important
+}
+html body.tq-field-activator #studioCardDialog .input::placeholder{color:var(--picker-muted)!important}
+html body.tq-field-activator #studioCardDialog :is(.filter-row,.search){margin:0}
+html body.tq-field-activator #studioCardDialog :is(.filter,.pager button){
+ background:var(--picker-control)!important;color:var(--picker-ink)!important;border:1px solid var(--picker-line)!important;
+ border-radius:10px!important;box-shadow:0 2px 0 #d6dad8!important;min-height:44px;min-width:0;transition:transform .10s,box-shadow .10s,background .10s
+}
+html body.tq-field-activator #studioCardDialog .filter{padding:6px 10px;text-align:left}
+html body.tq-field-activator #studioCardDialog .filter strong{color:var(--picker-ink)!important;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body.tq-field-activator #studioCardDialog :is(.filter small,#studioFilterCounts,.pager){color:var(--picker-muted)!important;font-size:11px!important}
+html body.tq-field-activator #studioCardDialog #studioFilterCounts{line-height:1.3}
+html body.tq-field-activator #studioCardDialog .studio-card-results{padding:0 15px 12px;background:transparent!important;color:var(--picker-ink)}
+html body.tq-field-activator #studioCardDialog .inventory-list-label{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px 5px;
+ color:var(--picker-muted);font-size:11px;font-weight:750;letter-spacing:.035em
+}
+html body.tq-field-activator #studioCardDialog #cards{
+ border:1px solid var(--picker-line);border-radius:11px;background:#fff!important;overflow:hidden
+}
+html body.tq-field-activator #studioCardDialog #cards button.card{
+ grid-template-columns:34px minmax(0,1fr) 16px!important;gap:0 9px;padding:6px 9px!important;min-height:50px!important;
+ border-bottom:1px solid #e2e5e4!important;box-shadow:none!important;align-items:center;
+ color:var(--picker-ink)!important;background:#fff!important;position:relative
+}
+html body.tq-field-activator #studioCardDialog #cards button.card:last-child{border-bottom:0!important}
+html body.tq-field-activator #studioCardDialog #cards button.card .thumb{
+ width:32px;height:32px;background:#eff1ef!important;border-color:#dedfdb!important;border-radius:7px!important
+}
+html body.tq-field-activator #studioCardDialog #cards button.card strong{color:var(--picker-ink)!important;line-height:1.2;font-size:14px}
+html body.tq-field-activator #studioCardDialog #cards button.card small{color:var(--picker-muted)!important;font-size:12px!important;line-height:1.2}
+html body.tq-field-activator #studioCardDialog #cards button.card .tag{display:none!important}
+html body.tq-field-activator #studioCardDialog #cards button.card .inventory-arrow{
+ grid-column:3;grid-row:1/3;align-self:center;justify-self:center;color:#606a72;font-size:20px;line-height:1
+}
+html body.tq-field-activator #studioCardDialog .pager{
+ margin-top:8px;padding:0;background:transparent!important;gap:6px
+}
+html body.tq-field-activator #studioCardDialog .pager button{padding:0 9px;font-size:12px!important}
+html body.tq-field-activator #studioCardDialog .pager button:disabled{box-shadow:none!important;opacity:.5}
+html body.tq-field-activator #pickerOverlay .sheet-body{padding:0 15px 12px;max-height:min(67dvh,500px)}
+html body.tq-field-activator #pickerOverlay button.choice{
+ background:#fff!important;border:1px solid var(--picker-line)!important;color:var(--picker-ink)!important;min-height:46px
+}
+html body.tq-field-activator #pickerOverlay button.choice.active{background:#e4e8e6!important;border-color:#909d97!important}
+html body.tq-field-activator #pickerOverlay button.choice :is(strong,em){color:var(--picker-ink)!important}
+html body.tq-field-activator #pickerOverlay button.choice small{color:var(--picker-muted)!important}
+html body.tq-field-activator :is(#studioCardDialog,#pickerOverlay) :focus-visible{outline:2px solid #506961!important;outline-offset:-3px!important}
+@media(hover:hover){
+ html body.tq-field-activator #studioCardDialog #cards button.card:hover{background:#edf1ee!important}
+}
+html body.tq-field-activator #studioCardDialog #cards button.card:active{background:#e4e8e6!important}
+html body.tq-field-activator #studioCardDialog :is(.filter,.pager button):active:not(:disabled){
+ transform:translateY(1px);box-shadow:0 0 0 #d6dad8!important
+}
+
+html body.tq-field-activator #studioCardDialog[open]{display:flex;flex-direction:column;overflow:hidden}
+html body.tq-field-activator #studioCardDialog>header,
+html body.tq-field-activator #studioCardDialog>.studio-card-controls{flex:0 0 auto}
+html body.tq-field-activator #studioCardDialog .studio-card-results{
+ display:flex;flex-direction:column;flex:1 1 auto;min-height:0;max-height:none;overflow:hidden
+}
+html body.tq-field-activator #studioCardDialog #cards{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+html body.tq-field-activator #studioCardDialog :is(.inventory-list-label,.pager){flex:0 0 auto;position:static}
+html body.tq-field-activator #studioCardDialog #pageLabel{color:var(--picker-muted)!important}
+@media(max-height:470px){
+ html body.tq-field-activator #studioCardDialog[open]{display:block;overflow:auto}
+ html body.tq-field-activator #studioCardDialog .studio-card-results{display:block}
+}
 </style></head>
 <body class="tq-field-activator">
 <div class="app">
@@ -316,13 +415,13 @@ body.tq-field-activator .notice{color:#614013!important;background:#fff4d9!impor
   </div>
 </footer>
 
-<dialog id="studioCardDialog" class="studio-card-dialog" aria-label="Seleccionar tarjeta"><header><strong>Seleccionar tarjeta</strong><button id="closeCardChoices" type="button" class="mini-btn" aria-label="Cerrar selector" title="Cerrar selector"><span aria-hidden="true">×</span></button></header><div class="studio-card-controls">    <div class="search"><input id="cardSearch" class="input" autocomplete="off" aria-label="Buscar tarjeta por folio, TAG, lote o diseño" placeholder="Buscar folio, TAG, lote o diseño…"></div>
+<dialog id="studioCardDialog" class="studio-card-dialog" aria-label="Seleccionar tarjeta"><header><strong>Seleccionar tarjeta</strong><button id="closeCardChoices" type="button" class="mini-btn" aria-label="Cerrar selector" title="Cerrar selector"><span aria-hidden="true">×</span></button></header><div class="studio-card-controls">    <div class="search"><input id="cardSearch" class="input" autocomplete="off" aria-label="Buscar tarjeta por folio, TAG, lote o diseño" placeholder="Buscar folio o diseño…"></div>
     <div id="categoryChips" class="chips" hidden></div><div id="studioFilterCounts" class="studio-filter-counts"></div><button id="clearStudioFilters" type="button" class="mini-btn">Limpiar filtros</button>
     <div class="filter-row">
       <button id="batchFilterBtn" class="filter"><small>Lote</small><strong>Todos los lotes</strong></button>
       <button id="designFilterBtn" class="filter"><small>Diseño</small><strong>Todos los diseños</strong></button>
     </div>
-</div><div class="studio-card-results"><div id="cards" class="cards"></div>
+</div><div class="studio-card-results"><div class="inventory-list-label"><span>Tarjeta y diseño</span><span>Elegir</span></div><div id="cards" class="cards"></div>
     <div class="pager"><button id="prevPage" class="btn ghost">Anterior</button><span id="pageLabel">1 / 1</span><button id="nextPage" class="btn ghost">Siguiente</button></div>
   </div></dialog>
 <dialog id="pickerOverlay" aria-labelledby="pickerTitle"><div class="sheet-head"><strong id="pickerTitle">Seleccionar</strong><button id="pickerClose" class="btn ghost">Cerrar</button></div><div id="pickerBody" class="sheet-body"></div></dialog>
@@ -332,7 +431,7 @@ body.tq-field-activator .notice{color:#614013!important;background:#fff4d9!impor
 <script>
 (function(){
 'use strict';
-var BUILD='2026.12.10.activador-niebla-2';
+var BUILD='2026.12.10.activador-niebla-3';
 var API='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-private-workshop';
 var DEVICE='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-device-activation';
 var KEY='sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3';
@@ -475,8 +574,8 @@ function renderSteps(){var hasB=!!state.business,hasC=!!state.card;$('step1').cl
 function renderBusiness(){if(state.business){show('businessSearchWrap',false);show('businessChosen',true);$('businessName').textContent=state.business.name;$('businessAddress').textContent=state.business.address||state.business.placeId}else{show('businessSearchWrap',true);show('businessChosen',false)}var detected=!!state.card&&!state.business;show('preselectedCardHint',false);show('handoffBanner',detected);show('handoffSearching',false);if(detected){$('handoffTitle').textContent=state.physicalVerified?'QR leído':'Tarjeta seleccionada';$('preselectedCardHint').textContent='Tarjeta '+cardNo(state.card)+' detectada. Ahora selecciona el negocio.';$('handoffCardNo').textContent=cardNo(state.card);$('handoffCardMeta').textContent=(state.card.batchName||state.card.batchId||'Sin lote')+' · '+(state.card.trackingCode||state.card.id||'');}renderSteps()}
 function renderCategories(){$('categoryChips').innerHTML=categories().map(function(c){return '<button class="chip '+(state.category===c?'active':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>'}).join('');Array.from($('categoryChips').querySelectorAll('[data-cat]')).forEach(function(b){b.onclick=function(){state.category=b.getAttribute('data-cat');state.page=1;renderCards()}})}
 function renderCards(){
- if(state.design!=='all'&&!designs().some(function(d){return d.id===state.design}))state.design='all';var all=filteredCards(),pages=Math.max(1,Math.ceil(all.length/state.pageSize));if(state.page>pages)state.page=pages;var list=all.slice((state.page-1)*state.pageSize,state.page*state.pageSize);var available=batchAvailableCards().length;var total=state.cards.filter(function(c){return state.batch==='all'||(c.batchId||'legacy')===state.batch}).length;$('studioFilterCounts').textContent=total+' totales · '+available+' disponibles · '+all.length+' resultados';$('studioAvailable').textContent=available+' disponibles de '+total;$('clearStudioFilters').hidden=state.design==='all'&&!$('cardSearch').value.trim();$('openCardChoices').disabled=!!state.activating;
- $('cards').innerHTML=list.length?list.map(function(c){var t=templateFor(c),img=t&&t.frontBg?'<img loading="lazy" decoding="async" src="'+esc(t.frontBg)+'" alt="">':'<span class="fallback"><i class="fa-solid fa-credit-card"></i></span>';return '<button class="card '+(state.card&&state.card.id===c.id?'selected':'')+'" data-card="'+esc(c.id)+'"><div class="thumb">'+img+'</div><strong>'+esc(cardNo(c))+'</strong><small>'+esc((t?t.name:'Sin diseño'))+'</small><span class="tag">'+esc(categoryFor(c))+'</span></button>'}).join(''):'<div class="notice" style="grid-column:1/-1">No hay tarjetas disponibles con estos filtros.</div>';
+ if(state.design!=='all'&&!designs().some(function(d){return d.id===state.design}))state.design='all';var all=filteredCards(),pages=Math.max(1,Math.ceil(all.length/state.pageSize));if(state.page>pages)state.page=pages;var list=all.slice((state.page-1)*state.pageSize,state.page*state.pageSize);var available=batchAvailableCards().length;var total=state.cards.filter(function(c){return state.batch==='all'||(c.batchId||'legacy')===state.batch}).length;$('studioFilterCounts').textContent=available+' disponibles de '+total+(all.length!==available?' · '+all.length+(all.length===1?' resultado':' resultados'):'');$('studioAvailable').textContent=available+' disponibles de '+total;$('clearStudioFilters').hidden=state.design==='all'&&!$('cardSearch').value.trim();$('openCardChoices').disabled=!!state.activating;
+ $('cards').innerHTML=list.length?list.map(function(c){var t=templateFor(c),img=t&&t.frontBg?'<img loading="lazy" decoding="async" src="'+esc(t.frontBg)+'" alt="">':'<span class="fallback"><i class="fa-solid fa-credit-card"></i></span>';return '<button class="card '+(state.card&&state.card.id===c.id?'selected':'')+'" data-card="'+esc(c.id)+'"><div class="thumb">'+img+'</div><strong>'+esc(cardNo(c))+'</strong><small>'+esc((t?t.name:'Sin diseño'))+'</small><span class="tag">'+esc(categoryFor(c))+'</span><span class="inventory-arrow" aria-hidden="true">›</span></button>'}).join(''):'<div class="notice" style="grid-column:1/-1">No hay tarjetas disponibles con estos filtros.</div>';
  Array.from($('cards').querySelectorAll('[data-card]')).forEach(function(btn){btn.onclick=function(){selectCard(btn.getAttribute('data-card'))}});
  $('pageLabel').textContent=state.page+' / '+pages+' · '+all.length+' '+(all.length===1?'resultado':'resultados');$('prevPage').disabled=state.page<=1;$('nextPage').disabled=state.page>=pages;
  var bs=batches().find(function(x){return x.id===state.batch});$('batchFilterBtn').querySelector('strong').textContent=state.batch==='all'?'Todos los lotes':(bs?bs.label:state.batch);$('batchFilterBtn').classList.toggle('locked',state.batchLocked);
