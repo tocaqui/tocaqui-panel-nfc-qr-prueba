@@ -72,3 +72,54 @@ test('390 px: cambiar negocio desde revisión conserva tarjeta y QR, sin reutili
     window.state.clientId, window.state.destination, window.$('customUrl').value, window.state.physicalVerified
   ]), ['', 'google_review', '', true]);
 });
+
+test('iPhone: encabezado integrado, escáner debajo y ambos salen al desplazar', async t => {
+  const page = await fixture(t, 390);
+  await page.addStyleTag({content:'.app{min-height:160vh}'}); // allow scrolling even with few fixtures
+  const sizes = () => page.evaluate(() => {
+    const banner = document.querySelector('.topbar').getBoundingClientRect();
+    const scan = document.querySelector('#quickScanBtn').getBoundingClientRect();
+    return {bannerTop:banner.top,bannerBottom:banner.bottom,scanTop:scan.top};
+  });
+  const first = await sizes();
+  if (process.env.ACTIVATOR_SCREENSHOTS) await page.screenshot({path: process.env.ACTIVATOR_SCREENSHOTS + '/banner.png'});
+  assert.ok(first.scanTop >= first.bannerBottom + 8);
+  await page.evaluate(() => window.scrollTo(0,140));
+  await page.waitForFunction(() => window.scrollY >= 130);
+  const scrolled = await sizes();
+  assert.equal(scrolled.bannerTop, first.bannerTop - 140);
+  assert.equal(scrolled.scanTop, first.scanTop - 140);
+  assert.ok(scrolled.scanTop >= scrolled.bannerBottom + 8);
+});
+
+test('320 px: consultar y copiar folio de una activación anterior sin perder el formulario', async t => {
+  const page = await fixture(t, 320);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{writeText:async value => {window.copied = value;}}});
+    window.state.recent = [
+      {business:'Negocio de prueba con nombre largo',card:'TQ-000123',destination:'Google Reseñas',at:Date.parse('2026-12-18T20:05:00Z'),batch:'Lote de prueba'},
+      {business:'Registro antiguo',card:'TQ-000099',destination:'WhatsApp',at:0}
+    ];
+    window.renderAll();
+  });
+  const field = page.getByRole('textbox', {name:'Buscar negocio'});
+  await field.fill('Borrador');
+  await field.blur();
+  const toggle = page.getByRole('button',{name:/Últimas activaciones/});
+  await toggle.tap();
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  const row = page.getByRole('button',{name:/Negocio de prueba.*TQ-000123/});
+  await row.tap();
+  const dialog = page.getByRole('dialog',{name:'Detalle de activación'});
+  assert.match(await dialog.innerText(), /Negocio de prueba.*\n.*\n.*TQ-000123/s);
+  assert.match(await dialog.innerText(), /Google Reseñas/);
+  assert.match(await dialog.innerText(), /18.*diciembre.*2026/);
+  if (process.env.ACTIVATOR_SCREENSHOTS) await page.screenshot({path: process.env.ACTIVATOR_SCREENSHOTS + '/detalle.png'});
+  await dialog.getByRole('button',{name:'Copiar folio'}).tap();
+  assert.equal(await page.evaluate(() => window.copied),'TQ-000123');
+  await dialog.getByRole('button',{name:'Cerrar'}).tap();
+  assert.equal(await dialog.isVisible(),false);
+  assert.equal(await field.inputValue(),'Borrador');
+  await page.getByRole('button',{name:/Registro antiguo/}).tap();
+  assert.match(await dialog.innerText(),/Fecha no disponible/);
+});
