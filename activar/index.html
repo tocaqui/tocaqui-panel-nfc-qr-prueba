@@ -216,6 +216,9 @@ body.tq-field-activator :is(.progress-head span,.progress-head strong){color:#29
 body.tq-field-activator .progress-track{background:#c8d7e5!important}
 body.tq-field-activator .progress-fill{background:#2360bb!important}
 body.tq-field-activator .review-row .mini-btn{white-space:nowrap;text-align:right}
+body.tq-field-activator :is(#businessPanel,#cardPanel,#configPanel){scroll-margin-top:calc(72px + env(safe-area-inset-top,0px))}
+body.tq-field-activator #cardBusinessName{min-width:0;overflow-wrap:anywhere}
+body.tq-field-activator #cardBusinessSummary{margin-bottom:8px}
 body.tq-field-activator #selectedCardBox .copy span{white-space:normal;overflow-wrap:anywhere}
 body.tq-field-activator .summary-main{line-height:1.24;overflow-wrap:anywhere}
 body.tq-field-activator .physical-status .mini-btn{white-space:nowrap}
@@ -378,18 +381,19 @@ html body.tq-field-activator #studioCardDialog #pageLabel{color:var(--picker-mut
       <div id="businessSuggestions" class="suggestions hidden"></div>
     </div>
     <div id="businessChosen" class="chosen hidden">
-      <div class="check">✓</div><div class="copy"><strong id="businessName"></strong><span id="businessAddress"></span></div><button id="changeBusiness" class="mini-btn">Cambiar</button>
+      <div class="check">✓</div><div class="copy"><strong id="businessName"></strong><span id="businessAddress"></span></div><button id="changeBusiness" class="mini-btn" type="button">Cambiar negocio</button>
     </div>
     <div id="preselectedCardHint" class="notice ok hidden" hidden style="margin-top:8px"></div>
   </section>
 
   <section id="cardPanel" class="panel hidden" aria-label="Inventario de tarjetas">
+    <div id="cardBusinessSummary" class="review-row"><div><small>Negocio seleccionado</small><strong id="cardBusinessName"></strong></div><button id="changeCardBusiness" class="mini-btn" type="button">Cambiar negocio</button></div>
     <button id="openCardChoices" class="studio-card-picker" type="button"><i class="fa-solid fa-credit-card" aria-hidden="true"></i><span><strong>Seleccionar tarjeta</strong><small id="studioAvailable">Cargando tarjetas…</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
   </section>
 
   <section id="configPanel" class="panel hidden">
     <div class="panel-head"><h2>Revisar activación</h2></div>
-    <div class="review-row"><div id="selectedCardBox" class="chosen"></div><button id="changeStudioCard" class="mini-btn" type="button">‹ Volver a tarjetas</button></div><div class="review-row review-business"><div><small>Negocio</small><strong id="reviewBusiness"></strong></div><button id="changeReviewBusiness" class="mini-btn" type="button">Cambiar</button></div><div id="summaryBox" class="summary"><div class="summary-label">Destino</div><div id="summaryMain" class="summary-main"></div><div id="summarySub" class="summary-sub"></div><a id="testDestination" class="tq-test-destination hidden" target="_blank" rel="noopener noreferrer">Probar enlace ↗</a></div><details id="advancedActivation"><summary>Cambiar destino y opciones</summary>
+    <div class="review-row"><div id="selectedCardBox" class="chosen"></div><button id="changeStudioCard" class="mini-btn" type="button">‹ Volver a tarjetas</button></div><div class="review-row review-business"><div><small>Negocio</small><strong id="reviewBusiness"></strong></div><button id="changeReviewBusiness" class="mini-btn" type="button">Cambiar negocio</button></div><div id="summaryBox" class="summary"><div class="summary-label">Destino</div><div id="summaryMain" class="summary-main"></div><div id="summarySub" class="summary-sub"></div><a id="testDestination" class="tq-test-destination hidden" target="_blank" rel="noopener noreferrer">Probar enlace ↗</a></div><details id="advancedActivation"><summary>Cambiar destino y opciones</summary>
     <div class="destinations">
       <button class="dest active" data-dest="google_review"><i class="fa-brands fa-google" aria-hidden="true"></i> Google Reseñas<small>Directo a reseña</small></button>
       <button class="dest" data-dest="review_gate"><i class="fa-solid fa-star-half-stroke" aria-hidden="true"></i> Experiencia<small>Experiencia + reseña</small></button>
@@ -431,7 +435,7 @@ html body.tq-field-activator #studioCardDialog #pageLabel{color:var(--picker-mut
 <script>
 (function(){
 'use strict';
-var BUILD='2026.12.10.activador-niebla-3';
+var BUILD='2026.12.18.activador-cambiar-negocio-1';
 var API='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-private-workshop';
 var DEVICE='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-device-activation';
 var KEY='sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3';
@@ -571,7 +575,7 @@ function renderOnline(){var on=navigator.onLine;if($('main').classList.contains(
 function onConnectivity(){renderOnline();renderConfig()}window.addEventListener('online',onConnectivity);window.addEventListener('offline',onConnectivity);
 function renderProgress(){var card=$('progressCard');if(state.batch==='all'){card.style.display='none';return}var b=batches().find(function(x){return x.id===state.batch});if(!b){card.style.display='none';return}card.style.display='block';$('progressTitle').textContent=(state.batchLocked?'🔒 ':'')+b.label;$('progressText').textContent=b.active+'/'+b.total+' activadas';$('progressFill').style.width=(b.total?Math.round(b.active/b.total*100):0)+'%'}
 function renderSteps(){var hasB=!!state.business,hasC=!!state.card;$('step1').className='step '+(hasB?'done':'on');$('step2').className='step '+(hasC?'done':hasB?'on':'');$('step3').className='step '+(hasB&&hasC?'on':'');show('quickActions',!hasC);show('manualCardBtn',!hasB);show('businessPanel',!hasB);show('cardPanel',hasB&&!hasC);show('configPanel',hasB&&hasC);show('bottom',hasB&&hasC);show('scanFab',false)}
-function renderBusiness(){if(state.business){show('businessSearchWrap',false);show('businessChosen',true);$('businessName').textContent=state.business.name;$('businessAddress').textContent=state.business.address||state.business.placeId}else{show('businessSearchWrap',true);show('businessChosen',false)}var detected=!!state.card&&!state.business;show('preselectedCardHint',false);show('handoffBanner',detected);show('handoffSearching',false);if(detected){$('handoffTitle').textContent=state.physicalVerified?'QR leído':'Tarjeta seleccionada';$('preselectedCardHint').textContent='Tarjeta '+cardNo(state.card)+' detectada. Ahora selecciona el negocio.';$('handoffCardNo').textContent=cardNo(state.card);$('handoffCardMeta').textContent=(state.card.batchName||state.card.batchId||'Sin lote')+' · '+(state.card.trackingCode||state.card.id||'');}renderSteps()}
+function renderBusiness(){if(state.business){show('businessSearchWrap',false);show('businessChosen',true);$('businessName').textContent=state.business.name;$('cardBusinessName').textContent=state.business.name;$('businessAddress').textContent=state.business.address||state.business.placeId}else{show('businessSearchWrap',true);show('businessChosen',false)}var detected=!!state.card&&!state.business;show('preselectedCardHint',false);show('handoffBanner',detected);show('handoffSearching',false);if(detected){$('handoffTitle').textContent=state.physicalVerified?'QR leído':'Tarjeta seleccionada';$('preselectedCardHint').textContent='Tarjeta '+cardNo(state.card)+' detectada. Ahora selecciona el negocio.';$('handoffCardNo').textContent=cardNo(state.card);$('handoffCardMeta').textContent=(state.card.batchName||state.card.batchId||'Sin lote')+' · '+(state.card.trackingCode||state.card.id||'');}renderSteps()}
 function renderCategories(){$('categoryChips').innerHTML=categories().map(function(c){return '<button class="chip '+(state.category===c?'active':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>'}).join('');Array.from($('categoryChips').querySelectorAll('[data-cat]')).forEach(function(b){b.onclick=function(){state.category=b.getAttribute('data-cat');state.page=1;renderCards()}})}
 function renderCards(){
  if(state.design!=='all'&&!designs().some(function(d){return d.id===state.design}))state.design='all';var all=filteredCards(),pages=Math.max(1,Math.ceil(all.length/state.pageSize));if(state.page>pages)state.page=pages;var list=all.slice((state.page-1)*state.pageSize,state.page*state.pageSize);var available=batchAvailableCards().length;var total=state.cards.filter(function(c){return state.batch==='all'||(c.batchId||'legacy')===state.batch}).length;$('studioFilterCounts').textContent=available+' disponibles de '+total+(all.length!==available?' · '+all.length+(all.length===1?' resultado':' resultados'):'');$('studioAvailable').textContent=available+' disponibles de '+total;$('clearStudioFilters').hidden=state.design==='all'&&!$('cardSearch').value.trim();$('openCardChoices').disabled=!!state.activating;
@@ -613,6 +617,22 @@ function renderRecent(){state.recent=state.recent.slice(0,5);$('recentCount').te
 function renderAll(){renderBusiness();if((state.business&&!state.card)||$('studioCardDialog').open)renderCards();renderConfig();renderRecent();renderProgress()}
 function picker(title,items,current,onPick){$('pickerTitle').textContent=title;$('pickerBody').innerHTML=items.map(function(x){var img=x.thumb?'<span class="thumb-sm"><img loading="lazy" decoding="async" src="'+esc(x.thumb)+'" alt=""></span>':'';return '<button class="choice '+(String(x.id)===String(current)?'active':'')+'" data-choice="'+esc(x.id)+'">'+img+'<span class="copy"><strong>'+esc(x.label)+'</strong><small>'+esc(x.sub||'')+'</small></span><em>'+esc(x.count==null?'':x.count)+'</em></button>'}).join('');Array.from($('pickerBody').querySelectorAll('[data-choice]')).forEach(function(b){b.onclick=function(){onPick(b.getAttribute('data-choice'));show('pickerOverlay',false)}});show('pickerOverlay',true)}
 var businessTimer=null,businessSearchSeq=0;
+function returnToBusinessSearch(){
+ if(state.activating||!state.business)return;
+ clearTimeout(businessTimer);
+ ++businessSearchSeq;
+ var field=$('businessSearch');
+ field.value=state.business.name||'';
+ state.business=null;
+ // Destino y cliente son datos del negocio anterior, no de la tarjeta física.
+ state.clientId='';state.destination='google_review';$('customUrl').value='';
+ setActivationStatus('','');
+ show('businessSuggestions',false);$('businessSuggestions').replaceChildren();
+ renderAll();
+ $('businessPanel').scrollIntoView({block:'start'});
+ field.focus({preventScroll:true});
+ field.select();
+}
 $('businessSearch').addEventListener('input',function(){
  clearTimeout(businessTimer);
  var q=this.value.trim(),seq=++businessSearchSeq;
@@ -636,8 +656,12 @@ $('businessSearch').addEventListener('input',function(){
      try{
       var d=await placesApi({action:'placesDetails',placeId:p.placeId});if(seq!==businessSearchSeq)return;
       state.business=d.place;$('businessSearch').value='';show('businessSuggestions',false);renderAll();
-      setTimeout(function(){$('cardPanel').scrollIntoView({behavior:'smooth',block:'start'})},60)
-     }catch(e){toast('No se pudo cargar el negocio: '+e.message,'error')}
+      $(state.card?'configPanel':'cardPanel').scrollIntoView({block:'start'})
+     }catch(e){
+      if(seq!==businessSearchSeq)return;
+      $('businessSuggestions').innerHTML='<button disabled><strong>No se pudo cargar el negocio</strong><span>Edita la búsqueda para reintentar.</span></button>';
+      toast('No se pudo cargar el negocio: '+e.message,'error')
+     }
     }
    });
    show('businessSuggestions',true)
@@ -649,8 +673,9 @@ $('businessSearch').addEventListener('input',function(){
   }
  },220)
 });
-$('backToCards').onclick=returnToCards;$('changeStudioCard').onclick=returnToCards;$('clearStudioFilters').onclick=function(){state.design='all';state.category='Todos';$('cardSearch').value='';state.page=1;renderCards()};function openCardSelector(){renderAll();renderCards();var dlg=$('studioCardDialog');if(!dlg.open)dlg.showModal()}$('openCardChoices').onclick=openCardSelector;$('manualCardBtn').onclick=openCardSelector;$('closeCardChoices').onclick=function(){$('studioCardDialog').close()};$('studioCardDialog').addEventListener('close',function(){if(!state.card){var trigger=$(state.business?'openCardChoices':'manualCardBtn');if(trigger)trigger.focus({preventScroll:true})}});$('changeReviewBusiness').onclick=function(){if(state.activating)return;state.business=null;renderAll();$('businessSearch').focus()};
-$('changeBusiness').onclick=function(){state.business=null;state.card=null;renderAll();setTimeout(function(){$('businessSearch').focus()},80)};
+$('backToCards').onclick=returnToCards;$('changeStudioCard').onclick=returnToCards;$('clearStudioFilters').onclick=function(){state.design='all';state.category='Todos';$('cardSearch').value='';state.page=1;renderCards()};function openCardSelector(){renderAll();renderCards();var dlg=$('studioCardDialog');if(!dlg.open)dlg.showModal()}$('openCardChoices').onclick=openCardSelector;$('manualCardBtn').onclick=openCardSelector;$('closeCardChoices').onclick=function(){$('studioCardDialog').close()};$('studioCardDialog').addEventListener('close',function(){if(!state.card){var trigger=$(state.business?'openCardChoices':'manualCardBtn');if(trigger)trigger.focus({preventScroll:true})}});$('changeReviewBusiness').onclick=returnToBusinessSearch;
+$('changeCardBusiness').onclick=returnToBusinessSearch;
+$('changeBusiness').onclick=returnToBusinessSearch;
 $('cardSearch').addEventListener('input',function(){state.page=1;renderCards()});$('prevPage').onclick=function(){state.page=Math.max(1,state.page-1);renderCards()};$('nextPage').onclick=function(){state.page++;renderCards()};
 function openLotPicker(){var items=[{id:'all',label:'Todos los lotes',sub:'Ver todas las tarjetas'}].concat(batches().map(function(b){return {id:b.id,label:b.label,sub:b.pending+' disponibles de '+b.total}}));picker('Elegir lote',items,state.batch,lockBatch)}
 $('batchFilterBtn').onclick=openLotPicker;
@@ -697,13 +722,9 @@ $('backBtn').onclick=function(){
   if(!$('successOverlay').classList.contains('hidden')){show('successOverlay',false);return}
   if(!$('scannerOverlay').classList.contains('hidden')){stopScanner();return}
   if($('pickerOverlay').open){show('pickerOverlay',false);return}
-  if(state.card){
-    state.card=null;state.clientId='';state.destination='google_review';$('customUrl').value='';
-    renderAll();setTimeout(function(){$('cardPanel').scrollIntoView({behavior:'smooth',block:'start'})},40);return;
-  }
-  if(state.business){
-    state.business=null;renderAll();setTimeout(function(){$('businessPanel').scrollIntoView({behavior:'smooth',block:'start'});$('businessSearch').focus()},40);return;
-  }
+  if(state.activating)return;
+  if(state.business){returnToBusinessSearch();return}
+  if(state.card){returnToCards();return}
   toast('Acceso restringido · Este acceso solo permite activación y verificación.');
 };
 $('finishBtn').onclick=function(){show('successOverlay',false);resetFlow(false);window.scrollTo({top:0,behavior:'smooth'})};
