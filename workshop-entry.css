@@ -1,0 +1,33 @@
+.workshop-entry{--entry-bg:#101c2d;--entry-card:#1a293c;--entry-text:#f4f7fc;--entry-muted:#aebdd1;--entry-line:#42536b;--entry-field:#23354b;display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:max(24px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 0,#29435f 0,transparent 65%),var(--entry-bg);color:var(--entry-text);box-sizing:border-box;font-family:Inter,system-ui,sans-serif}
+.workshop-entry *{box-sizing:border-box}
+.workshop-entry-inner{width:min(100%,420px);min-width:0}
+.workshop-entry-brand{display:grid;justify-items:center;gap:12px;margin:0 0 24px}
+.workshop-entry-brand img{width:172px;max-width:75%;height:auto;display:block}
+.workshop-entry-brand span{color:var(--entry-muted);font-size:10px;font-weight:700;letter-spacing:.2em}
+.workshop-entry-card{padding:25px 23px;background:var(--entry-card);border:1px solid var(--entry-line);border-radius:22px;box-shadow:0 18px 45px #07111f46}
+.workshop-entry-kicker{display:flex;align-items:center;gap:7px;color:#9bc8ff;font-size:11px;font-weight:700;margin-bottom:12px}
+.workshop-entry h1{font-size:clamp(22px,6vw,27px);font-weight:800;line-height:1.18;letter-spacing:-.035em;color:var(--entry-text);margin:0 0 10px}
+.workshop-entry-subtitle,.workshop-entry-card>p{font-size:13px;line-height:1.6;color:var(--entry-muted);margin:0 0 24px}
+.workshop-entry label{display:block;color:var(--entry-text);font-weight:650;font-size:12px;margin:0 0 8px}
+.workshop-entry input{display:block;width:100%;min-width:0;font:inherit;font-size:16px;line-height:1.2;color:var(--entry-text);background:var(--entry-field);border:1px solid var(--entry-line);border-radius:12px;min-height:52px;padding:12px 14px;margin:0 0 17px;outline:none}
+.workshop-entry input::placeholder{color:#a2b0c2}
+.workshop-entry input:focus{border-color:#84b9ff;box-shadow:0 0 0 3px #60a5fa30}
+.workshop-entry-password{position:relative;margin-bottom:22px}
+.workshop-entry-password input{padding-right:55px;margin:0}
+.workshop-entry-eye{position:absolute;right:4px;top:4px;display:grid;place-items:center;border:0;color:var(--entry-muted);background:transparent;width:44px;height:44px;border-radius:9px;cursor:pointer}
+.workshop-entry-primary{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:53px;padding:13px 15px;border:1px solid #6a96ff;border-radius:12px;background:linear-gradient(135deg,#376fdd,#2d58c8);box-shadow:0 5px 12px #0b1b3b5c;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.workshop-entry-primary:disabled{opacity:.65;cursor:wait}
+.workshop-entry .workshop-entry-error{color:#ffd39b;font-size:12px;line-height:1.5;margin:-8px 0 15px}
+.workshop-entry-legacy{margin-top:16px;text-align:center}
+.workshop-entry-legacy button{color:#a8ceff;font-size:12px;text-decoration:underline;background:none;border:0;padding:10px}
+.workshop-entry-footer{text-align:center;margin:19px 0 0;font-size:11px;color:var(--entry-muted)}
+.workshop-entry-footer i{margin-right:5px;color:#93b4db}
+html[data-tq-theme=light] .workshop-entry{--entry-bg:#e6edf5;--entry-card:#edf3fa;--entry-text:#20334b;--entry-muted:#4a6079;--entry-line:#a9b9ca;--entry-field:#f3f6fa;background:radial-gradient(ellipse at top,#c7d7eb,transparent 65%),var(--entry-bg)}
+html[data-tq-theme=light] .workshop-entry-kicker,html[data-tq-theme=light] .workshop-entry-legacy button{color:#2357a4}
+html[data-tq-theme=light] .workshop-entry .workshop-entry-error{color:#92400e}
+html[data-tq-theme=light] .workshop-entry input::placeholder{color:#687b92}
+@media(max-width:350px){.workshop-entry{padding:20px 12px}.workshop-entry-card{padding:20px 17px}.workshop-entry-brand{margin-bottom:18px}}
+@media(prefers-reduced-motion:reduce){.workshop-entry *{scroll-behavior:auto!important}}
+.workshop-entry-footer{display:flex;align-items:center;justify-content:center;gap:6px}.workshop-entry-footer svg{color:#93b4db}
+.workshop-entry-spinner{width:17px;height:17px;border-radius:50%;border:2px solid #ffffff70;border-top-color:#fff;animation:workshop-entry-spin .8s linear infinite}
+@keyframes workshop-entry-spin{to{transform:rotate(360deg)}}

@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#050c1d">
 
     <script>
-    const TOCAQUI_BUILD = '2026.11.28.activation-studio-2';
+    const TOCAQUI_BUILD = '2026.12.23.workshop-access-1';
     (function(){
       function show(msg){var e=document.getElementById('tocaqui-fatal');if(!e){e=document.createElement('div');e.id='tocaqui-fatal';e.style.cssText='position:fixed;inset:0;z-index:999999;background:#070a12;color:#fff;padding:24px;font:14px system-ui;overflow:auto;white-space:pre-wrap';document.body.appendChild(e);}e.textContent='TOCAQUI: error al iniciar\n\n'+msg+'\n\nNo se han borrado tus datos.';}
       window.addEventListener('error',function(e){show(e.message+(e.filename?'\n'+e.filename+':'+e.lineno:''));});
@@ -499,6 +499,7 @@
     </style>
     <link rel="stylesheet" href="./hallmark-screen.css">
     <link rel="stylesheet" href="./premium-interactive.css">
+    <link rel="stylesheet" href="./workshop-entry.css?v=1">
 <style>
 .tq-choice-table{display:flex;flex-direction:column;gap:0;border:1px solid #334155;border-radius:12px;overflow:hidden;background:#0b1427}
 .tq-choice-table>button{display:flex!important;align-items:center;gap:10px;text-align:left!important;width:100%;min-height:48px;border:0!important;border-bottom:1px solid #334155!important;border-radius:0!important;padding:10px 12px!important;position:relative;padding-right:38px!important}
@@ -1328,14 +1329,17 @@ useEffect(()=>{try{localStorage.setItem('nfc_templates_v6',JSON.stringify(templa
 useEffect(()=>{try{localStorage.setItem('tocaqui_print_composition_v1',JSON.stringify(printComposition))}catch(e){}},[printComposition]);
 const [pairCodeLogin,setPairCodeLogin]=useState(()=>new URLSearchParams(location.search).get('vincular')||'');
 const [pairingBusyLogin,setPairingBusyLogin]=useState(false);
-const [loginPin,setLoginPin]=useState('');
-const [loginBusy,setLoginBusy]=useState(()=>{
+const [loginEmail,setLoginEmail]=useState('');
+const [loginPassword,setLoginPassword]=useState('');
+const [showLoginPassword,setShowLoginPassword]=useState(false);
+const [loginBusy,setLoginBusy]=useState(false);
+const [resumeChecking,setResumeChecking]=useState(()=>{
  try{return !sessionStorage.getItem('tocaqui_workshop_session') && /^[a-f0-9]{64}$/.test(localStorage.getItem('tocaqui_device_credential_v1')||'');}catch{return false;}
 });
 const [authRevision,setAuthRevision]=useState(0);
 const [workshopSession,setWorkshopSession]=useState(()=>sessionStorage.getItem('tocaqui_workshop_session')||'');
-const workshopApi=async(payload)=>{
- const res=await fetch('https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-private-workshop',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3'},body:JSON.stringify(payload)});
+const workshopApi=async(payload,accessToken)=>{
+ const res=await fetch('https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-private-workshop',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3',...(accessToken?{'Authorization':'Bearer '+accessToken}:{})},body:JSON.stringify(payload)});
  const json=await res.json();if(!res.ok||!json.ok){const err=new Error(json.error||'Acceso rechazado');err.status=res.status;throw err;}return json;
 };
 const markCardsExposed=async(cardIds,reason)=>{
@@ -1403,28 +1407,36 @@ useEffect(()=>{
  if(workshopSession)return;
  const credential=localStorage.getItem('tocaqui_device_credential_v1')||'';
  if(!/^[a-f0-9]{64}$/.test(credential))return;
- let live=true;setLoginBusy(true);
+ let live=true;setResumeChecking(true);
  (async()=>{try{
    const result=await workshopApi({action:'resume',credential});
    if(!live)return;
    sessionStorage.setItem('tocaqui_workshop_session',result.session);
-   setLoginBusy(false);setWorkshopSession(result.session);setAuthRevision(v=>v+1);setCloudError('');
+   setResumeChecking(false);setWorkshopSession(result.session);setAuthRevision(v=>v+1);setCloudError('');
  }catch(err){
    if(live){
      if(/revocado|no autorizado/i.test(err.message||''))localStorage.removeItem('tocaqui_device_credential_v1');
-     setCloudError(err.message||'No se pudo reconocer este equipo.');
+     setCloudError('Ingresa con tu cuenta para continuar.');
    }
- }finally{if(live)setLoginBusy(false)}})();
+ }finally{if(live)setResumeChecking(false)}})();
  return()=>{live=false};
 },[workshopSession]);
 const signInAdmin=async(e)=>{
- e.preventDefault();setLoginBusy(true);setCloudError('');
- try{const credential=localStorage.getItem('tocaqui_device_credential_v1')||'';
- if(!credential)throw new Error('Este navegador requiere vinculación previa como dispositivo autorizado.');
- const result=await workshopApi({action:'login',credential,pin:loginPin});
- localStorage.setItem('tocaqui_device_credential_v1',credential);sessionStorage.setItem('tocaqui_workshop_session',result.session);setWorkshopSession(result.session);
- setLoginPin('');setAuthRevision(v=>v+1);
- }catch(err){setCloudError(err.message)}finally{setLoginBusy(false)}
+ e.preventDefault();if(loginBusy||resumeChecking||pairingBusyLogin)return;
+ setLoginBusy(true);setCloudError('');
+ try{
+  const authResponse=await fetch('https://nasdgjalsfxnwymqicio.supabase.co/auth/v1/token?grant_type=password',{
+   method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3'},
+   body:JSON.stringify({email:loginEmail.trim(),password:loginPassword})
+  });
+  const authResult=await authResponse.json();
+  if(!authResponse.ok||!authResult.access_token)throw new Error(authResponse.status===429?'Demasiados intentos. Espera un momento y vuelve a intentar.':authResponse.status>=500?'Servicio de acceso temporalmente no disponible. Intenta nuevamente.':'Correo o contraseña incorrectos.');
+  const result=await workshopApi({action:'accountLogin',label:/iPhone|iPad/i.test(navigator.userAgent)?'iPhone TOCAQUI':'Taller TOCAQUI'},authResult.access_token);
+  if(!/^[a-f0-9]{64}$/.test(result.credential||'')||!/^[a-f0-9]{64}$/.test(result.session||''))throw new Error('No se pudo abrir la sesión. Intenta nuevamente.');
+  localStorage.setItem('tocaqui_device_credential_v1',result.credential);
+  sessionStorage.setItem('tocaqui_workshop_session',result.session);
+  setLoginPassword('');setShowLoginPassword(false);setWorkshopSession(result.session);setAuthRevision(v=>v+1);
+ }catch(err){setCloudError(err instanceof TypeError?'No se pudo conectar. Revisa tu conexión e intenta nuevamente.':err.message||'No se pudo iniciar sesión.');}finally{setLoginBusy(false)}
 };
 const [cloudReady,setCloudReady]=useState(false);
 const [serverAnalytics,setServerAnalytics]=useState({scans:null,activations:null,perCard:{},perClient:{},perBusiness:{},updatedAt:null});
@@ -6090,22 +6102,34 @@ const resetTestInventory = async () => {
 
             return (
                 <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
-                    <TopHeader />
+                    {cloudReady && <TopHeader />}
                     {!cloudReady && (
-                      <div className="no-print mx-auto w-full max-w-xl p-4 sm:p-6">
-                        {(loginBusy || workshopSession) ? <div role="status" className="rounded-2xl border border-blue-500/40 bg-slate-900 p-5 text-sm text-slate-200">{cloudError ? <>{cloudError} <button onClick={()=>setLoadRetry(v=>v+1)}>Reintentar</button></> : <><i className="fa-solid fa-spinner fa-spin mr-2 text-blue-400"></i>Reconociendo este equipo y preparando el taller…</>}</div> : <form onSubmit={signInAdmin} className="rounded-2xl border border-blue-500/40 bg-slate-900 p-5 shadow-xl space-y-3">
-                          <h2 className="text-lg font-bold text-white">Acceso privado TOCAQUI</h2>
-                          <p className="text-sm text-slate-300">Ingresa el PIN de cuatro dígitos del taller. Se verificará en Supabase desde este dispositivo autorizado.</p>
-                          <input type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength="4" autoComplete="off" required value={loginPin} onChange={e=>setLoginPin(e.target.value.replace(/\D/g,''))} placeholder="PIN de cuatro dígitos" className="w-full rounded-xl bg-slate-800 border border-slate-600 px-3 py-3 text-white text-center tracking-widest" />
-                          <div className="space-y-2 border-t border-slate-700 pt-3">
- <p className="text-xs text-slate-400">Primera vez en este iPhone o computador: introduce el código de vinculación entregado por el administrador.</p>
- <input type="text" value={pairCodeLogin} onChange={e=>setPairCodeLogin(e.target.value.trim())} placeholder="Código de vinculación del dispositivo" className="w-full rounded-xl bg-slate-800 border border-slate-600 px-3 py-2 text-white text-xs" />
- <button type="button" disabled={pairingBusyLogin||!/^[a-f0-9]{64}$/.test(pairCodeLogin.trim().toLowerCase())} onClick={pairWorkshopDevice} className="w-full rounded-xl bg-slate-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">{pairingBusyLogin?'Vinculando...':'Autorizar este dispositivo'}</button>
- </div>
- {cloudError && <p role="alert" className="text-amber-300 text-xs">{cloudError}</p>}
-                          <button disabled={loginBusy} type="submit" className="w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white disabled:opacity-60">{loginBusy?'Verificando...':'Entrar al taller'}</button>
-                        </form>}
-                      </div>
+                      <main className="workshop-entry no-print" aria-label="Ingreso al taller">
+                        <div className="workshop-entry-inner">
+                          <div className="workshop-entry-brand"><img src="./workshop-brand.webp" alt="TOCAQUI" /><span>TALLER · NFC &amp; QR</span></div>
+                          {(resumeChecking || workshopSession) ? <section className="workshop-entry-card" role="status" aria-live="polite">
+                            <h1>Preparando tu taller</h1>
+                            {cloudError ? <><p>{cloudError}</p><button className="workshop-entry-primary" type="button" onClick={()=>setLoadRetry(v=>v+1)}>Reintentar</button></> : <p><i className="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i>Conectando con tu cuenta…</p>}
+                          </section> : <form onSubmit={signInAdmin} className="workshop-entry-card">
+                            <div className="workshop-entry-kicker"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Acceso privado</div>
+                            <h1>Bienvenido a tu taller</h1>
+                            <p className="workshop-entry-subtitle">Gestiona tus tarjetas, diseños y negocios desde un solo lugar.</p>
+                            <label htmlFor="workshop-login-email">Correo electrónico</label>
+                            <input id="workshop-login-email" type="email" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} required value={loginEmail} onChange={e=>setLoginEmail(e.target.value)} placeholder="Tu correo" disabled={loginBusy||pairingBusyLogin}/>
+                            <label htmlFor="workshop-login-password">Contraseña</label>
+                            <div className="workshop-entry-password">
+                              <input id="workshop-login-password" type={showLoginPassword?'text':'password'} autoComplete="current-password" required value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Tu contraseña" disabled={loginBusy||pairingBusyLogin}/>
+                              <button className="workshop-entry-eye" type="button" onClick={()=>setShowLoginPassword(v=>!v)} aria-label={showLoginPassword?'Ocultar contraseña':'Mostrar contraseña'} aria-pressed={showLoginPassword}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{showLoginPassword&&<path d="m3 3 18 18"/>}</svg></button>
+                            </div>
+                            {cloudError && <p role="alert" className="workshop-entry-error">{cloudError}</p>}
+                            <button type="submit" className="workshop-entry-primary" disabled={loginBusy||pairingBusyLogin}>{loginBusy?'Ingresando…':'Entrar al taller'} {loginBusy?<span className="workshop-entry-spinner" aria-hidden="true"/>:<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>}</button>
+                            {pairCodeLogin && /^[a-f0-9]{64}$/.test(pairCodeLogin.trim().toLowerCase()) && <div className="workshop-entry-legacy">
+                              <button type="button" disabled={pairingBusyLogin||loginBusy} onClick={pairWorkshopDevice}>{pairingBusyLogin?'Abriendo enlace…':'Continuar con el enlace de acceso'}</button>
+                            </div>}
+                          </form>}
+                          <p className="workshop-entry-footer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg> Tu espacio de trabajo seguro</p>
+                        </div>
+                      </main>
                     )}
                     <div className={"flex-1 flex overflow-hidden "+(!cloudReady?"hidden":"")}>
                         {roleMode === 'admin' ? (
