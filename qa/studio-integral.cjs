@@ -121,3 +121,32 @@ test('populated landscape A4 cannot horizontally displace editing controls at iP
  await page.waitForFunction(()=>document.querySelector('.a4-sheet-preview .sheet-preview-pvc-horizontal')!==null&&document.querySelector('.a4-sheet-preview').getBoundingClientRect().width<=document.querySelector('#studio-print-preview').clientWidth);
  const portrait=await geometry();assert.ok(portrait.overflow<=2&&Math.abs(portrait.dx-portrait.px)<=3);
 });
+test('printed identifier chooses black or white from uploaded artwork and follows the selected corner',async t=>{
+ const {page,nav}=await fixture(t,390,'dark');await nav('Estudio Impresión A4');
+ await page.getByRole('button',{name:/Letrero 10 × 15/}).click();
+ await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ const preview=page.locator('.a4-sheet-preview').first(),printed=page.locator('#print-area-wrapper .print-page-a4').first();
+ const locator=preview.locator('[data-identifier-ink]').first();
+ await locator.waitFor();
+ const upload=async (kind,side='Anverso')=>{
+  const data=await page.evaluate(kind=>{const c=document.createElement('canvas');c.width=400;c.height=600;const ctx=c.getContext('2d');ctx.fillStyle=kind==='white'?'#ffffff':'#000000';ctx.fillRect(0,0,400,600);if(kind==='split'){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,400,300)}return c.toDataURL('image/png').split(',')[1]},kind);
+  await page.locator('input[type=file]').first().setInputFiles({name:kind+'.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')});
+  await page.getByText('Imagen aplicada al '+side+'.',{exact:true}).waitFor();
+ };
+ async function ink(color){
+  await page.waitForFunction(color=>{const a=document.querySelector('.a4-sheet-preview [data-identifier-ink]'),b=document.querySelector('#print-area-wrapper [data-identifier-ink]');return a?.dataset.identifierInk==='ready'&&b?.dataset.identifierInk==='ready'&&getComputedStyle(a).color===color&&getComputedStyle(b).color===color},color,{timeout:7000});
+  assert.equal(await locator.evaluate(e=>getComputedStyle(e).opacity),'1');
+ }
+ await upload('white');await ink('rgb(0, 0, 0)');
+ await upload('black');await ink('rgb(255, 255, 255)');
+ await upload('split');await ink('rgb(255, 255, 255)');
+ await page.getByRole('button',{name:'Arriba izquierda',exact:true}).click();await ink('rgb(0, 0, 0)');
+ await page.getByRole('button',{name:'Abajo derecha',exact:true}).click();await ink('rgb(255, 255, 255)');
+ await page.emulateMedia({media:'print'});assert.equal(await printed.locator('[data-identifier-ink]').first().evaluate(e=>getComputedStyle(e).color),'rgb(255, 255, 255)');
+ await page.emulateMedia({media:'screen'});
+ await page.getByRole('button',{name:'Solo reverso',exact:true}).click();
+ assert.equal(await preview.locator('[data-identifier-ink]').count(),0);
+ await page.getByRole('button',{name:/REVERSO \(Atrás\)/}).click();
+ await upload('white','Reverso');await ink('rgb(0, 0, 0)');
+ await upload('black','Reverso');await ink('rgb(255, 255, 255)');
+});

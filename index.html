@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#050c1d">
 
     <script>
-    const TOCAQUI_BUILD = '2026.12.25.studio-a4-2';
+    const TOCAQUI_BUILD = '2026.12.25.studio-ink-3';
     (function(){
       function show(msg){var e=document.getElementById('tocaqui-fatal');if(!e){e=document.createElement('div');e.id='tocaqui-fatal';e.style.cssText='position:fixed;inset:0;z-index:999999;background:#070a12;color:#fff;padding:24px;font:14px system-ui;overflow:auto;white-space:pre-wrap';document.body.appendChild(e);}e.textContent='TOCAQUI: error al iniciar\n\n'+msg+'\n\nNo se han borrado tus datos.';}
       window.addEventListener('error',function(e){show(e.message+(e.filename?'\n'+e.filename+':'+e.lineno:''));});
@@ -30,7 +30,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
 
     <script src="./vendor.js"></script>
-    <script src="./destinations.js?v=1"></script><script src="./studio-print-readiness.js?v=1"></script>
+    <script src="./destinations.js?v=1"></script><script src="./studio-print-readiness.js?v=1"></script><script src="./studio-identifier-contrast.js?v=1"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
     <!-- Fast QR decoder fallback for browsers without BarcodeDetector -->
@@ -981,6 +981,20 @@ html body .tq-field-quick.tq-field-result>div>div:first-child .fa-check{color:#1
             );
         };
 
+        const StudioIdentifier=({value,source,format,position,theme,widthPct,bleedMm,fontClass})=>{
+            const api=window.TocaquiIdentifierContrast;
+            const length=String(value??'').length,fontSize=Number(fontClass?.match(/([0-9]+)px/)?.[1])||7;
+            const options=React.useMemo(()=>({format,position,theme,widthPct,bleedMm,length,fontSize}),[format,position,theme,widthPct,bleedMm,length,fontSize]);
+            const [result,setResult]=React.useState(null);
+            React.useEffect(()=>{if(!source)return;let live=true;api.resolveInk(source,options).then(ink=>{if(live)setResult({source,options,ink})});return()=>{live=false}},[source,options]);
+            const ink=!source?{color:theme==='clean-white'?'#000000':'#ffffff',outline:false,state:'ready'}:
+                result?.source===source&&result.options===options?result.ink:{color:'#000000',outline:true,state:'pending'};
+            const location=position==='top-left'?{top:'5%',left:'5%'}:position==='top-right'?{top:'5%',right:'5%'}:
+                position==='bottom-left'?{bottom:'5%',left:'5%'}:position==='top-center'?{top:'5%',left:'50%',transform:'translateX(-50%)'}:
+                position==='bottom-center'?{bottom:'5%',left:'50%',transform:'translateX(-50%)'}:{bottom:'5%',right:'5%'};
+            return <span className={`absolute z-10 font-mono font-bold ${fontClass}`} data-identifier-ink={ink.state}
+                style={{...location,color:ink.color,opacity:1,textShadow:api.shadowFor(ink)}}>{value}</span>;
+        };
         const TqTopDialog=({children,onClose,label})=>{const ref=useRef(null);useEffect(()=>{const el=ref.current;if(el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[]);return <dialog ref={ref} className="tq-global-dialog" aria-label={label} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget)onClose()}}><div className="tq-global-dialog-body">{children}</div></dialog>};
         const InternalSelect=({label,value,onChange,options})=>{
  const [open,setOpen]=useState(false);const trigger=useRef(null);const dialog=useRef(null);
@@ -3602,8 +3616,10 @@ const resetTestInventory = async () => {
                     const images=Array.from(root.querySelectorAll('img')),sources=images.map(img=>img.getAttribute('src')),side=root.dataset.printSide;
                     const intact=()=>root.isConnected&&root.dataset.printSide===side&&JSON.stringify(ids)===JSON.stringify([...new Set(printSelectionRef.current)].sort())&&images.length===root.querySelectorAll('img').length&&images.every((img,i)=>img.isConnected&&img.getAttribute('src')===sources[i]&&img.complete&&img.naturalWidth>0);
                     await window.TocaquiPrintReadiness.waitForPrintImages(images);
+                    await window.TocaquiIdentifierContrast.waitForLabels(root);
                     if(!intact())throw new Error('La selección o el diseño cambió; vuelve a iniciar la impresión.');
                     await markCardsExposed(ids,'print');
+                    await window.TocaquiIdentifierContrast.waitForLabels(root);
                     if(!intact())throw new Error('La selección o el diseño cambió; vuelve a iniciar la impresión.');
                     requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
                     }catch(error){showToast('No se pudo preparar la impresión: '+(error.message||error),'error');}
@@ -4086,15 +4102,9 @@ const resetTestInventory = async () => {
                                 <span className="text-[7px] truncate max-w-[90px]">{item.businessAddress || 'TOCAQUI'}</span>
                             </div>}
                             {(printConfig.idPosition === 'back' ? side === 'back' : side === 'front') && printConfig.idPosition !== 'hidden' && (
-                                <span className={`absolute z-10 font-mono font-bold ${printConfig.idOpacity} ${printConfig.idFontSize}`}
-                                    style={{
-                                        ...(printConfig.idPosition === 'top-left' ? {top:'5%',left:'5%'} :
-                                            printConfig.idPosition === 'top-right' ? {top:'5%',right:'5%'} :
-                                            printConfig.idPosition === 'bottom-left' ? {bottom:'5%',left:'5%'} :
-                                            printConfig.idPosition === 'top-center' ? {top:'5%',left:'50%',transform:'translateX(-50%)'} :
-                                            printConfig.idPosition === 'bottom-center' ? {bottom:'5%',left:'50%',transform:'translateX(-50%)'} :
-                                            {bottom:'5%',right:'5%'})
-                                    }}>{cardNumber(item)}</span>
+                                <StudioIdentifier value={cardNumber(item)} source={bgToUse} format={printConfig.templateType}
+                                    position={printConfig.idPosition} theme={effectiveTheme} widthPct={artworkWidthPct}
+                                    bleedMm={artworkBleedMm} fontClass={printConfig.idFontSize}/>
                             )}
                         </div>
                     );
@@ -4171,7 +4181,7 @@ const resetTestInventory = async () => {
                                                 onClick={() => setPrintConfig(prev=>({...prev,idPosition:value}))}
                                                 className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${printConfig.idPosition===value?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 bg-slate-900 text-slate-400'}`}>{label}</button>)}
                                         </div>
-                                        <p className="text-[10px] text-slate-500">Este código identifica cada tarjeta. El nombre del lote se administra por separado.</p>
+                                        <p className="text-[10px] text-slate-500">El identificador usa negro o blanco automáticamente según el fondo del diseño, sin cambiar de posición.</p>
                                     </div>
                                     <div className="pt-4 border-t border-slate-800">
                                         <label className="block text-xs font-semibold text-slate-300 mb-2">
