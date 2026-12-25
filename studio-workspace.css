@@ -155,3 +155,24 @@ main.tocaqui-app-main{padding:20px clamp(14px,2.7vw,36px) 42px!important;overflo
  @media(min-width:900px){.tocaqui-dashboard .premium-kpi:last-child{grid-column:span 2}}
  @media(max-width:767px){.studio-print-actions{width:100%;justify-content:space-between}.studio-print-actions>button:last-child{flex:1 1 140px;justify-content:center;white-space:normal}.tocaqui-dashboard .premium-kpi{min-height:85px}.tocaqui-dashboard .tq-dynamic-hero{padding-block:12px!important}.studio-header-row .tq-original-logo{min-width:85px!important}}
 }
+
+/* Only the paper viewport can pan at manual zoom; all editing controls keep
+   their full width. Fitting is applied to screen previews, never print pages. */
+@media screen{
+ #studio-print-preview{min-width:0;width:100%;max-width:100%;align-items:stretch!important;overflow:visible!important}
+ #studio-print-preview>span{display:flex;flex-wrap:wrap;white-space:normal;overflow-wrap:anywhere}
+ #studio-print-preview>details,#studio-print-preview>label{width:100%;max-width:100%;min-width:0;margin-inline:0}
+ #studio-print-preview>details>summary{overflow-wrap:anywhere;line-height:1.5}
+ #studio-print-preview>details button{min-height:36px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ .studio-paper-toolbar{padding:12px;border-radius:12px;border:1px solid var(--studio-line);background:var(--studio-surface);display:grid;gap:10px;min-width:0;width:100%;color:var(--studio-sub);font-size:12px}
+ .studio-paper-scale{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+ .studio-paper-scale strong{color:var(--studio-text);font-size:14px}
+ .studio-paper-fit{margin-left:auto;background:var(--studio-raised);color:var(--studio-text);border:1px solid var(--studio-line);border-radius:8px;padding:7px 10px;min-height:38px;font-weight:650}
+ .studio-paper-fit[aria-pressed=true]{border-color:var(--studio-blue);color:var(--studio-blue)}
+ .studio-paper-toolbar input{width:100%;min-width:0;margin:0;min-height:24px}
+ .studio-paper-note{color:var(--studio-sub);line-height:1.4;font-size:11px}
+ .studio-paper-scroll{width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:5px 0 12px;border-radius:10px;scrollbar-width:thin;touch-action:pan-x pan-y}
+ .studio-paper-stack{display:flex;flex-direction:column;align-items:center;gap:16px;width:max-content;min-width:100%;min-height:1px}
+ .studio-paper-stack>.a4-sheet-preview{flex:none;margin:0!important;box-shadow:0 4px 12px #02061755}
+ .studio-paper-empty{color:var(--studio-sub);padding:18px 10px;text-align:center;width:100%;font-size:12px}
+}

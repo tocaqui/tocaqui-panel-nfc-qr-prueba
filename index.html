@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#050c1d">
 
     <script>
-    const TOCAQUI_BUILD = '2026.12.25.studio-1';
+    const TOCAQUI_BUILD = '2026.12.25.studio-a4-2';
     (function(){
       function show(msg){var e=document.getElementById('tocaqui-fatal');if(!e){e=document.createElement('div');e.id='tocaqui-fatal';e.style.cssText='position:fixed;inset:0;z-index:999999;background:#070a12;color:#fff;padding:24px;font:14px system-ui;overflow:auto;white-space:pre-wrap';document.body.appendChild(e);}e.textContent='TOCAQUI: error al iniciar\n\n'+msg+'\n\nNo se han borrado tus datos.';}
       window.addEventListener('error',function(e){show(e.message+(e.filename?'\n'+e.filename+':'+e.lineno:''));});
@@ -683,7 +683,7 @@ html body .tq-field-quick.tq-field-result>div>div:first-child{background:transpa
 html body .tq-field-quick.tq-field-result>div>div:first-child :is(h3,p,[class*="text-"]){color:var(--field-ink)!important}
 html body .tq-field-quick.tq-field-result>div>div:first-child .fa-check{color:#146042!important}
 </style>
-<link rel="stylesheet" href="./workshop-visual.css?v=1"><link rel="stylesheet" href="./studio-workspace.css?v=1">
+<link rel="stylesheet" href="./workshop-visual.css?v=1"><link rel="stylesheet" href="./studio-workspace.css?v=2">
 </head>
 <body class="min-h-screen">
     <div id="root"></div>
@@ -3625,6 +3625,22 @@ const resetTestInventory = async () => {
                 const [printDirectPage, setPrintDirectPage] = useState(1);
                 const printDirectPageSize = 10;
                 const [previewZoom, setPreviewZoom] = useState(58);
+                const [fitPreview, setFitPreview] = useState(true);
+                const paperViewportRef=useRef(null);
+                const [paperViewportWidth,setPaperViewportWidth]=useState(0);
+                const landscapePreview=['pvc-vertical','10x15'].includes(printConfig.templateType);
+                const sheetWidthPx=(landscapePreview?297:210)*96/25.4;
+                const fittedZoom=Math.max(10,Math.min(58,Math.floor((Math.max(0,paperViewportWidth||window.innerWidth-32)-10)*100/sheetWidthPx)));
+                const effectiveZoom=fitPreview?fittedZoom:previewZoom;
+                React.useLayoutEffect(()=>{
+                    const element=paperViewportRef.current;if(!element)return;
+                    const measure=()=>setPaperViewportWidth(element.clientWidth);
+                    measure();
+                    const observer=typeof ResizeObserver==='function'?new ResizeObserver(measure):null;
+                    observer?.observe(element);window.addEventListener('resize',measure);
+                    return()=>{observer?.disconnect();window.removeEventListener('resize',measure)};
+                },[]);
+                React.useLayoutEffect(()=>{if(fitPreview&&paperViewportRef.current)paperViewportRef.current.scrollLeft=0;},[fitPreview,effectiveZoom]);
                 const [showCutGuides, setShowCutGuides] = useState(false);
                 const [artworkFitMode, setArtworkFitMode] = useState('cover');
                 const [artworkBleedMm, setArtworkBleedMm] = useState(() => {
@@ -4093,7 +4109,7 @@ const resetTestInventory = async () => {
                                 <h1 className="text-2xl font-bold text-white tracking-tight">Estudio de Impresión Masiva en Hoja A4</h1>
                                 <p className="text-slate-400 text-sm mt-1">Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado.</p>
                             </div>
-                            <div className="studio-print-actions"><button type="button" className="studio-back" onClick={()=>document.getElementById("studio-print-preview")?.scrollIntoView({block:"start",behavior:"smooth"})}><i className="fa-solid fa-eye"/> Ver vista previa</button><button
+                            <div className="studio-print-actions"><button type="button" className="studio-back" onClick={()=>document.getElementById("studio-print-preview")?.scrollIntoView({block:"start",inline:"nearest",behavior:"smooth"})}><i className="fa-solid fa-eye"/> Ver vista previa</button><button
                                 onClick={printA4Sheets} disabled={!pages.length}
                                 className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 rounded-xl text-xs shadow-lg shadow-emerald-600/25 flex items-center gap-2"
                             >
@@ -4393,7 +4409,7 @@ const resetTestInventory = async () => {
                             </div>
 
                             {/* Live Screen Preview */}
-                            <div id="studio-print-preview" className="lg:col-span-7 flex flex-col items-center justify-start space-y-6 overflow-x-auto">
+                            <div id="studio-print-preview" className="lg:col-span-7 flex flex-col items-stretch justify-start space-y-4">
                                 <span className="text-xs font-mono uppercase text-slate-400 tracking-widest flex items-center gap-2">
                                     <i className="fa-solid fa-eye text-emerald-400"></i> Previsualización A4 ({printConfig.activeSide.toUpperCase()})
                                     {printBatchFilter !== 'all' && <span className="normal-case tracking-normal text-blue-300 font-semibold">· {printBatches.find(b=>b.id===printBatchFilter)?.name}</span>}
@@ -4493,14 +4509,16 @@ const resetTestInventory = async () => {
                                     <input type="checkbox" checked={showCutGuides} onChange={e=>setShowCutGuides(e.target.checked)} className="h-4 w-4 accent-cyan-500" />
                                     <span><strong className="block text-white">Guías de corte</strong><span className="text-slate-400">Dibuja líneas por toda la hoja en los bordes de corte. Imprime al 100% y comprueba las medidas.</span></span>
                                 </label>
-                                <div className="flex items-center gap-2 no-print text-xs text-slate-400">
-                                    <span>Vista reducida</span>
-                                    <input aria-label="Escala de previsualización" type="range" min="35" max="85" step="5" value={previewZoom} onChange={e=>setPreviewZoom(Number(e.target.value))} className="w-28 accent-blue-500"/>
-                                    <span>{previewZoom}%</span>
-                                    <span className="text-slate-500">Impresión: 100%</span>
+                                <div className="studio-paper-toolbar no-print">
+                                    <div className="studio-paper-scale"><span>Vista previa</span><strong>{effectiveZoom}%</strong><button type="button" aria-pressed={fitPreview} className="studio-paper-fit" onClick={()=>setFitPreview(true)}>Ajustar a pantalla</button></div>
+                                    <input aria-label="Escala de previsualización" type="range" min="10" max="85" step="1" value={effectiveZoom} onChange={e=>{setFitPreview(false);setPreviewZoom(Number(e.target.value))}} className="accent-blue-500"/>
+                                    <span className="studio-paper-note">Impresión: 100% · el zoom no modifica el tamaño real.</span>
                                 </div>
+                                <div className="studio-paper-scroll" ref={paperViewportRef} role="region" aria-label="Hojas A4 de vista previa" tabIndex={0}>
+                                <div className="studio-paper-stack">
+                                {pages.length===0&&<p className="studio-paper-empty">Selecciona tarjetas para visualizar la hoja A4.</p>}
                                 {pages.map((pageItems, pageIdx) => (
-                                    <div key={pageIdx} className={'a4-sheet-preview preview-compact rounded-lg'+(showCutGuides ? ' cut-guides' : '')} style={{zoom: previewZoom + '%'}}>
+                                    <div key={pageIdx} className={'a4-sheet-preview preview-compact rounded-lg'+(showCutGuides ? ' cut-guides' : '')} style={{zoom: effectiveZoom + '%'}}>
                                         <div className="absolute top-2 right-3 text-[10px] font-mono font-bold text-slate-400 no-print">
                                             Hoja A4 #{pageIdx + 1} - Cara: {printConfig.activeSide.toUpperCase()}
                                         </div>
@@ -4517,6 +4535,8 @@ const resetTestInventory = async () => {
                                         {renderCutGuides()}
                                     </div>
                                 ))}
+                                </div>
+                                </div>
                             </div>
                         </div>
 
