@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<link rel="stylesheet" href="./assets/icons.css?v=1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -13,7 +13,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <title>TOCAQUI Activador</title>
-<script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+
 <style>
 :root{color-scheme:dark;--bg:#020617;--surface:#07101f;--surface2:#0b1528;--line:#1d2a3e;--line2:#263650;--muted:#8fa0b8;--text:#f8fafc;--blue:#3b82f6;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--red:#fb7185;--violet:#8b5cf6}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#020617;color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}body{min-height:100dvh;background:radial-gradient(circle at 50% -8%,#12264a 0,#06101f 28%,#020617 64%)}
@@ -124,7 +124,7 @@ html[data-tq-theme=light] :is(.tq-action-danger,[data-tq-action=danger]){color:#
 html[data-tq-theme=light] :is(.tq-action-positive,[data-tq-action=positive]){color:#047857!important;background:#d1fae5!important;border-color:#6ee7b7!important}
 html[data-tq-theme=light] :is(.tq-action-edit,[data-tq-action=edit]){color:#92400e!important;background:#fef3c7!important;border-color:#fcd34d!important}
 [data-tq-action=danger]{color:var(--tq-danger)!important;border-color:#dc2626!important}[data-tq-action=positive]{color:var(--tq-positive)!important;border-color:#059669!important}[data-tq-action=edit]{color:var(--tq-edit)!important;border-color:#d97706!important}
-}</style><script>(function(){function paint(){document.querySelectorAll('button').forEach(function(b){var s=(b.getAttribute('aria-label')||b.textContent||'').trim();var v=/^(eliminar|borrar|liberar|reiniciar)\b/i.test(s)?'danger':/^(guardar|verificar|confirmar|activar|marcar grabada)\b/i.test(s)?'positive':/^editar\b/i.test(s)?'edit':'';if(v)b.dataset.tqAction=v;else if(b.dataset.tqAction)delete b.dataset.tqAction})}document.addEventListener('DOMContentLoaded',function(){paint();var queued=false;new MutationObserver(function(){if(!queued){queued=true;requestAnimationFrame(function(){queued=false;paint()})}}).observe(document.body,{childList:true,subtree:true,characterData:true})})})();</script><style>@media screen{.tq-studio-dest>button{min-height:42px!important}.tq-studio-dest i,.destinations .dest i{font-size:19px!important}.tq-brand-google_review,.dest[data-dest=google_review] i{color:#4285f4!important}.tq-brand-whatsapp,.dest[data-dest=whatsapp] i{color:#25d366!important}.tq-brand-instagram,.dest[data-dest=instagram] i{color:#e1306c!important}.tq-brand-custom_url,.dest[data-dest=custom_url] i{color:#a78bfa!important}.tq-brand-facebook{color:#1877f2!important}.tq-brand-youtube{color:#ff0033!important}.tq-brand-review_gate,.dest[data-dest=review_gate] i{color:#fbbf24!important}#activateBtn:not(:disabled){background:#047857!important;color:#fff!important;border-color:#059669!important}.tq-dynamic-activator{min-height:0!important;padding:10px 14px!important}.tq-dynamic-activator h1{font-size:22px!important}.tq-dynamic-activator .tq-activator-art{font-size:32px}.destinations .dest{display:flex!important;align-items:center;gap:7px;min-height:44px!important}.destinations .dest small{display:none}.destinations{grid-template-columns:repeat(2,minmax(0,1fr))!important}#cards button.card{min-height:48px!important}#cards .card .thumb{width:36px!important;height:42px!important}.steps{gap:4px}.step{padding:6px!important}.panel{scroll-margin-top:75px}html[data-tq-theme=light] .destinations .dest{color:#172033!important}html[data-tq-theme=light] #activateBtn:not(:disabled){color:#fff!important;background:#047857!important}}</style><style>@media screen{.tq-test-destination{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;margin-top:9px;border:1px solid #0891b2;border-radius:10px;color:#67e8f9;text-decoration:none;font-weight:700;font-size:13px}.tq-test-destination.hidden{display:none!important}html[data-tq-theme=light] .tq-test-destination{color:#0e7490;background:#ecfeff}.tq-official-brand{width:22px;height:22px;object-fit:contain;flex-shrink:0;vertical-align:middle}.tq-brand-fallback{display:none!important}}</style><script>(function(){var brands={"google":"https://www.google.com/favicon.ico","whatsapp":"https://www.whatsapp.com/favicon.ico","instagram":"https://www.instagram.com/static/images/ico/favicon.ico/36b3ee2d91ed.ico","facebook":"https://www.facebook.com/favicon.ico","youtube":"https://www.youtube.com/s/desktop/12d6b690/img/favicon_32x32.png","tiktok":"https://www.tiktok.com/favicon.ico"};function apply(){document.querySelectorAll('i.fa-brands').forEach(function(i){var name=Object.keys(brands).find(function(k){return i.classList.contains('fa-'+k)});if(!name||i.dataset.tqBrandAttempted||i.nextElementSibling&&i.nextElementSibling.classList.contains('tq-official-brand'))return;i.dataset.tqBrandAttempted='1';var img=document.createElement('img');img.className='tq-official-brand';img.alt='';img.referrerPolicy='no-referrer';img.onload=function(){i.classList.add('tq-brand-fallback')};img.onerror=function(){i.classList.remove('tq-brand-fallback');img.remove()};i.after(img);img.src=brands[name]})}document.addEventListener('DOMContentLoaded',function(){apply();var queued=false;new MutationObserver(function(){if(!queued){queued=true;requestAnimationFrame(function(){queued=false;apply()})}}).observe(document.body,{childList:true,subtree:true})})})();</script><style>@media screen{[hidden]{display:none!important}.studio-heading{display:flex;align-items:center;gap:9px;font-size:19px;margin:8px 0;color:var(--text)}.studio-heading i{color:#22d3ee}.app{max-width:520px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}.topbar{gap:7px;padding-top:8px;padding-bottom:8px}.brand-copy strong{font-size:15px}.brand-copy small{font-size:10px}.device-pill{font-size:10px;max-width:105px}.main{gap:7px}.panel{padding:10px!important;margin-bottom:7px!important;border-radius:12px!important}.panel-head{margin-bottom:7px!important}.panel-head p{display:none}.quick-actions{gap:6px;margin-bottom:8px}.quick{padding:8px!important;min-height:44px!important}.quick small{display:none}.progress-card{padding:7px!important}.handoff-banner{padding:8px!important;margin:5px 0!important}.destinations{gap:5px!important}.destinations .dest{min-height:42px!important;padding:7px!important}.summary{padding:9px!important}.summary-sub{overflow-wrap:anywhere;max-height:42px;overflow:auto}.bottom{padding-top:6px!important}.bottom-summary{font-size:10px!important}.recent-toggle{margin-top:5px!important}#changeStudioCard{margin-bottom:8px}#activateBtn{min-height:44px}html[data-tq-theme=light] .studio-heading{color:#18263a}}</style><style>@media screen{.studio-card-picker{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border:1px solid #3b82f6;border-radius:12px;background:#17345b;color:#e0edff}.studio-card-picker span{flex:1;min-width:0}.studio-card-picker strong,.studio-card-picker small{display:block}.studio-card-picker small{font-size:11px;color:#bfdbfe;margin-top:3px}.studio-card-picker:disabled{opacity:.5}.studio-card-dialog{position:fixed;inset:0;margin:auto;width:min(94vw,480px);max-height:72dvh;padding:12px;border:1px solid #334155;border-radius:16px;background:#111a2e;color:#f8fafc;overflow:hidden}.studio-card-dialog::backdrop{background:#020617b8}.studio-card-dialog header{display:flex;align-items:center;justify-content:space-between;padding-bottom:9px}.studio-card-results{max-height:55dvh;overflow-y:auto;overscroll-behavior:contain}.studio-card-dialog #cards{display:grid;gap:4px}.studio-card-dialog #cards .card{min-height:48px!important}.studio-card-dialog .pager{position:sticky;bottom:0;background:#111a2e;padding:5px 0}.studio-card-dialog #cards .tag{color:#6ee7b7}html[data-tq-theme=light] .studio-card-dialog,html[data-tq-theme=light] .studio-card-dialog .pager{background:#f7f9fc;color:#18263a}html[data-tq-theme=light] .studio-card-picker{background:#dbeafe;color:#1e40af}html[data-tq-theme=light] .studio-card-picker small{color:#475569}html[data-tq-theme=light] .studio-card-dialog #cards .tag{color:#047857}}</style><style>@media screen{.studio-filter-counts{font-size:11px;font-weight:600;color:#93c5fd;padding:6px 0}html[data-tq-theme=light] .studio-filter-counts{color:#1e40af}#clearStudioFilters{margin-bottom:6px}#categoryChips[hidden],#clearStudioFilters[hidden]{display:none!important}}</style><style>@media screen{.brand img.tq-original-logo{width:clamp(90px,25vw,145px);height:36px;object-fit:contain;object-position:center;border-radius:0;box-shadow:none}.brand{gap:6px}.brand-copy{min-width:0}.brand-copy strong{font-size:12px}.brand-copy small{font-size:9px}@media(max-width:360px){.brand-copy small{display:none}}}</style><style id="tq-field-theme">/* TOCAQUI Field: navy header, light work surface, one primary action. */
+}</style><script>(function(){function paint(b){var s=(b.getAttribute('aria-label')||b.textContent||'').trim();var v=/^(eliminar|borrar|liberar|reiniciar)\b/i.test(s)?'danger':/^(guardar|verificar|confirmar|activar|marcar grabada)\b/i.test(s)?'positive':/^editar\b/i.test(s)?'edit':'';if(v)b.dataset.tqAction=v;else if(b.dataset.tqAction)delete b.dataset.tqAction}document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('button').forEach(paint);var changed=new Set(),queued=false;function collect(node){var el=node.nodeType===1?node:node.parentElement;if(!el)return;var parent=el.closest('button');if(parent)changed.add(parent);if(node.nodeType===1)el.querySelectorAll('button').forEach(function(b){changed.add(b)})}new MutationObserver(function(records){records.forEach(function(m){var p=m.target.nodeType===1?m.target:m.target.parentElement;var b=p&&p.closest('button');if(b)changed.add(b);m.addedNodes.forEach(collect)});if(!queued&&changed.size){queued=true;requestAnimationFrame(function(){queued=false;changed.forEach(function(b){if(b.isConnected)paint(b)});changed.clear()})}}).observe(document.body,{childList:true,subtree:true,characterData:true})})})();</script><style>@media screen{.tq-studio-dest>button{min-height:42px!important}.tq-studio-dest i,.destinations .dest i{font-size:19px!important}.tq-brand-google_review,.dest[data-dest=google_review] i{color:#4285f4!important}.tq-brand-whatsapp,.dest[data-dest=whatsapp] i{color:#25d366!important}.tq-brand-instagram,.dest[data-dest=instagram] i{color:#e1306c!important}.tq-brand-custom_url,.dest[data-dest=custom_url] i{color:#a78bfa!important}.tq-brand-facebook{color:#1877f2!important}.tq-brand-youtube{color:#ff0033!important}.tq-brand-review_gate,.dest[data-dest=review_gate] i{color:#fbbf24!important}#activateBtn:not(:disabled){background:#047857!important;color:#fff!important;border-color:#059669!important}.tq-dynamic-activator{min-height:0!important;padding:10px 14px!important}.tq-dynamic-activator h1{font-size:22px!important}.tq-dynamic-activator .tq-activator-art{font-size:32px}.destinations .dest{display:flex!important;align-items:center;gap:7px;min-height:44px!important}.destinations .dest small{display:none}.destinations{grid-template-columns:repeat(2,minmax(0,1fr))!important}#cards button.card{min-height:48px!important}#cards .card .thumb{width:36px!important;height:42px!important}.steps{gap:4px}.step{padding:6px!important}.panel{scroll-margin-top:75px}html[data-tq-theme=light] .destinations .dest{color:#172033!important}html[data-tq-theme=light] #activateBtn:not(:disabled){color:#fff!important;background:#047857!important}}</style><style>@media screen{.tq-test-destination{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;margin-top:9px;border:1px solid #0891b2;border-radius:10px;color:#67e8f9;text-decoration:none;font-weight:700;font-size:13px}.tq-test-destination.hidden{display:none!important}html[data-tq-theme=light] .tq-test-destination{color:#0e7490;background:#ecfeff}.tq-official-brand{width:22px;height:22px;object-fit:contain;flex-shrink:0;vertical-align:middle}.tq-brand-fallback{display:none!important}}</style><style>@media screen{[hidden]{display:none!important}.studio-heading{display:flex;align-items:center;gap:9px;font-size:19px;margin:8px 0;color:var(--text)}.studio-heading i{color:#22d3ee}.app{max-width:520px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}.topbar{gap:7px;padding-top:8px;padding-bottom:8px}.brand-copy strong{font-size:15px}.brand-copy small{font-size:10px}.device-pill{font-size:10px;max-width:105px}.main{gap:7px}.panel{padding:10px!important;margin-bottom:7px!important;border-radius:12px!important}.panel-head{margin-bottom:7px!important}.panel-head p{display:none}.quick-actions{gap:6px;margin-bottom:8px}.quick{padding:8px!important;min-height:44px!important}.quick small{display:none}.progress-card{padding:7px!important}.handoff-banner{padding:8px!important;margin:5px 0!important}.destinations{gap:5px!important}.destinations .dest{min-height:42px!important;padding:7px!important}.summary{padding:9px!important}.summary-sub{overflow-wrap:anywhere;max-height:42px;overflow:auto}.bottom{padding-top:6px!important}.bottom-summary{font-size:10px!important}.recent-toggle{margin-top:5px!important}#changeStudioCard{margin-bottom:8px}#activateBtn{min-height:44px}html[data-tq-theme=light] .studio-heading{color:#18263a}}</style><style>@media screen{.studio-card-picker{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border:1px solid #3b82f6;border-radius:12px;background:#17345b;color:#e0edff}.studio-card-picker span{flex:1;min-width:0}.studio-card-picker strong,.studio-card-picker small{display:block}.studio-card-picker small{font-size:11px;color:#bfdbfe;margin-top:3px}.studio-card-picker:disabled{opacity:.5}.studio-card-dialog{position:fixed;inset:0;margin:auto;width:min(94vw,480px);max-height:72dvh;padding:12px;border:1px solid #334155;border-radius:16px;background:#111a2e;color:#f8fafc;overflow:hidden}.studio-card-dialog::backdrop{background:#020617b8}.studio-card-dialog header{display:flex;align-items:center;justify-content:space-between;padding-bottom:9px}.studio-card-results{max-height:55dvh;overflow-y:auto;overscroll-behavior:contain}.studio-card-dialog #cards{display:grid;gap:4px}.studio-card-dialog #cards .card{min-height:48px!important}.studio-card-dialog .pager{position:sticky;bottom:0;background:#111a2e;padding:5px 0}.studio-card-dialog #cards .tag{color:#6ee7b7}html[data-tq-theme=light] .studio-card-dialog,html[data-tq-theme=light] .studio-card-dialog .pager{background:#f7f9fc;color:#18263a}html[data-tq-theme=light] .studio-card-picker{background:#dbeafe;color:#1e40af}html[data-tq-theme=light] .studio-card-picker small{color:#475569}html[data-tq-theme=light] .studio-card-dialog #cards .tag{color:#047857}}</style><style>@media screen{.studio-filter-counts{font-size:11px;font-weight:600;color:#93c5fd;padding:6px 0}html[data-tq-theme=light] .studio-filter-counts{color:#1e40af}#clearStudioFilters{margin-bottom:6px}#categoryChips[hidden],#clearStudioFilters[hidden]{display:none!important}}</style><style>@media screen{.brand img.tq-original-logo{width:clamp(90px,25vw,145px);height:36px;object-fit:contain;object-position:center;border-radius:0;box-shadow:none}.brand{gap:6px}.brand-copy{min-width:0}.brand-copy strong{font-size:12px}.brand-copy small{font-size:9px}@media(max-width:360px){.brand-copy small{display:none}}}</style><style id="tq-field-theme">/* TOCAQUI Field: navy header, light work surface, one primary action. */
 body.tq-field-activator{--field-bg:#e3ecf5;--field-panel:#f3f7fc;--field-raised:#e8f0f8;--field-ink:#172c42;--field-muted:#456078;--field-line:#b8cada;--field-primary:#1556dc;--field-header:#24364c;--field-choice:#d8e7ff;color-scheme:light;background:var(--field-bg)!important;color:var(--field-ink)!important;font-size:15px}
 html:has(body.tq-field-activator){background:#e3ecf5!important}
 body.tq-field-activator .app{max-width:530px;padding-top:0;padding-inline:16px;padding-bottom:calc(115px + env(safe-area-inset-bottom,0px))}
@@ -348,7 +348,7 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
 #recentDetailCard{user-select:all;-webkit-user-select:all}
 #recentDetailStatus{min-height:17px;margin:6px 0 0}
 #wifiWrap.hidden{display:none!important}#wifiWrap label{font-size:12px}#wifiWrap input{min-width:0}#wifiWrap [aria-pressed="true"]{outline:2px solid #3978be}#recoveryPanel{margin:10px 0}#recoveryPanel p,#nfcReadMessage{font-size:13px;line-height:1.4}#recoveryPanel .bottom-actions{margin-top:8px;grid-template-columns:1fr!important}#recoveryPanel button{width:100%;white-space:normal}#nfcReadDialog{width:min(92vw,440px);max-height:85dvh;border-radius:16px;margin:auto;padding:14px;color:var(--field-ink,#e2e8f0);background:var(--field-surface,#18283e);border:1px solid #64748b}#nfcReadDialog .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#nfcReadDialog input{width:100%;min-width:0}#nfcReadDialog p,#nfcReadDialog label{font-size:13px;line-height:1.45}#nfcReadDialog .btn{margin-top:8px;width:100%}#nfcReadDialog::backdrop{background:#02102299}#physicalChecks{display:grid;gap:8px;margin-top:10px}#physicalChecks .physical-status{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}#physicalChecks .physical-status span{overflow-wrap:anywhere}#nfcStatus.ok{color:#166534!important}body.tq-field-activator #nfcReadDialog{background:#e4ebf4;color:#17263b}
-</style><script src="../destinations.js?v=1"></script><script src="./activation-safety.js?v=1"></script></head>
+</style><script src="../destinations.js?v=1"></script><script src="./activation-safety.js?v=1"></script><script src="./dashboard.js?v=1"></script><link rel="stylesheet" href="./dashboard.css?v=1"></head>
 <body class="tq-field-activator">
 <div class="app">
 <header class="topbar">
@@ -378,15 +378,26 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
     <div class="copy"><div class="ey" id="handoffTitle">Tarjeta seleccionada</div><strong id="handoffCardNo">—</strong><small id="handoffCardMeta">Lista para asignar negocio.</small></div><button id="backToCards" type="button" class="mini-btn card-close" aria-label="Volver al selector de tarjetas" title="Volver al selector"><span aria-hidden="true">×</span></button>
   </div>
 
-  <section class="hero tq-dynamic-activator" hidden>
+  <section id="legacyHero" class="hero tq-dynamic-activator" hidden>
     <i class="fa-solid fa-credit-card tq-activator-art" aria-hidden="true"></i><div class="eyebrow">Estación de activación</div>
     <h1>Activation Studio</h1>
     <p>Activa una tarjeta NFC o QR.</p>
   </section>
 
+  <section id="inventoryDashboard" aria-labelledby="inventoryHeading" class="control-dashboard">
+    <div class="dashboard-heading"><div><span class="dashboard-caption">ESTACIÓN DE TRABAJO</span><h1 id="inventoryHeading">Activación de tarjetas</h1></div><div class="dashboard-total"><strong id="invTotal">—</strong><small>en inventario</small></div></div>
+    <div id="inventorySyncStatus" class="dashboard-sync" role="status">Actualizando inventario…</div>
+    <div class="inventory-kpis">
+      <button id="invPendingBtn" type="button" aria-label="Ver tarjetas pendientes"><span class="kpi-mark pending"></span><strong id="invPending">—</strong><small>Pendientes</small></button>
+      <button id="invActiveBtn" type="button" aria-label="Ver tarjetas activadas"><span class="kpi-mark active"></span><strong id="invActive">—</strong><small>Activadas</small></button>
+      <button id="invVerifiedBtn" type="button" aria-label="Ver tarjetas verificadas"><span class="kpi-mark verified"></span><strong id="invVerified">—</strong><small>Verificadas</small></button>
+    </div>
+    <div class="dashboard-progress"><div id="invBar" style="width:0%"></div></div>
+    <p class="dashboard-note" id="invProgress">Consulta el estado de tus tarjetas.</p>
+  </section>
   <div id="quickActions" class="quick-actions" aria-label="Acciones del activador">
-    <button id="quickScanBtn" class="quick primary" type="button"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> Escanear QR</button>
-    <button id="manualCardBtn" class="quick secondary" type="button"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Buscar tarjeta por folio</button>
+    <button id="quickScanBtn" class="quick primary" type="button"><i class="fa-solid fa-qrcode" aria-hidden="true"></i><span><strong>Escanear QR</strong><small>Leer una tarjeta física</small></span><i class="fa-solid fa-chevron-right action-arrow" aria-hidden="true"></i></button>
+    <button id="manualCardBtn" class="quick secondary" type="button"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span><strong>Buscar tarjeta por folio</strong><small>Seleccionar desde inventario</small></span><i class="fa-solid fa-chevron-right action-arrow" aria-hidden="true"></i></button>
   </div>
 
   <div id="progressCard" class="progress-card">
@@ -394,16 +405,16 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
     <div class="progress-track"><div id="progressFill" class="progress-fill" style="width:0%"></div></div>
   </div>
 
-  <div class="steps" hidden>
+  <div class="steps" id="activationSteps" hidden aria-label="Progreso de activación">
     <div id="step1" class="step on"><b>1</b>Negocio</div>
     <div id="step2" class="step"><b>2</b>Tarjeta</div>
-    <div id="step3" class="step"><b>3</b>Activar</div>
+    <div id="step3" class="step"><b>3</b>Verificar</div>
   </div>
 
   <section id="businessPanel" class="panel">
     <div class="panel-head"><div style="display:flex;align-items:center;gap:9px"><span class="step-badge">1</span><div><h2>Negocio</h2><p>Busca el local por nombre o comuna.</p></div></div></div>
     <div id="businessSearchWrap">
-      <div class="search"><input id="businessSearch" aria-label="Buscar negocio" class="input" autocomplete="off" placeholder="Buscar negocio en Google…"></div>
+      <div class="search"><input id="businessSearch" aria-label="Buscar negocio" class="input" autocomplete="off" placeholder="Buscar negocio por nombre…"></div>
       <div id="businessSuggestions" class="suggestions hidden"></div>
     </div>
     <div id="businessChosen" class="chosen hidden">
@@ -422,10 +433,10 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
     <div class="panel-head"><h2>Revisar activación</h2></div>
     <div class="review-row"><div id="selectedCardBox" class="chosen"></div><button id="changeStudioCard" class="mini-btn" type="button">‹ Volver a tarjetas</button></div><div class="review-row review-business"><div><small>Negocio</small><strong id="reviewBusiness"></strong></div><button id="changeReviewBusiness" class="mini-btn" type="button">Cambiar negocio</button></div><div id="summaryBox" class="summary"><div class="summary-label">Destino</div><div id="summaryMain" class="summary-main"></div><div id="summarySub" class="summary-sub"></div><a id="testDestination" class="tq-test-destination hidden" target="_blank" rel="noopener noreferrer">Probar enlace ↗</a></div><details id="advancedActivation"><summary>Cambiar destino y opciones</summary>
     <div class="destinations">
-      <button class="dest active" data-dest="google_review"><i class="fa-brands fa-google" aria-hidden="true"></i> Google Reseñas<small>Directo a reseña</small></button>
+      <button class="dest active" data-dest="google_review"><img class="tq-official-brand" src="./assets/google.png" loading="lazy" decoding="async" alt="" aria-hidden="true"> Google Reseñas<small>Directo a reseña</small></button>
       <button class="dest" data-dest="review_gate"><i class="fa-solid fa-star-half-stroke" aria-hidden="true"></i> Experiencia<small>Experiencia + reseña</small></button>
-      <button class="dest" data-dest="whatsapp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> WhatsApp<small>Número del negocio</small></button>
-      <button class="dest" data-dest="instagram"><i class="fa-brands fa-instagram" aria-hidden="true"></i> Instagram</button><button class="dest" data-dest="wifi_guest"><i class="fa-solid fa-wifi" aria-hidden="true"></i> Wi-Fi<small>Red de invitados</small></button><button class="dest" data-dest="payment"><i class="fa-solid fa-credit-card" aria-hidden="true"></i> Pago<small>Mercado Pago</small></button><button class="dest" data-dest="custom_url"><i class="fa-solid fa-link" aria-hidden="true"></i> URL / Catálogo<small>Menú, catálogo o web</small></button>
+      <button class="dest" data-dest="whatsapp"><img class="tq-official-brand" src="./assets/whatsapp.png" loading="lazy" decoding="async" alt="" aria-hidden="true"> WhatsApp<small>Número del negocio</small></button>
+      <button class="dest" data-dest="instagram"><img class="tq-official-brand" src="./assets/instagram.png" loading="lazy" decoding="async" alt="" aria-hidden="true"> Instagram</button><button class="dest" data-dest="wifi_guest"><i class="fa-solid fa-wifi" aria-hidden="true"></i> Wi-Fi<small>Red de invitados</small></button><button class="dest" data-dest="payment"><i class="fa-solid fa-credit-card" aria-hidden="true"></i> Pago<small>Mercado Pago</small></button><button class="dest" data-dest="custom_url"><i class="fa-solid fa-link" aria-hidden="true"></i> URL / Catálogo<small>Menú, catálogo o web</small></button>
     </div>
     <div id="customWrap" class="hidden" style="margin-top:8px"><input id="customUrl" class="input" placeholder="https://…" aria-label="Enlace o cuenta de destino"><p id="paymentHelp" class="hidden" style="font-size:12px;margin:8px 0">Enlace oficial de cobro. TOCAQUI abre el pago, no lo procesa ni confirma.</p></div>
     <div id="wifiWrap" class="hidden" style="margin-top:10px;display:grid;gap:8px"><label for="wifiSsid">Nombre de red de invitados</label><input id="wifiSsid" class="input" autocomplete="off" placeholder="Red del local"><div style="display:flex;gap:8px"><button id="wifiSecure" type="button" class="mini-btn" aria-pressed="true">Con contraseña</button><button id="wifiOpen" type="button" class="mini-btn" aria-pressed="false">Red abierta</button></div><label id="wifiPasswordLabel" for="wifiPassword">Contraseña</label><input id="wifiPassword" type="password" class="input" autocomplete="new-password" placeholder="8–63 caracteres"><label style="display:flex;gap:8px;align-items:flex-start;font-size:12px"><input id="wifiConfirmed" type="checkbox"> Red pública de invitados. Quien escanee la tarjeta podrá conocer el acceso. No uses la red interna.</label><p style="font-size:11px;line-height:1.5">Abre la página de conexión con internet; desde ahí se obtiene también el QR directo, independiente del TAG.</p></div>
@@ -440,6 +451,7 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
   <ul id="recentList" class="recent" hidden></ul>
 </main>
 
+<dialog id="inventoryDetail" aria-labelledby="inventoryDetailTitle"><header class="sheet-head"><strong id="inventoryDetailTitle">Tarjetas activadas</strong><button id="closeInventoryDetail" class="mini-btn" type="button" aria-label="Cerrar inventario">Cerrar</button></header><div class="inventory-detail-body"><input id="inventoryDetailSearch" class="input" aria-label="Buscar en inventario" placeholder="Buscar folio, TAG o negocio"><p id="inventoryDetailCount" role="status"></p><div id="inventoryDetailRows"></div></div></dialog>
 <dialog id="nfcReadDialog" aria-labelledby="nfcReadTitle"><header class="sheet-head"><strong id="nfcReadTitle">Verificar NFC físico</strong><button id="closeNfcRead" class="mini-btn" type="button">Cerrar</button></header><p id="nfcReadHelp">Acerca la etiqueta a un teléfono compatible o, en iPhone, abre NFC Tools → Leer y copia la URL original grabada en la etiqueta. No copies el destino final ni el QR.</p><button id="startNfcRead" class="btn primary" type="button">Leer etiqueta NFC</button><label for="nfcReadUrl" style="display:block;margin:12px 0 5px">URL leída desde la etiqueta (manual)</label><input id="nfcReadUrl" class="input" type="url" autocomplete="off" placeholder="https://go.tocaqui.store/t/?tag=…"><button id="confirmNfcManual" class="btn ghost" type="button">Comprobar lectura manual</button><p id="nfcReadMessage" role="status" aria-live="polite"></p></dialog>
 <dialog id="recentDetail" aria-labelledby="recentDetailTitle">
   <header><h2 id="recentDetailTitle">Detalle de activación</h2><form method="dialog"><button class="btn ghost" type="submit" autofocus>Cerrar</button></form></header>
@@ -474,16 +486,16 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
   </div></dialog>
 <dialog id="pickerOverlay" aria-labelledby="pickerTitle"><div class="sheet-head"><strong id="pickerTitle">Seleccionar</strong><button id="pickerClose" class="btn ghost">Cerrar</button></div><div id="pickerBody" class="sheet-body"></div></dialog>
 <div id="scannerOverlay" class="overlay hidden"><div class="sheet"><div class="sheet-head"><strong>Escanear tarjeta TOCAQUI</strong><button id="scannerClose" class="btn ghost">Cerrar</button></div><div class="sheet-body"><div class="scanbox"><video id="scannerVideo" playsinline muted autoplay></video><div class="finder"></div></div><div class="scanner-actions"><button id="torchBtn" class="torch-btn hidden">🔦 Encender linterna</button></div><div id="scannerMessage" class="scanner-copy">Acerca el QR al recuadro.</div></div></div></div>
-<div id="successOverlay" class="overlay hidden"><div class="sheet"><div class="success-wrap"><div class="success-icon">✓</div><h2>Tarjeta activada</h2><p id="successCopy">La tarjeta quedó lista.</p><details class="success-metrics"><summary>Ver escaneos</summary><div class="metric-grid"><div class="metric"><strong id="successCardScans">0</strong><span>Escaneos tarjeta</span></div><div class="metric"><strong id="successBusinessScans">0</strong><span>Escaneos negocio</span></div></div></details><button id="viewOnlineBtn" class="mini-btn" style="margin-top:12px">Probar tarjeta en línea ↗</button><div class="success-actions"><button id="finishBtn" class="btn ghost">Terminar</button><button id="nextCardBtn" class="btn primary">Siguiente tarjeta</button></div></div></div></div>
+<div id="successOverlay" class="overlay hidden"><div class="sheet"><div class="success-wrap"><div class="success-icon">✓</div><h2>Tarjeta activada</h2><p id="successCopy">La tarjeta quedó lista.</p><details class="success-metrics" id="successMetrics"><summary>Ver escaneos</summary><div class="metric-grid"><div class="metric"><strong id="successCardScans">0</strong><span>Escaneos tarjeta</span></div><div class="metric"><strong id="successBusinessScans">0</strong><span>Escaneos negocio</span></div></div></details><button id="viewOnlineBtn" class="mini-btn" style="margin-top:12px">Probar tarjeta en línea ↗</button><div class="success-actions"><button id="finishBtn" class="btn ghost">Terminar</button><button id="nextCardBtn" class="btn primary">Siguiente tarjeta</button></div></div></div></div>
 
 <script>
 (function(){
 'use strict';
-var BUILD='2026.12.24.activador-seguro-1';
+var BUILD='2026.12.25.activador-fluido-1';
 var API='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-private-workshop';
 var DEVICE='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-device-activation';
 var KEY='sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3';
-var state={credential:'',session:'',cards:[],clients:[],templates:[],business:null,card:null,destination:'google_review',clientId:'',batch:localStorage.getItem('tocaqui_activator_batch_v2')||'all',batchLocked:localStorage.getItem('tocaqui_activator_batch_locked_v2')==='1',design:'all',category:'Todos',page:1,pageSize:5,scannerStream:null,scannerTimer:null,torchTrack:null,torchOn:false,recent:[],lastActivatedUrl:'',analytics:{perCard:{},perBusiness:{},totalScans:0},physicalVerified:false,physicalMismatch:'',qrTag:'',nfcTag:'',nfcMethod:'',nfcMismatch:'',sessionReady:false,pendingActivation:null,pendingPayload:null,recoveryChecking:false,scanPurpose:'select',requestedCardCode:'',externalHandoff:false,externalHandoffStatus:'',handoffChecking:false};
+var state={credential:'',session:'',cards:[],clients:[],templates:[],business:null,card:null,destination:'google_review',clientId:'',batch:localStorage.getItem('tocaqui_activator_batch_v2')||'all',batchLocked:localStorage.getItem('tocaqui_activator_batch_locked_v2')==='1',design:'all',category:'Todos',page:1,pageSize:5,scannerStream:null,scannerTimer:null,torchTrack:null,torchOn:false,recent:[],lastActivatedUrl:'',analytics:{perCard:{},perBusiness:{},totalScans:0},physicalVerified:false,physicalMismatch:'',qrTag:'',nfcTag:'',nfcMethod:'',nfcMismatch:'',sessionReady:false,inventoryReady:false,inventoryCached:false,pendingActivation:null,pendingPayload:null,recoveryChecking:false,scanPurpose:'select',requestedCardCode:'',externalHandoff:false,externalHandoffStatus:'',handoffChecking:false};
 var $=function(id){return document.getElementById(id)};
 function show(id,on){var el=$(id);if(!el)return;if(id==='pickerOverlay'){if(on&&!el.open)el.showModal();if(!on&&el.open)el.close();return}el.classList.toggle('hidden',!on)}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -539,7 +551,7 @@ async function resume(){
 }
 function restoreSession(){try{var token=sessionStorage.getItem('tocaqui_activator_session_v1')||'';if(token&&token.length>=32){state.session=token;return true}var saved=JSON.parse(localStorage.getItem('tocaqui_activator_fast_session_v1')||'null');if(saved&&saved.token&&saved.token.length>=32&&Number(saved.expiresAt||0)>Date.now()){state.session=saved.token;try{sessionStorage.setItem('tocaqui_activator_session_v1',saved.token)}catch(e){}return true}localStorage.removeItem('tocaqui_activator_fast_session_v1')}catch(e){}return false}
 
-function cachedBoot(){var previous=cacheGet('tocaqui_activation_pending_v1',null);if(previous&&typeof previous.id==='string'&&typeof previous.requestId==='string')state.pendingActivation=previous;state.cards=cacheGet('tocaqui_activator_cards_v1',[]);state.clients=cacheGet('tocaqui_activator_clients_v1',[]);state.templates=cacheGet('tocaqui_activator_templates_v1',[]);state.recent=cacheGet('tocaqui_activator_recent_v2',[]);if(!state.requestedCardCode){var pending=readPendingHandoff();if(pending)state.requestedCardCode=pending}}
+function cachedBoot(){var previous=cacheGet('tocaqui_activation_pending_v1',null);if(previous&&typeof previous.id==='string'&&typeof previous.requestId==='string')state.pendingActivation=previous;var cached=cacheGet('tocaqui_activator_cards_v1',null);state.inventoryCached=Array.isArray(cached);state.cards=state.inventoryCached?cached:[];state.clients=cacheGet('tocaqui_activator_clients_v1',[]);state.templates=cacheGet('tocaqui_activator_templates_v1',[]);state.recent=cacheGet('tocaqui_activator_recent_v2',[]);if(!state.requestedCardCode){var pending=readPendingHandoff();if(pending)state.requestedCardCode=pending}}
 function notifyCoreChange(card){
  try{localStorage.setItem('tocaqui_core_signal_v1',JSON.stringify({at:Date.now(),cardId:card&&card.id||''}))}catch(e){}
  try{var bc=new BroadcastChannel('tocaqui-sync-v1');bc.postMessage({type:'card',id:card&&card.id||''});bc.close()}catch(e){}
@@ -557,7 +569,7 @@ function applyRequestedCard(){
 }
 
 async function claimActivationHandoff(){
- if(!state.session||state.pendingActivation||state.card)return false;
+ if(!state.session||state.pendingActivation||state.card||state.handoffChecking)return false;
  state.handoffChecking=true;renderBusiness();
  try{
   var out=await api({action:'claimActivationHandoffFast'});
@@ -593,14 +605,33 @@ function renderSetupMode(){
  }
 }
 
-async function loadAnalytics(){try{var a=await api({action:'analytics'});state.analytics={perCard:a.perCard||{},perBusiness:a.perBusiness||{},totalScans:Number(a.totalScans||0)}}catch(e){}}
-var dataInFlight=null,templatesInFlight=null,templatesLoadedAt=0,inventoryRevision=0;
-function refreshTemplates(){if(templatesInFlight)return templatesInFlight;if(templatesLoadedAt&&Date.now()-templatesLoadedAt<60000)return Promise.resolve();templatesInFlight=api({action:'listTemplatesLite'}).then(function(data){var old=new Map(state.templates.map(function(t){return [t.id,t]}));state.templates=(data.templates||[]).map(function(t){return Object.assign({},t,{frontBg:t.frontBg||(old.get(t.id)||{}).frontBg||''})});templatesLoadedAt=Date.now();cacheSet('tocaqui_activator_templates_v1',state.templates);renderAll()}).finally(function(){templatesInFlight=null});return templatesInFlight}
-function loadData(){if(dataInFlight)return dataInFlight;dataInFlight=(async function(){await ensureSession(false);refreshTemplates().catch(function(e){console.warn('Plantillas pendientes',e)});var revision=inventoryRevision,data=await api({action:'listCore'});if(revision!==inventoryRevision)return;state.cards=data.cards||[];state.clients=data.clients||[];cacheSet('tocaqui_activator_cards_v1',state.cards);cacheSet('tocaqui_activator_clients_v1',state.clients);validateLockedBatch();applyRequestedCard();renderAll();loadAnalytics()})().finally(function(){dataInFlight=null});return dataInFlight}
+var analyticsInFlight=null;
+function loadAnalytics(){
+ if(analyticsInFlight)return analyticsInFlight;
+ analyticsInFlight=api({action:'analytics'}).then(function(a){if(!a||!a.perCard||!a.perBusiness)throw Error('Estadísticas no disponibles');state.analytics={perCard:a.perCard,perBusiness:a.perBusiness,totalScans:Number(a.totalScans||0)};return state.analytics}).finally(function(){analyticsInFlight=null});
+ return analyticsInFlight
+}
+var dataInFlight=null,templatesInFlight=null,templatesLoadedAt=0,inventoryRevision=0,lastInventorySync=0,templateWarmTimer=0;
+function refreshTemplates(){if(!state.session)return Promise.resolve();if(templatesInFlight)return templatesInFlight;if(templatesLoadedAt&&Date.now()-templatesLoadedAt<60000)return Promise.resolve();templatesInFlight=api({action:'listTemplatesLite'}).then(function(data){if(!Array.isArray(data.templates))throw Error('Plantillas no disponibles');var old=new Map(state.templates.map(function(t){return [t.id,t]}));state.templates=data.templates.map(function(t){return Object.assign({},t,{frontBg:t.frontBg||(old.get(t.id)||{}).frontBg||''})});templatesLoadedAt=Date.now();cacheSet('tocaqui_activator_templates_v1',state.templates);if($('studioCardDialog').open)renderCards();else if(state.card&&state.business)renderConfig()}).finally(function(){templatesInFlight=null});return templatesInFlight}
+function warmTemplates(){clearTimeout(templateWarmTimer);templateWarmTimer=setTimeout(function(){refreshTemplates().catch(function(){})},300)}
+function loadData(force){
+ if(dataInFlight)return dataInFlight;
+ if(!force&&state.inventoryReady&&Date.now()-lastInventorySync<30000)return Promise.resolve();
+ dataInFlight=(async function(){
+  await ensureSession(false);
+  var revision=inventoryRevision,data=await api({action:'listCore'});
+  if(!Array.isArray(data.cards)||!Array.isArray(data.clients))throw Error('Inventario no disponible');
+  if(revision!==inventoryRevision)return;
+  state.cards=data.cards;state.clients=data.clients;state.inventoryReady=true;state.inventoryCached=true;state.inventoryError=false;lastInventorySync=Date.now();
+  cacheSet('tocaqui_activator_cards_v1',state.cards);cacheSet('tocaqui_activator_clients_v1',state.clients);
+  validateLockedBatch();applyRequestedCard();renderAll();warmTemplates();
+ })().catch(function(e){state.inventoryError=true;renderDashboard();throw e}).finally(function(){dataInFlight=null});
+ return dataInFlight
+}
 function templateFor(c){return state.templates.find(function(t){return t.id===c.designTemplateId})||null}
 function categoryFor(c){var t=templateFor(c),raw=((t&&t.name)||'')+' '+((t&&t.category)||'')+' '+(c.productType||'');raw=raw.toLowerCase();if(/google|reseñ|review/.test(raw))return 'Google';if(/wifi|wi-fi/.test(raw))return 'WiFi';if(/pago|payment|cobro/.test(raw))return 'Pagos';if(/catalog|men[uú]|carta/.test(raw))return 'Catálogo';if(/instagram|facebook|tiktok|social|redes/.test(raw))return 'Redes';return 'Otros'}
-function availableCards(){return state.cards.filter(function(c){return c.status!=='active'})}
-function batches(){var map={};state.cards.forEach(function(c){var id=c.batchId||'legacy';if(!map[id])map[id]={id:id,label:c.batchName||c.batchId||'Tarjetas anteriores',total:0,active:0,pending:0};map[id].total++;if(c.status==='active')map[id].active++;else map[id].pending++});return Object.values(map).sort(function(a,b){return a.label.localeCompare(b.label,'es',{numeric:true})})}
+function availableCards(){return TocaquiDashboard.filter(state.cards,'pending')}
+function batches(){var map={};state.cards.forEach(function(c){var id=c.batchId||'legacy';if(!map[id])map[id]={id:id,label:c.batchName||c.batchId||'Tarjetas anteriores',total:0,active:0,pending:0};map[id].total++;if(c.status==='active')map[id].active++;else if(c.status==='pending')map[id].pending++});return Object.values(map).sort(function(a,b){return a.label.localeCompare(b.label,'es',{numeric:true})})}
 function batchAvailableCards(){return availableCards().filter(function(c){return state.batch==='all'||(c.batchId||'legacy')===state.batch})}
 function designs(){var map={};batchAvailableCards().forEach(function(c){var id=c.designTemplateId||'none',t=templateFor(c);if(!map[id])map[id]={id:id,label:t?t.name:'Sin diseño',count:0,thumb:t&&t.frontBg||''};map[id].count++});return Object.values(map).sort(function(a,b){return a.label.localeCompare(b.label,'es',{numeric:true})})}
 function categories(){var arr=['Todos'];availableCards().forEach(function(c){var x=categoryFor(c);if(arr.indexOf(x)<0)arr.push(x)});return arr}
@@ -617,10 +648,30 @@ function filteredCards(){
 }
 function lockBatch(id){if(state.batch!==id){state.design='all';state.category='Todos';$('cardSearch').value=''}state.batch=id;state.batchLocked=id!=='all';state.page=1;if(id==='all'){localStorage.removeItem('tocaqui_activator_batch_v2');localStorage.removeItem('tocaqui_activator_batch_locked_v2')}else{localStorage.setItem('tocaqui_activator_batch_v2',id);localStorage.setItem('tocaqui_activator_batch_locked_v2','1')}renderAll()}
 function renderOnline(){var on=navigator.onLine;if($('main').classList.contains('hidden'))return;$('devicePill').classList.toggle('offline',!on||!state.sessionReady);$('deviceText').textContent=!on?'Sin conexión':state.sessionReady?'Listo':'Validando sesión…'}
-function onConnectivity(){renderOnline();renderConfig();renderRecovery();if(navigator.onLine&&state.sessionReady&&state.pendingActivation&&!state.activating)recoverActivation()}window.addEventListener('online',onConnectivity);window.addEventListener('offline',onConnectivity);
+function onConnectivity(){renderOnline();renderDashboard();renderConfig();renderRecovery();if(navigator.onLine&&state.sessionReady&&!state.activating){if(state.pendingActivation)recoverActivation();else refreshActivator(true)}}window.addEventListener('online',onConnectivity);window.addEventListener('offline',onConnectivity);
 function renderProgress(){var card=$('progressCard');if(state.batch==='all'){card.style.display='none';return}var b=batches().find(function(x){return x.id===state.batch});if(!b){card.style.display='none';return}card.style.display='block';$('progressTitle').textContent=(state.batchLocked?'🔒 ':'')+b.label;$('progressText').textContent=b.active+'/'+b.total+' activadas';$('progressFill').style.width=(b.total?Math.round(b.active/b.total*100):0)+'%'}
-function renderSteps(){var hasB=!!state.business,hasC=!!state.card;$('step1').className='step '+(hasB?'done':'on');$('step2').className='step '+(hasC?'done':hasB?'on':'');$('step3').className='step '+(hasB&&hasC?'on':'');show('quickActions',!hasC);show('manualCardBtn',!hasB);show('businessPanel',!hasB);show('cardPanel',hasB&&!hasC);show('configPanel',hasB&&hasC);show('bottom',hasB&&hasC);show('scanFab',false)}
+function renderSteps(){var hasB=!!state.business,hasC=!!state.card;$('step1').className='step '+(hasB?'done':'on');$('step2').className='step '+(hasC?'done':hasB?'on':'');$('step3').className='step '+(hasB&&hasC?'on':'');show('quickActions',!hasC&&!state.pendingActivation);show('inventoryDashboard',!hasB&&!hasC&&!state.pendingActivation);$('activationSteps').hidden=!(hasB||hasC)||!!state.pendingActivation;$('backBtn').hidden=!(hasB||hasC)||!!state.pendingActivation;show('manualCardBtn',!hasB);show('businessPanel',!hasB);show('cardPanel',hasB&&!hasC);show('configPanel',hasB&&hasC);show('bottom',hasB&&hasC);show('scanFab',false)}
 function renderBusiness(){if(state.business){show('businessSearchWrap',false);show('businessChosen',true);$('businessName').textContent=state.business.name;$('cardBusinessName').textContent=state.business.name;$('businessAddress').textContent=state.business.address||state.business.placeId}else{show('businessSearchWrap',true);show('businessChosen',false)}var detected=!!state.card&&!state.business;show('preselectedCardHint',false);show('handoffBanner',detected);show('handoffSearching',false);if(detected){$('handoffTitle').textContent=state.physicalVerified?'QR leído':'Tarjeta seleccionada';$('preselectedCardHint').textContent='Tarjeta '+cardNo(state.card)+' detectada. Ahora selecciona el negocio.';$('handoffCardNo').textContent=cardNo(state.card);$('handoffCardMeta').textContent=(state.card.batchName||state.card.batchId||'Sin lote')+' · '+(state.card.trackingCode||state.card.id||'');}renderSteps()}
+var inventoryView='active';
+function renderDashboard(){
+ var stats=TocaquiDashboard.summary(state.cards),known=state.inventoryReady||state.inventoryCached||state.cards.length>0;
+ $('invTotal').textContent=known?stats.total:'—';$('invPending').textContent=known?stats.pending:'—';$('invActive').textContent=known?stats.active:'—';$('invVerified').textContent=known?stats.verified:'—';
+ $('invBar').style.width=(known&&stats.total?Math.round(stats.active/stats.total*100):0)+'%';
+ $('invProgress').textContent=known?(stats.active+' de '+stats.total+' activadas · '+stats.verified+' con doble lectura registrada'):'Esperando inventario';
+ $('inventorySyncStatus').textContent=!navigator.onLine?'Sin conexión · datos guardados':state.inventoryError?(known?'No se pudo actualizar · datos guardados':'No se pudo cargar el inventario'):state.inventoryReady?'Inventario actualizado':known?'Datos guardados · actualizando':'Actualizando inventario…';
+ for(var id of ['invPendingBtn','invActiveBtn','invVerifiedBtn'])$(id).disabled=!known||!state.sessionReady||!!state.pendingActivation;
+ if($('inventoryDetail').open)renderInventoryDetail()
+}
+function renderInventoryDetail(){
+ var term=TocaquiDashboard.norm($('inventoryDetailSearch').value),cards=TocaquiDashboard.filter(state.cards,inventoryView).filter(function(c){return !term||TocaquiDashboard.norm([cardNo(c),c.trackingCode,c.businessName,c.batchName].join(' ')).includes(term)});
+ $('inventoryDetailCount').textContent=cards.length+' '+(cards.length===1?'tarjeta':'tarjetas');
+ $('inventoryDetailRows').innerHTML=cards.length?cards.map(function(c){
+  var proof=TocaquiDashboard.verified(c),label=proof?(c.activationReceipt.nfcMethod==='manual'?'QR + NFC · manual':'QR + NFC · lectura directa'):'Sin doble lectura registrada';
+  return '<article class="inventory-detail-row"><div><strong>'+esc(cardNo(c))+'</strong><span>'+esc(c.businessName||'Sin negocio')+'</span></div><small class="'+(proof?'is-verified':'')+'">'+esc(label)+'</small></article>'
+ }).join(''):'<p class="inventory-empty">No hay tarjetas en esta vista.</p>'
+}
+function openInventoryDetail(kind){if(state.pendingActivation||state.activating)return;inventoryView=kind;$('inventoryDetailTitle').textContent=kind==='verified'?'Tarjetas verificadas':'Tarjetas activadas';$('inventoryDetailSearch').value='';renderInventoryDetail();$('inventoryDetail').showModal()}
+$('invPendingBtn').onclick=function(){openCardSelector()};$('invActiveBtn').onclick=function(){openInventoryDetail('active')};$('invVerifiedBtn').onclick=function(){openInventoryDetail('verified')};$('closeInventoryDetail').onclick=function(){$('inventoryDetail').close()};$('inventoryDetailSearch').addEventListener('input',renderInventoryDetail);
 function renderCategories(){$('categoryChips').innerHTML=categories().map(function(c){return '<button class="chip '+(state.category===c?'active':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>'}).join('');Array.from($('categoryChips').querySelectorAll('[data-cat]')).forEach(function(b){b.onclick=function(){state.category=b.getAttribute('data-cat');state.page=1;renderCards()}})}
 function renderCards(){
  if(state.design!=='all'&&!designs().some(function(d){return d.id===state.design}))state.design='all';var all=filteredCards(),pages=Math.max(1,Math.ceil(all.length/state.pageSize));if(state.page>pages)state.page=pages;var list=all.slice((state.page-1)*state.pageSize,state.page*state.pageSize);var available=batchAvailableCards().length;var total=state.cards.filter(function(c){return state.batch==='all'||(c.batchId||'legacy')===state.batch}).length;$('studioFilterCounts').textContent=available+' disponibles de '+total+(all.length!==available?' · '+all.length+(all.length===1?' resultado':' resultados'):'');$('studioAvailable').textContent=available+' disponibles de '+total;$('clearStudioFilters').hidden=state.design==='all'&&!$('cardSearch').value.trim();$('openCardChoices').disabled=!!state.activating;
@@ -655,7 +706,7 @@ function returnToCards(){
  }
  openCardSelector();
 }
-function selectCard(id){if(state.activating||state.pendingActivation)return;var c=state.cards.find(function(x){return x.id===id});if(!c||c.status==='active')return;rememberCardPicker();var dlg=$('studioCardDialog');if(dlg.open)dlg.close();state.card=c;clearGuestWifi();clearPhysicalChecks();if(state.batch==='all'&&c.batchId)lockBatch(c.batchId);renderAll();if(state.business)$('configPanel').scrollIntoView({block:'nearest'});else $('businessPanel').scrollIntoView({block:'nearest'})}
+function selectCard(id){if(state.activating||state.pendingActivation)return;var c=state.cards.find(function(x){return x.id===id});if(!c||c.status!=='pending')return;rememberCardPicker();var dlg=$('studioCardDialog');if(dlg.open)dlg.close();state.card=c;clearGuestWifi();clearPhysicalChecks();if(state.batch==='all'&&c.batchId)lockBatch(c.batchId);renderAll();if(state.business)$('configPanel').scrollIntoView({block:'nearest'});else $('businessPanel').scrollIntoView({block:'nearest'})}
 var wifiSecurity='WPA';
 function clearGuestWifi(){wifiSecurity='WPA';$('wifiSsid').value='';$('wifiPassword').value='';$('wifiConfirmed').checked=false;}
 function makeDestination(){if(state.destination==='wifi_guest')return TocaquiDestinations.wifiUrl($('wifiSsid').value,$('wifiPassword').value,wifiSecurity,$('wifiConfirmed').checked);if(state.destination==='payment')return TocaquiDestinations.paymentUrl($('customUrl').value);if(state.destination==='google_review'||state.destination==='review_gate')return state.business&&state.business.placeId?'https://search.google.com/local/writereview?placeid='+encodeURIComponent(state.business.placeId):'';var raw=$('customUrl').value.trim();if(state.destination==='whatsapp'){var digits=raw.replace(/\D/g,'');if(digits.length<8)return '';return 'https://wa.me/'+digits}if(state.destination==='instagram'){var user=raw.replace(/^@/,'');if(/^[a-z0-9_.]{1,30}$/i.test(user))return 'https://www.instagram.com/'+user+'/';try{var u=new URL(raw);return u.protocol==='https:'&&['instagram.com','www.instagram.com'].includes(u.hostname)?u.href:''}catch(e){return ''}}return /^https:\/\//i.test(raw)?raw:''}
@@ -682,7 +733,7 @@ function openRecentDetail(r){
  $('recentCopy').disabled=!r.card;
  $('recentDetail').showModal();
 }
-function renderAll(){renderBusiness();renderRecovery();if((state.business&&!state.card)||$('studioCardDialog').open)renderCards();renderConfig();renderRecent();renderProgress()}
+function renderAll(){renderBusiness();renderDashboard();renderRecovery();if((state.business&&!state.card)||$('studioCardDialog').open)renderCards();renderConfig();renderRecent();renderProgress()}
 function picker(title,items,current,onPick){$('pickerTitle').textContent=title;$('pickerBody').innerHTML=items.map(function(x){var img=x.thumb?'<span class="thumb-sm"><img loading="lazy" decoding="async" src="'+esc(x.thumb)+'" alt=""></span>':'';return '<button class="choice '+(String(x.id)===String(current)?'active':'')+'" data-choice="'+esc(x.id)+'">'+img+'<span class="copy"><strong>'+esc(x.label)+'</strong><small>'+esc(x.sub||'')+'</small></span><em>'+esc(x.count==null?'':x.count)+'</em></button>'}).join('');Array.from($('pickerBody').querySelectorAll('[data-choice]')).forEach(function(b){b.onclick=function(){onPick(b.getAttribute('data-choice'));show('pickerOverlay',false)}});show('pickerOverlay',true)}
 var businessTimer=null,businessSearchSeq=0;
 function returnToBusinessSearch(){
@@ -701,47 +752,46 @@ function returnToBusinessSearch(){
  field.focus({preventScroll:true});
  field.select();
 }
-$('businessSearch').addEventListener('input',function(){
- clearTimeout(businessTimer);
- var q=this.value.trim(),seq=++businessSearchSeq;
- if(q.length<2){show('businessSuggestions',false);$('businessSuggestions').innerHTML='';return}
+function chooseBusiness(place,seq){
+ if(seq!==businessSearchSeq||!place||!place.placeId||!place.name)return;
+ ++businessSearchSeq;clearTimeout(businessTimer);
+ state.business=place;$('businessSearch').value='';show('businessSuggestions',false);renderAll();
+ $(state.card?'configPanel':'cardPanel').scrollIntoView({block:'start'})
+}
+function showKnownPlaces(known,q,seq){
+ $('businessSuggestions').innerHTML='<div class="saved-business-caption">Tus negocios registrados</div>'+known.map(function(p,i){return '<button type="button" data-known-place="'+i+'"><strong>'+esc(p.name)+'</strong><span>'+esc([p.address,p.source].filter(Boolean).join(' · '))+'</span></button>'}).join('')+'<button type="button" id="searchGoogleBtn" class="google-search-action">Buscar en Google Maps</button>';
+ $('businessSuggestions').querySelectorAll('[data-known-place]').forEach(function(b){b.onclick=function(){chooseBusiness(known[Number(b.dataset.knownPlace)],seq)}});
+ $('searchGoogleBtn').onclick=function(){searchPlaces(q,seq)};
+ show('businessSuggestions',true)
+}
+async function searchPlaces(q,seq){
+ if(seq!==businessSearchSeq)return;
  $('businessSuggestions').innerHTML='<button disabled><strong>Buscando…</strong><span>Consultando Google Places</span></button>';
  show('businessSuggestions',true);
- businessTimer=setTimeout(async function(){
-  try{
-   var out=await placesApi({action:'placesAutocomplete',input:q});
-   if(seq!==businessSearchSeq)return;
-   var arr=out.suggestions||[];
-   if(!arr.length){
-    $('businessSuggestions').innerHTML='<button disabled><strong>Sin resultados</strong><span>Prueba con otro nombre o comuna.</span></button>';
-    show('businessSuggestions',true);return;
+ try{
+  var out=await placesApi({action:'placesAutocomplete',input:q});if(seq!==businessSearchSeq)return;
+  var arr=out.suggestions||[];
+  if(!arr.length){$('businessSuggestions').innerHTML='<button disabled><strong>Sin resultados</strong><span>Prueba con otro nombre o comuna.</span></button>';return}
+  $('businessSuggestions').innerHTML=arr.map(function(p,i){return '<button data-place="'+i+'"><strong>'+esc(p.mainText||p.text||'Negocio')+'</strong><span>'+esc(p.secondaryText||'')+'</span></button>'}).join('');
+  $('businessSuggestions').querySelectorAll('[data-place]').forEach(function(b){
+   b.onclick=async function(){
+    var p=arr[Number(b.getAttribute('data-place'))];
+    $('businessSuggestions').innerHTML='<button disabled><strong>Cargando negocio…</strong><span>'+esc(p.mainText||p.text||'')+'</span></button>';
+    try{var d=await placesApi({action:'placesDetails',placeId:p.placeId});if(seq!==businessSearchSeq)return;if(!d.place||!d.place.placeId||!d.place.name)throw Error('Negocio sin datos válidos');chooseBusiness(d.place,seq)}
+    catch(e){if(seq!==businessSearchSeq)return;$('businessSuggestions').innerHTML='<button disabled><strong>No se pudo cargar el negocio</strong><span>Edita la búsqueda para reintentar.</span></button>';toast('No se pudo cargar el negocio: '+e.message,'error')}
    }
-   $('businessSuggestions').innerHTML=arr.map(function(p,i){return '<button data-place="'+i+'"><strong>'+esc(p.mainText||p.text||'Negocio')+'</strong><span>'+esc(p.secondaryText||'')+'</span></button>'}).join('');
-   Array.from($('businessSuggestions').querySelectorAll('[data-place]')).forEach(function(b){
-    b.onclick=async function(){
-     var p=arr[Number(b.getAttribute('data-place'))];
-     $('businessSuggestions').innerHTML='<button disabled><strong>Cargando negocio…</strong><span>'+esc(p.mainText||p.text||'')+'</span></button>';
-     try{
-      var d=await placesApi({action:'placesDetails',placeId:p.placeId});if(seq!==businessSearchSeq)return;
-      state.business=d.place;$('businessSearch').value='';show('businessSuggestions',false);renderAll();
-      $(state.card?'configPanel':'cardPanel').scrollIntoView({block:'start'})
-     }catch(e){
-      if(seq!==businessSearchSeq)return;
-      $('businessSuggestions').innerHTML='<button disabled><strong>No se pudo cargar el negocio</strong><span>Edita la búsqueda para reintentar.</span></button>';
-      toast('No se pudo cargar el negocio: '+e.message,'error')
-     }
-    }
-   });
-   show('businessSuggestions',true)
-  }catch(e){
-   if(seq!==businessSearchSeq)return;
-   $('businessSuggestions').innerHTML='<button disabled><strong>No se pudo buscar</strong><span>'+esc(e.message||'Revisa la conexión e intenta de nuevo.')+'</span></button>';
-   show('businessSuggestions',true);
-   toast('Búsqueda de negocios: '+(e.message||'error de conexión'),'error')
-  }
- },220)
+  })
+ }catch(e){if(seq!==businessSearchSeq)return;$('businessSuggestions').innerHTML='<button disabled><strong>No se pudo buscar</strong><span>'+esc(e.message||'Revisa la conexión e intenta de nuevo.')+'</span></button>';toast('Búsqueda de negocios: '+(e.message||'error de conexión'),'error')}
+}
+$('businessSearch').addEventListener('input',function(){
+ clearTimeout(businessTimer);var q=this.value.trim(),seq=++businessSearchSeq;
+ if(q.length<2){show('businessSuggestions',false);$('businessSuggestions').replaceChildren();return}
+ var known=state.sessionReady?TocaquiDashboard.knownBusinesses(state.cards,state.clients,q):[];
+ if(known.length){showKnownPlaces(known,q,seq);return}
+ $('businessSuggestions').innerHTML='<button disabled><strong>Buscando…</strong><span>Preparando búsqueda</span></button>';show('businessSuggestions',true);
+ businessTimer=setTimeout(function(){searchPlaces(q,seq)},220)
 });
-$('backToCards').onclick=returnToCards;$('changeStudioCard').onclick=returnToCards;$('clearStudioFilters').onclick=function(){state.design='all';state.category='Todos';$('cardSearch').value='';state.page=1;renderCards()};function openCardSelector(){if(state.pendingActivation||state.activating)return;renderAll();renderCards();var dlg=$('studioCardDialog');if(!dlg.open)dlg.showModal()}$('openCardChoices').onclick=openCardSelector;$('manualCardBtn').onclick=openCardSelector;$('closeCardChoices').onclick=function(){$('studioCardDialog').close()};$('studioCardDialog').addEventListener('close',function(){if(!state.card){var trigger=$(state.business?'openCardChoices':'manualCardBtn');if(trigger)trigger.focus({preventScroll:true})}});$('changeReviewBusiness').onclick=returnToBusinessSearch;
+$('backToCards').onclick=returnToCards;$('changeStudioCard').onclick=returnToCards;$('clearStudioFilters').onclick=function(){state.design='all';state.category='Todos';$('cardSearch').value='';state.page=1;renderCards()};function openCardSelector(){if(state.pendingActivation||state.activating)return;renderAll();renderCards();var dlg=$('studioCardDialog');if(!dlg.open)dlg.showModal();refreshTemplates().catch(function(){})}$('openCardChoices').onclick=openCardSelector;$('manualCardBtn').onclick=openCardSelector;$('closeCardChoices').onclick=function(){$('studioCardDialog').close()};$('studioCardDialog').addEventListener('close',function(){if(!state.card){var trigger=$(state.business?'openCardChoices':'manualCardBtn');if(trigger)trigger.focus({preventScroll:true})}});$('changeReviewBusiness').onclick=returnToBusinessSearch;
 $('changeCardBusiness').onclick=returnToBusinessSearch;
 $('changeBusiness').onclick=returnToBusinessSearch;
 $('cardSearch').addEventListener('input',function(){state.page=1;renderCards()});$('prevPage').onclick=function(){state.page=Math.max(1,state.page-1);renderCards()};$('nextPage').onclick=function(){state.page++;renderCards()};
@@ -754,7 +804,7 @@ $('pickerClose').onclick=function(){show('pickerOverlay',false)};$('pickerOverla
 function resetFlow(keepBusiness){if(state.activating||state.pendingActivation)return;state.cardPickerBefore=null;setActivationStatus('','');state.card=null;state.clientId='';state.destination='google_review';clearPhysicalChecks();$('customUrl').value='';clearGuestWifi();if(!keepBusiness){state.business=null;$('businessSearch').value=''}renderAll()}
 $('resetBtn').onclick=function(){resetFlow(false);window.scrollTo({top:0,behavior:'smooth'})};
 function destinationLabel(kind){kind=kind||state.destination;return {google_review:'Google Reseñas',review_gate:'Experiencia + reseña',whatsapp:'WhatsApp',instagram:'Instagram',custom_url:'URL / Catálogo',wifi_guest:'Wi-Fi de invitados',payment:'Enlace de pago'}[kind]||kind}
-function nextPendingSameBatch(){var batch=state.batch!=='all'?state.batch:(state.card&&state.card.batchId);if(!batch)return null;return state.cards.filter(function(c){return c.status!=='active'&&(c.batchId||'legacy')===batch}).sort(function(a,b){return String(cardNo(a)).localeCompare(String(cardNo(b)),'es',{numeric:true})})[0]||null}
+function nextPendingSameBatch(){var batch=state.batch!=='all'?state.batch:(state.card&&state.card.batchId);if(!batch)return null;return state.cards.filter(function(c){return c.status==='pending'&&(c.batchId||'legacy')===batch}).sort(function(a,b){return String(cardNo(a)).localeCompare(String(cardNo(b)),'es',{numeric:true})})[0]||null}
 function setActivationStatus(text,tone){var el=$('activationStatus');el.textContent=text;el.dataset.tone=tone;$('bottom').classList.toggle('is-saving',tone==='pending')}
 function persistPending(pending){
  var existing=cacheGet('tocaqui_activation_pending_v1',null);if(existing&&existing.requestId!==pending.requestId)throw Error('Otra operación está pendiente en este dispositivo');
@@ -783,7 +833,7 @@ function confirmedActivation(card){
  var pending=state.pendingActivation,receipt=card.activationReceipt,mode=receipt.nfcMethod;
  var businessName=card.businessName||'Negocio',destName=destinationLabel(card.destinationType||card.functionType);
  if(state.pendingPayload)destName=state.pendingPayload._label;
- inventoryRevision++;state.cards=state.cards.map(function(c){return c.id===card.id?card:c});if(!state.cards.some(function(c){return c.id===card.id}))state.cards.push(card);
+ inventoryRevision++;lastInventorySync=Date.now();state.cards=state.cards.map(function(c){return c.id===card.id?card:c});if(!state.cards.some(function(c){return c.id===card.id}))state.cards.push(card);
  state.card=card;state.cardPickerBefore=null;clearPendingHandoff();clearPendingActivation();
  cacheSet('tocaqui_activator_cards_v1',state.cards);notifyCoreChange(card);
  if(!state.recent.some(function(r){return r.requestId===pending.requestId})){
@@ -791,15 +841,17 @@ function confirmedActivation(card){
  }
  state.lastActivatedUrl=baseTagUrl(card,true);
  $('successCopy').textContent=cardNo(card)+' activada para '+businessName+' · QR coincide · NFC '+(mode==='manual'?'lectura manual':'lectura directa');
- $('successCardScans').textContent=String(Number(state.analytics.perCard[card.id]||0));
- $('successBusinessScans').textContent=String(Number(state.analytics.perBusiness[businessName]||0));
+ $('successMetrics').open=false;$('successCardScans').textContent='—';$('successBusinessScans').textContent='—';
  $('viewOnlineBtn').disabled=!state.lastActivatedUrl;
  var next=state.business&&nextPendingSameBatch();$('nextCardBtn').disabled=!next;$('nextCardBtn').textContent=next?'Siguiente tarjeta':'Finalizar revisión';
  setActivationStatus('','');renderAll();show('successOverlay',true);$('finishBtn').focus();
- loadAnalytics().then(function(){
-  if(state.card&&state.card.id===card.id){$('successCardScans').textContent=String(Number(state.analytics.perCard[card.id]||0));$('successBusinessScans').textContent=String(Number(state.analytics.perBusiness[businessName]||0))}
- }).catch(function(){})
+
 }
+$('successMetrics').addEventListener('toggle',function(){
+ if(!this.open||!state.card)return;
+ var card=state.card,businessName=card.businessName||'Negocio';
+ loadAnalytics().then(function(){if(state.card&&state.card.id===card.id){$('successCardScans').textContent=String(Number(state.analytics.perCard[card.id]||0));$('successBusinessScans').textContent=String(Number(state.analytics.perBusiness[businessName]||0))}}).catch(function(){if(state.card&&state.card.id===card.id){$('successCardScans').textContent='—';$('successBusinessScans').textContent='—'}})
+});
 function classifyRecovery(cards){
  var outcome=TocaquiActivationSafety.result(state.pendingActivation,cards);
  if(outcome.kind==='confirmed'&&state.pendingPayload&&outcome.card.dynamicUrl!==state.pendingPayload.card.dynamicUrl)outcome.kind='conflict';
@@ -929,6 +981,12 @@ async function toggleTorch(){
   $('torchBtn').classList.toggle('on',next);
  }catch(e){toast('La linterna no está disponible con esta cámara.','error');$('scannerMessage').textContent='Linterna no disponible en esta cámara. Puedes seguir escaneando.'}
 }
+var qrDecoderLoad=null;
+function ensureQrDecoder(){
+ if(window.jsQR)return Promise.resolve(window.jsQR);
+ if(qrDecoderLoad)return qrDecoderLoad;
+ qrDecoderLoad=new Promise(function(resolve,reject){var script=document.createElement('script');script.src='./assets/jsQR.min.js?v=1';script.onload=function(){if(window.jsQR)resolve(window.jsQR);else reject(Error('Lector QR no disponible'))};script.onerror=function(){script.remove();reject(Error('Lector QR no disponible'))};document.head.appendChild(script)}).catch(function(e){qrDecoderLoad=null;throw e});return qrDecoderLoad
+}
 async function startScanner(purpose){
  if(state.pendingActivation||state.activating||state.scannerStream||state.scannerOpening)return;var generation=(state.scanGeneration||0)+1;state.scanGeneration=generation;state.scannerOpening=true;$('scannerOverlay').classList.remove('detected');state.scanPurpose=purpose||'select';state.torchOn=false;state.torchTrack=null;
  show('scannerOverlay',true);show('torchBtn',false);$('torchBtn').classList.remove('on');$('torchBtn').textContent='🔦 Encender linterna';
@@ -946,12 +1004,13 @@ async function startScanner(purpose){
   }
   $('scannerMessage').textContent='Acerca el QR al recuadro.';
   var detector=null;if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code']})}catch(e){}}
-  var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+  if(!detector)try{await ensureQrDecoder()}catch(err){if(state.scanGeneration===generation)$('scannerMessage').textContent='Lector QR no disponible. Cierra el escáner e intenta otra vez.';return}
+   if(state.scanGeneration!==generation)return;var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
   async function tick(){
    if(!state.scannerStream||state.scanGeneration!==generation)return;
    try{
     var raw='';
-    if(detector){try{var codes=await detector.detect(video);raw=codes&&codes[0]&&codes[0].rawValue||''}catch(e){detector=null}}
+    if(detector){try{var codes=await detector.detect(video);raw=codes&&codes[0]&&codes[0].rawValue||''}catch(e){detector=null;try{await ensureQrDecoder()}catch(err){if(state.scanGeneration===generation)$('scannerMessage').textContent='Lector QR no disponible. Cierra el escáner e intenta otra vez.';return}}}
     if(!raw&&window.jsQR&&video.videoWidth){var max=640,scale=Math.min(1,max/video.videoWidth);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);ctx.drawImage(video,0,0,canvas.width,canvas.height);var px=ctx.getImageData(0,0,canvas.width,canvas.height),found=window.jsQR(px.data,px.width,px.height,{inversionAttempts:'attemptBoth'});raw=found&&found.data||''}
     if(state.scanGeneration!==generation)return;
     if(raw){
@@ -1009,12 +1068,13 @@ async function launch(){
  })();
 }
 async function boot(){cachedBoot();var params=new URLSearchParams(location.search),code=params.get('vincular'),requested=params.get('card'),source=params.get('source'),handoff=params.get('handoff');if(requested&&/^(TAG-[A-Z0-9]{5,32}|TQ-\d+)$/i.test(requested))state.requestedCardCode=requested;state.externalHandoff=source==='tag'&&!!state.requestedCardCode;state.externalHandoffStatus=handoff||'';if(state.externalHandoff&&state.externalHandoffStatus==='ok')rememberPendingHandoff(state.requestedCardCode);state.credential=localStorage.getItem('tocaqui_activator_credential_v1')||localStorage.getItem('tocaqui_device_credential_v1')||'';if(code&&/^[a-f0-9]{64}$/i.test(code)){try{await pair(code);history.replaceState(null,'',location.pathname+'?v='+BUILD+(state.requestedCardCode?'&card='+encodeURIComponent(state.requestedCardCode):''))}catch(e){console.warn(e)}}if(state.credential)await launch();else{show('loading',false);show('setup',true);renderSetupMode();$('deviceText').textContent=state.externalHandoff?'Tarjeta enviada':'Por autorizar'}if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js?v='+BUILD).catch(function(){})}}
-var lastStudioRefresh=0,studioRefreshBusy=false;
-async function refreshActivator(force){if(state.activating||state.recoveryChecking)return;if(!state.session||document.visibilityState==='hidden'||studioRefreshBusy||(!force&&Date.now()-lastStudioRefresh<30000))return;studioRefreshBusy=true;lastStudioRefresh=Date.now();try{await ensureSession(false);await loadData();if(state.pendingActivation)await recoverActivation();else if(!state.card&&!state.business)await claimActivationHandoff();renderAll()}catch(e){}finally{studioRefreshBusy=false}}
+var lastStudioRefresh=0,studioRefreshBusy=false,forcedRefreshPending=false,refreshSignalTimer=0;
+async function refreshActivator(force){if(state.activating||state.recoveryChecking||!state.session||!navigator.onLine||document.visibilityState==='hidden')return;if(studioRefreshBusy){if(force)forcedRefreshPending=true;return}if(dataInFlight){if(force)dataInFlight.finally(scheduleRefresh).catch(function(){});return}if(!force&&Date.now()-Math.max(lastStudioRefresh,lastInventorySync)<30000)return;studioRefreshBusy=true;lastStudioRefresh=Date.now();try{await ensureSession(false);await loadData(!!force);if(state.pendingActivation)await recoverActivation();else if(!state.card&&!state.business)await claimActivationHandoff();renderAll()}catch(e){}finally{studioRefreshBusy=false;if(forcedRefreshPending){forcedRefreshPending=false;scheduleRefresh()}}}
+function scheduleRefresh(){clearTimeout(refreshSignalTimer);refreshSignalTimer=setTimeout(function(){if(dataInFlight){dataInFlight.finally(function(){scheduleRefresh()}).catch(function(){});return}refreshActivator(true)},250)}
 window.addEventListener('focus',function(){refreshActivator()});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')refreshActivator()});
-window.addEventListener('storage',function(e){if(e.key==='tocaqui_core_signal_v1')refreshActivator(true)});
-try{var syncChannel=new BroadcastChannel('tocaqui-sync-v1');syncChannel.onmessage=function(){refreshActivator(true)}}catch(e){}
+window.addEventListener('storage',function(e){if(e.key==='tocaqui_core_signal_v1')scheduleRefresh()});
+try{var syncChannel=new BroadcastChannel('tocaqui-sync-v1');syncChannel.onmessage=function(){scheduleRefresh()}}catch(e){}
 boot();
 })();
 </script>

@@ -15,6 +15,10 @@ async function fixture(t, width) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.route('**/*', route => {
+    if (route.request().url().includes('/assets/jsQR.min.js'))return route.fulfill({path:require('node:path').join(__dirname,'../activar/assets/jsQR.min.js'),contentType:'text/javascript'});
+    if (route.request().url().includes('/dashboard.css'))return route.fulfill({path:require('node:path').join(__dirname,'../activar/dashboard.css'),contentType:'text/css'});
+    if (route.request().url().includes('/assets/icons.css'))return route.fulfill({path:require('node:path').join(__dirname,'../activar/assets/icons.css'),contentType:'text/css'});
+    if (route.request().url().includes('/dashboard.js'))return route.fulfill({path:require('node:path').join(__dirname,'../activar/dashboard.js'),contentType:'text/javascript'});
     if (route.request().url().includes('/activation-safety.js'))return route.fulfill({path:require('node:path').join(__dirname,'../activar/activation-safety.js'),contentType:'text/javascript'});
     if (route.request().url().includes('/destinations.js'))return route.fulfill({path:require('node:path').join(__dirname,'../destinations.js'),contentType:'text/javascript'});
     if (route.request().url() === 'http://localhost/activar/') return route.fulfill({ contentType: 'text/html', body: html });
@@ -23,7 +27,7 @@ async function fixture(t, width) {
   });
   await page.goto('http://localhost/activar/', { waitUntil: 'load' });
   await page.evaluate(() => {
-    window.show('setup', false); window.show('main', true); window.state.sessionReady=true;
+    window.show('setup', false); window.show('main', true); window.state.sessionReady=true; window.state.inventoryReady=true;
     window.state.cards = [{id:'TAG-FIXTURE01', trackingCode:'TAG-FIXTURE01', serialNumber:'TQ-123', status:'pending', batchId:'Demo'}];
     window.setPlacesFixture(async p => p.action === 'placesAutocomplete'
       ? {suggestions:[{placeId:p.input, mainText:p.input}]}
@@ -262,4 +266,53 @@ test('reload retains only pending reference; confirms receipt without resending'
  });window.renderAll()},pending);
  await page.locator('#checkActivationBtn').click();await page.locator('#successOverlay').waitFor();
  assert.equal(await page.evaluate(()=>localStorage.getItem('tocaqui_activation_pending_v1')),null);
+});
+
+test('dashboard real pending, active and verified counts; details open inside app and return safely',async t=>{
+ const page=await fixture(t,320);
+ await page.evaluate(()=>{window.state.cards.push({id:'TAG-ACTIVE01',trackingCode:'TAG-ACTIVE01',status:'active',businessName:'Negocio de prueba',activationReceipt:{requestId:'test',qrTag:'TAG-ACTIVE01',nfcTag:'TAG-ACTIVE01',nfcMethod:'manual'}},{id:'TAG-ACTIVE02',trackingCode:'TAG-ACTIVE02',status:'active',businessName:'Otro negocio'});window.renderAll()});
+ assert.equal(await page.locator('#invPending').innerText(),'1');
+ assert.equal(await page.locator('#invActive').innerText(),'2');
+ assert.equal(await page.locator('#invVerified').innerText(),'1');
+ await page.locator('#invActiveBtn').click();
+ const dialog=page.locator('#inventoryDetail');await dialog.waitFor();
+ assert.match(await dialog.innerText(),/Negocio de prueba/);
+ assert.match(await dialog.innerText(),/Otro negocio/);
+ const bounds=await dialog.boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=320);
+ if(process.env.ACTIVATOR_SCREENSHOTS)await page.screenshot({path:process.env.ACTIVATOR_SCREENSHOTS+'/inventory.png'});
+ await page.locator('#closeInventoryDetail').click();assert.equal(await dialog.isVisible(),false);
+ if(process.env.ACTIVATOR_SCREENSHOTS)await page.screenshot({path:process.env.ACTIVATOR_SCREENSHOTS+'/dashboard.png'});
+ await page.locator('#invPendingBtn').click();await page.locator('#studioCardDialog').waitFor();
+ assert.equal(await page.locator('[data-card="TAG-FIXTURE01"]').count(),1);
+});
+test('saved local business is immediately selectable without Places lookup; Google remains an explicit fallback',async t=>{
+ const page=await fixture(t,390);
+ await page.evaluate(()=>{window.state.cards.push({id:'TAG-ACTIVE03',status:'active',businessName:'Café Álamo',businessAddress:'Colina',placeId:'test-place-001'});window.placeCalls=0;window.setPlacesFixture(async p=>{window.placeCalls++;return {suggestions:[]}});window.renderAll()});
+ await page.getByRole('textbox',{name:'Buscar negocio'}).fill('cafe alamo');
+ await page.locator('[data-known-place]').click();
+ assert.equal(await page.locator('#cardBusinessName').innerText(),'Café Álamo');assert.equal(await page.evaluate(()=>window.placeCalls),0);
+ await page.locator('#changeCardBusiness').click();
+ await page.getByRole('textbox',{name:'Buscar negocio'}).fill('cafe alamo');
+ await page.locator('#searchGoogleBtn').click();await page.waitForFunction(()=>window.placeCalls===1);
+});
+
+test('local QR decoder lazy-loads on camera fallback and decodes the real canonical QR',async t=>{
+ const page=await fixture(t,390);await search(page,'Negocio demo');
+ await page.addScriptTag({path:require('node:path').join(__dirname,'../vendor.js')});
+ await page.evaluate(async url=>{
+  window.selectCard('TAG-FIXTURE01');
+  Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>new MediaStream()}});
+  const video=window.$('scannerVideo');video.play=async()=>{};
+  Object.defineProperties(video,{videoWidth:{value:320},videoHeight:{value:320}});
+  window.BarcodeDetector=undefined;
+  const png=await QRCode.toDataURL(url,{width:320,margin:4});
+  const qr=new Image();qr.src=png;await qr.decode();
+  const draw=CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){return draw.call(this,image===video?qr:image,...args)};
+ },fixtureUrl);
+ assert.equal(await page.evaluate(()=>typeof window.jsQR),'undefined');
+ await page.locator('#verifyPhysicalBtn').click();
+ await page.waitForFunction(()=>window.state.physicalVerified,{timeout:8000});
+ assert.equal(await page.evaluate(()=>typeof window.jsQR),'function');
+ assert.equal(await page.evaluate(()=>window.state.qrTag),'TAG-FIXTURE01');
 });

@@ -1,22 +1,20 @@
-const CACHE='tocaqui-activador-2026.12.24.activador-seguro-1';
-const STATIC=['./','./manifest.webmanifest','./activation-safety.js','../icon-180.png','../icon-192.png','../icon-512.png'];
+const CACHE='tocaqui-activador-2026.12.25.activador-fluido-1';
+const STATIC=['./','./manifest.webmanifest','../icon-180.png','../icon-192.png','../icon-512.png','./activation-safety.js','./dashboard.js','./dashboard.css','./assets/icons.css','./assets/google.png','./assets/instagram.png','./assets/whatsapp.png'];
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(STATIC)).catch(()=>{}));
-  self.skipWaiting();
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(STATIC)).catch(()=>{}));self.skipWaiting();
 });
 self.addEventListener('activate',event=>{
-  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('tocaqui-activador-')&&k!==CACHE).map(k=>caches.delete(k)))));
-  self.clients.claim();
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('tocaqui-activador-')&&k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();
 });
 self.addEventListener('fetch',event=>{
-  const req=event.request;
-  if(req.method!=='GET')return;
-  const url=new URL(req.url);
-  if(url.origin!==location.origin)return;
-  if(url.pathname.startsWith('/activar/')){
-    event.respondWith(fetch(req,{cache:'no-store'}).then(res=>{
-      if(res&&res.ok){const copy=res.clone();caches.open(CACHE).then(cache=>cache.put(req,copy)).catch(()=>{});}
-      return res;
-    }).catch(()=>caches.match(req).then(hit=>hit||caches.match('./'))));
+  const req=event.request;if(req.method!=='GET')return;
+  const url=new URL(req.url);if(url.origin!==location.origin||!url.pathname.startsWith('/activar/'))return;
+  const navigation=req.mode==='navigate'||url.pathname==='/activar/'||url.pathname==='/activar/index.html';
+  if(navigation){
+    event.respondWith(fetch(req,{cache:'no-store'}).then(res=>{if(res&&res.ok){const copy=res.clone();caches.open(CACHE).then(cache=>cache.put('./',copy)).catch(()=>{})}return res}).catch(()=>caches.match('./')));return;
   }
+  event.respondWith(caches.open(CACHE).then(async cache=>{
+    const hit=await cache.match(req,{ignoreSearch:true});if(hit)return hit;
+    const res=await fetch(req);if(res.ok)cache.put(req,res.clone()).catch(()=>{});return res;
+  }));
 });
