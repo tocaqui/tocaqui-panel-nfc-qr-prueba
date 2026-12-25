@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#050c1d">
 
     <script>
-    const TOCAQUI_BUILD = '2026.12.24.destinations-1';
+    const TOCAQUI_BUILD = '2026.12.25.studio-1';
     (function(){
       function show(msg){var e=document.getElementById('tocaqui-fatal');if(!e){e=document.createElement('div');e.id='tocaqui-fatal';e.style.cssText='position:fixed;inset:0;z-index:999999;background:#070a12;color:#fff;padding:24px;font:14px system-ui;overflow:auto;white-space:pre-wrap';document.body.appendChild(e);}e.textContent='TOCAQUI: error al iniciar\n\n'+msg+'\n\nNo se han borrado tus datos.';}
       window.addEventListener('error',function(e){show(e.message+(e.filename?'\n'+e.filename+':'+e.lineno:''));});
@@ -30,7 +30,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
 
     <script src="./vendor.js"></script>
-    <script src="./destinations.js?v=1"></script>
+    <script src="./destinations.js?v=1"></script><script src="./studio-print-readiness.js?v=1"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
     <!-- Fast QR decoder fallback for browsers without BarcodeDetector -->
@@ -39,7 +39,7 @@
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 
     <!-- FontAwesome 6 Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="./assets/fa/studio-icons.css?v=1">
 
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -683,7 +683,7 @@ html body .tq-field-quick.tq-field-result>div>div:first-child{background:transpa
 html body .tq-field-quick.tq-field-result>div>div:first-child :is(h3,p,[class*="text-"]){color:var(--field-ink)!important}
 html body .tq-field-quick.tq-field-result>div>div:first-child .fa-check{color:#146042!important}
 </style>
-<link rel="stylesheet" href="./workshop-visual.css?v=1">
+<link rel="stylesheet" href="./workshop-visual.css?v=1"><link rel="stylesheet" href="./studio-workspace.css?v=1">
 </head>
 <body class="min-h-screen">
     <div id="root"></div>
@@ -1519,35 +1519,34 @@ const [templatesReady,setTemplatesReady]=useState(()=>templates.length>0);
 const [templatesRefreshing,setTemplatesRefreshing]=useState(false);
 const [templateError,setTemplateError]=useState('');
 const [loadRetry,setLoadRetry]=useState(0);
+const [templateRetry,setTemplateRetry]=useState(0);
 const last=React.useRef({qrs:[],clients:[],templates:[]});
 const initialized=React.useRef(false);
 useEffect(()=>{let live=true;initialized.current=false;setCloudReady(false);setTemplateError('');
  const hasCachedTemplates=templates.length>0;
- setTemplatesReady(hasCachedTemplates);
- setTemplatesRefreshing(!!workshopSession);
+ setTemplatesReady(hasCachedTemplates);setTemplatesRefreshing(!!workshopSession);
  if(!workshopSession){setTemplatesRefreshing(false);return;}
  (async()=>{try{
  const result=await workshopApi({action:'listCore',session:workshopSession});if(!live)return;
  last.current={qrs:result.cards,clients:result.clients,templates:hasCachedTemplates?templates:[]};
- setQrs(result.cards);setClients(result.clients);
- initialized.current=true;setCloudReady(true);setCloudError('');
- try{
- const full=await workshopApi({action:'listTemplates',session:workshopSession});if(!live)return;
- const nextTemplates=Array.isArray(full.templates)?full.templates:[];
- last.current={...last.current,templates:nextTemplates};
- setTemplates(nextTemplates);
- setTemplatesReady(true);
- setTemplatesRefreshing(false);
- setTemplateError('');
- }catch(err){
-   if(!live)return;
-   setTemplatesRefreshing(false);
-   if(hasCachedTemplates){setTemplatesReady(true);setTemplateError('No se pudo actualizar la biblioteca; se mantiene la copia guardada.');}
-   else {setTemplatesReady(false);setTemplateError(err.message||'No se pudieron cargar las plantillas.');}
- }
+ setQrs(result.cards);setClients(result.clients);initialized.current=true;setCloudReady(true);setCloudError('');
  }catch(e){if(live){setTemplatesRefreshing(false);setCloudError(e.message);if(e.status===401){sessionStorage.removeItem('tocaqui_workshop_session');setWorkshopSession('');}}}})();
  return()=>{live=false};
 },[workshopSession,authRevision,loadRetry]);
+useEffect(()=>{
+ if(!cloudReady||!workshopSession)return;
+ let live=true;const hasCachedTemplates=templates.length>0;
+ setTemplatesRefreshing(true);setTemplateError('');
+ (async()=>{try{
+ const full=await workshopApi({action:'listTemplates',session:workshopSession});if(!live)return;
+ if(!Array.isArray(full.templates))throw new Error('La biblioteca no devolvió una lista válida.');
+ const nextTemplates=full.templates;last.current={...last.current,templates:nextTemplates};
+ setTemplates(nextTemplates);setTemplatesReady(true);setTemplatesRefreshing(false);
+ }catch(err){if(!live)return;setTemplatesRefreshing(false);
+ if(hasCachedTemplates){setTemplatesReady(true);setTemplateError('No se pudo actualizar la biblioteca; se mantiene la copia guardada.');}
+ else {setTemplatesReady(false);setTemplateError(err.message||'No se pudieron cargar las plantillas.');}
+ }})();return()=>{live=false};
+},[cloudReady,workshopSession,templateRetry]);
 useEffect(()=>{
  if(!cloudReady || !workshopSession)return;
  let alive=true;
@@ -1823,7 +1822,7 @@ const resetTestInventory = async () => {
                         setAdminTab(targetTab);
                         if (targetTab !== 'client-detail') setSelectedClientDetailId(null);
                     }}
-                    className="mb-4 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-xs font-semibold transition-all shadow-sm group"
+                    className="studio-back inline-flex items-center gap-2 text-xs font-semibold group"
                 >
                     <i className="fa-solid fa-arrow-left text-blue-400 group-hover:-translate-x-0.5 transition-transform"></i>
                     <span>{label}</span>
@@ -1845,25 +1844,25 @@ const resetTestInventory = async () => {
             // --- HEADER & NAVIGATION ---
             const TopHeader = () => (
                 <header className="app-shell-header bg-slate-900/95 border-b border-slate-800 sticky top-0 z-40 no-print backdrop-blur-md">
-                    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                    <div className="studio-header-row max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2">
+                        <div className="studio-header-brand flex items-center gap-2 sm:gap-3 min-w-0">
                             <button type="button" className="tq-appearance-trigger" aria-label="Apariencia" onClick={()=>window.tqOpenAppearance()}><i className="fa-solid fa-circle-half-stroke"/></button><button onClick={() => setMobileSidebarOpen(true)} className="md:hidden w-11 h-11 -ml-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/70 flex items-center justify-center flex-shrink-0 transition-colors">
                                 <i className="fa-solid fa-bars text-xl"></i>
                             </button>
                             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                                <img src="data:image/webp;base64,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" alt="TOCAQUI — logo oficial" className="h-9 sm:h-11 w-auto max-w-[190px] sm:max-w-[220px] object-contain flex-shrink-0 tq-original-logo" />
+                                <img src="./workshop-brand.webp" alt="TOCAQUI — logo oficial" className="h-9 sm:h-11 w-auto max-w-[190px] sm:max-w-[220px] object-contain flex-shrink-0 tq-original-logo" />
                                 <div className="hidden sm:block">
                                     <span className="block text-[11px] font-medium text-slate-400 whitespace-nowrap">NFC · QR · Impresión A4</span>
-                                    <span className="hidden sm:inline-block ml-2 px-2 py-0.5 text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full">Pro Auditado</span>
+                                    <span className="hidden sm:inline-block ml-2 px-2 py-0.5 text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full">Studio</span>
                                 </div>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-                            <div className="bg-slate-800 p-0.5 sm:p-1 rounded-xl flex items-center border border-slate-700/60">
+                            <div className="studio-mode-switch bg-slate-800 p-0.5 sm:p-1 rounded-xl flex items-center border border-slate-700/60">
                                 <button
                                     onClick={() => setRoleMode('admin')}
-                                    aria-label="Modo Admin"
+                                    aria-pressed={roleMode==='admin'} aria-label="Modo Admin"
                                     title="Modo Admin"
                                     className={`w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${roleMode === 'admin' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}
                                 >
@@ -1872,7 +1871,7 @@ const resetTestInventory = async () => {
                                 </button>
                                 <button
                                     onClick={() => setRoleMode('client')}
-                                    aria-label="Portal Cliente"
+                                    aria-pressed={roleMode==='client'} aria-label="Portal Cliente"
                                     title="Portal Cliente"
                                     className={`w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${roleMode === 'client' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}
                                 >
@@ -1986,7 +1985,7 @@ const resetTestInventory = async () => {
                 return (
                     <div className="tocaqui-dashboard space-y-4">
                         <div className="dashboard-hero tq-dynamic-hero">
-<div className="tq-hero-copy"><div className="text-[10px] tracking-[.18em] font-bold uppercase text-blue-200">TOCAQUI · Centro operativo</div><h1>Tu taller digital</h1><p>Diseña, fabrica y conecta. Gestiona tus tarjetas NFC y QR desde un solo lugar.</p><button type="button" onClick={()=>setAdminTab('batch')} className="tq-hero-action"><i className="fa-solid fa-plus" aria-hidden="true"></i> Crear lote</button></div>
+<div className="tq-hero-copy"><div className="text-[10px] tracking-[.18em] font-bold uppercase text-blue-200">TOCAQUI · Centro operativo</div><h1>Tu taller digital</h1><p>Diseña, fabrica y conecta tus tarjetas NFC y QR.</p><button type="button" onClick={()=>setAdminTab('batch')} className="tq-hero-action"><i className="fa-solid fa-plus" aria-hidden="true"></i> Crear lote</button></div>
 <div className="tq-hero-art" aria-hidden="true"><i className="fa-solid fa-credit-card"></i><i className="fa-solid fa-wifi"></i></div>
 </div>
 <div className="premium-kpis">
@@ -1999,21 +1998,13 @@ const resetTestInventory = async () => {
                                 ['Plantillas',templatesReady?templates.length:'—','fa-swatchbook',()=>setAdminTab('templates')],
                                 ['Escaneos',totalScans??'—','fa-chart-line',()=>openInventory('all','scanned')],
                                 ['Activaciones registradas',serverAnalytics.activations??'—','fa-bolt',()=>openInventory('all','activated')],
-                                ['Dispositivos autorizados','Ver equipos','fa-mobile-screen',()=>setAdminTab('settings')]
+                                ['Dispositivos autorizados','Ver','fa-mobile-screen',()=>setAdminTab('settings')]
                             ].map(([label,value,icon,go])=>
                                 <button key={label} type="button" onClick={go} className="premium-kpi">
                                     <span className="tq-kpi-icon"><i className={'fa-solid '+icon} aria-hidden="true"></i></span><strong>{value}</strong><span>{label}</span>
                                 </button>
                             )}
                         </div>
-                        <section className="premium-panel tq-scan-chart"><div className="flex justify-between items-center"><h2 className="font-bold text-white">Actividad de escaneos</h2><span className="text-xs text-slate-400">Últimos 7 días</span></div>{serverAnalytics.dailyScans?<><div className="tq-progress-value">{scanDays.reduce((s,d)=>s+d.value,0).toLocaleString('es-CL')} <span>escaneos registrados</span></div><svg viewBox="0 0 316 120" width="100%" role="img" aria-label="Escaneos diarios de los últimos siete días"><defs><linearGradient id="tqScanFill" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#818cf8" stopOpacity=".45"/><stop offset="1" stopColor="#818cf8" stopOpacity="0"/></linearGradient></defs>{[20,40,60,80,100].map(y=><line key={y} x1="20" x2="296" y1={y} y2={y} stroke="#334155" strokeDasharray="4 4"/>)}<polygon points={'20,100 '+scanPoints.map(p=>p.join(',')).join(' ')+' 296,100'} fill="url(#tqScanFill)"/><polyline points={scanPoints.map(p=>p.join(',')).join(' ')} stroke="#818cf8" strokeWidth="2.5" fill="none"/>{scanPoints.map((p,i)=><g key={i}><circle cx={p[0]} cy={p[1]} r="3" fill="#a5b4fc"><title>{scanDays[i].label}: {scanDays[i].value}</title></circle><text x={p[0]} y="116" textAnchor="middle" fill="#94a3b8" fontSize="9">{scanDays[i].label}</text></g>)}</svg></>:<p className="text-xs text-slate-400 mt-3">Esperando estadísticas del servidor.</p>}</section>
-<section className="premium-panel tq-production-summary"><div className="flex items-center justify-between gap-2"><h2 className="font-bold text-white">Estado de producción</h2><span className="text-xs text-slate-400">Inventario actual</span></div><div className="tq-progress-value">{totalQRs?Math.round(activeQRs/totalQRs*100):0}% <span>activado</span></div><div className="tq-progress-track" role="progressbar" aria-label="Tarjetas activadas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={totalQRs?Math.round(activeQRs/totalQRs*100):0}><div style={{width:(totalQRs?activeQRs/totalQRs*100:0)+'%'}} /></div><div className="flex justify-between text-xs text-slate-400 mt-2"><span>{activeQRs} activas</span><span>{totalQRs} fabricadas</span></div></section>
-<section className="premium-panel tq-activity-panel">
-                            <div className="tq-activity-heading"><div><h2>Actividad reciente de tarjetas</h2><p>Últimos movimientos del taller</p></div><span className="tq-history-count">{recentCardActivity.length}</span></div>
-                            {recentCardActivity.length?<><ActivityRows entries={recentCardActivity.slice(0,4)} onSelect={item=>setActivityModal({item,fromHistory:false})}/><button type="button" className="tq-history-link" onClick={()=>setActivityModal({item:null})}>Ver historial completo <span aria-hidden="true">›</span></button></>:<p className="tq-activity-empty">Todavía no hay actividad en el historial de tarjetas.</p>}
-                            {activityModal&&<ActivityDialog modal={activityModal} entries={recentCardActivity} onClose={()=>setActivityModal(null)} onHistory={()=>setActivityModal({item:null})} onSelect={item=>setActivityModal({item,fromHistory:true})} onOpenCard={card=>{setActivityModal(null);openInventory('all','all',card.id)}}/>}
-                        </section>
-
                         <h2 className="font-bold text-white">Estaciones de trabajo</h2><div className="dashboard-actions grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                             <button
                                 onClick={() => setAdminTab('batch')}
@@ -2060,42 +2051,18 @@ const resetTestInventory = async () => {
                             </button>
                         </div>
 
-                        <section className="premium-panel"><div className="flex justify-between items-center mb-3"><h2 className="font-bold text-white">Últimos lotes</h2><button type="button" onClick={()=>setAdminTab('batch')} className="text-xs text-blue-300">Ver todos</button></div>{recentLots.length?recentLots.map(b=><button key={b.id} type="button" onClick={()=>setAdminTab('batch')} className="tq-recent-lot"><span className="flex items-center gap-2"><i className="fa-solid fa-layer-group text-indigo-400"/><strong>{b.name}</strong><span className="ml-auto text-xs text-emerald-300">{b.active}/{b.total}</span><i className="fa-solid fa-chevron-right text-slate-500"/></span><span className="tq-progress-track"><span style={{width:(b.active/b.total*100)+'%'}}/></span></button>):<p className="text-xs text-slate-400">No hay lotes emitidos.</p>}</section>
-<section className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.025] p-3.5 sm:p-4">
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                                <div className="flex items-start gap-3">
-                                    <div className="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 flex items-center justify-center shrink-0"><i className="fa-solid fa-rotate-left"></i></div>
-                                    <div>
-                                        <div className="text-xs font-bold text-rose-200">Reinicio de datos operativos</div>
-                                        <p className="text-[10px] text-slate-500 mt-1 max-w-2xl">Selecciona exactamente qué datos eliminar. El PIN, los equipos autorizados y la configuración se conservan.</p>
-                                    </div>
-                                </div>
-                                <button type="button" onClick={()=>{setResetConfirmText('');setResetChoices({cards:false,clients:false,templates:false,events:false,feedback:false});setResetOpen(true)}} className="min-h-[40px] rounded-xl border border-rose-500/25 bg-rose-500/10 hover:bg-rose-500/15 text-rose-200 px-4 text-xs font-semibold shrink-0">
-                                    <i className="fa-solid fa-trash-can-arrow-up mr-1.5"></i>Reiniciar datos
-                                </button>
-                            </div>
+
+<div className="studio-dashboard-insights"><section className="premium-panel tq-scan-chart"><div className="flex justify-between items-center"><h2 className="font-bold text-white">Actividad de escaneos</h2><span className="text-xs text-slate-400">Últimos 7 días</span></div>{serverAnalytics.dailyScans?<><div className="tq-progress-value">{scanDays.reduce((s,d)=>s+d.value,0).toLocaleString('es-CL')} <span>escaneos registrados</span></div><svg viewBox="0 0 316 120" width="100%" role="img" aria-label="Escaneos diarios de los últimos siete días"><defs><linearGradient id="tqScanFill" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#818cf8" stopOpacity=".45"/><stop offset="1" stopColor="#818cf8" stopOpacity="0"/></linearGradient></defs>{[20,40,60,80,100].map(y=><line key={y} x1="20" x2="296" y1={y} y2={y} stroke="#334155" strokeDasharray="4 4"/>)}<polygon points={'20,100 '+scanPoints.map(p=>p.join(',')).join(' ')+' 296,100'} fill="url(#tqScanFill)"/><polyline points={scanPoints.map(p=>p.join(',')).join(' ')} stroke="#818cf8" strokeWidth="2.5" fill="none"/>{scanPoints.map((p,i)=><g key={i}><circle cx={p[0]} cy={p[1]} r="3" fill="#a5b4fc"><title>{scanDays[i].label}: {scanDays[i].value}</title></circle><text x={p[0]} y="116" textAnchor="middle" fill="#94a3b8" fontSize="9">{scanDays[i].label}</text></g>)}</svg></>:<p className="text-xs text-slate-400 mt-3">Esperando estadísticas del servidor.</p>}</section>
+<section className="premium-panel tq-production-summary"><div className="flex items-center justify-between gap-2"><h2 className="font-bold text-white">Estado de producción</h2><span className="text-xs text-slate-400">Inventario actual</span></div><div className="tq-progress-value">{totalQRs?Math.round(activeQRs/totalQRs*100):0}% <span>activado</span></div><div className="tq-progress-track" role="progressbar" aria-label="Tarjetas activadas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={totalQRs?Math.round(activeQRs/totalQRs*100):0}><div style={{width:(totalQRs?activeQRs/totalQRs*100:0)+'%'}} /></div><div className="flex justify-between text-xs text-slate-400 mt-2"><span>{activeQRs} activas</span><span>{totalQRs} fabricadas</span></div></section>
+<section className="premium-panel tq-activity-panel">
+                            <div className="tq-activity-heading"><div><h2>Actividad reciente de tarjetas</h2><p>Últimos movimientos del taller</p></div><span className="tq-history-count">{recentCardActivity.length}</span></div>
+                            {recentCardActivity.length?<><ActivityRows entries={recentCardActivity.slice(0,4)} onSelect={item=>setActivityModal({item,fromHistory:false})}/><button type="button" className="tq-history-link" onClick={()=>setActivityModal({item:null})}>Ver historial completo <span aria-hidden="true">›</span></button></>:<p className="tq-activity-empty">Todavía no hay actividad en el historial de tarjetas.</p>}
+                            {activityModal&&<ActivityDialog modal={activityModal} entries={recentCardActivity} onClose={()=>setActivityModal(null)} onHistory={()=>setActivityModal({item:null})} onSelect={item=>setActivityModal({item,fromHistory:true})} onOpenCard={card=>{setActivityModal(null);openInventory('all','all',card.id)}}/>}
                         </section>
 
-                        {resetOpen && (
-                            <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
-                                <div className="glass-panel w-full max-w-md rounded-2xl border border-rose-500/25 p-4 sm:p-5 shadow-2xl">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div><div className="text-[10px] uppercase tracking-[.16em] text-rose-300 font-bold">Acción irreversible</div><h3 className="text-lg font-bold text-white mt-1">Vaciar datos operativos</h3></div>
-                                        <button type="button" onClick={()=>{if(!resetBusy){setResetOpen(false);setResetConfirmText('')}}} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-400"><i className="fa-solid fa-xmark"></i></button>
-                                    </div>
-                                    <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3 mt-4 text-xs text-slate-300 space-y-3">
-                                        {[{id:'clients',name:'Clientes',desc:'Las tarjetas se conservan y quedan sin cliente asociado.'},{id:'templates',name:'Plantillas e imágenes',desc:'Se quitan las asignaciones de diseño de las tarjetas.'},{id:'cards',name:'Tarjetas y lotes',desc:'También borra sus eventos y comentarios asociados.'},{id:'events',name:'Escaneos y activaciones',desc:'Borra el historial de actividad.'},{id:'feedback',name:'Comentarios privados',desc:'Borra las opiniones registradas.'}].map(item=><label key={item.id} className="flex items-start gap-2"><input type="checkbox" checked={resetChoices[item.id]} onChange={e=>setResetChoices(prev=>({...prev,[item.id]:e.target.checked}))}/><span><strong className="block text-white">{item.name}</strong><span className="text-slate-400">{item.desc}</span></span></label>)}
-                                        <p className="text-emerald-300">PIN, equipos autorizados y configuración se conservan.</p>
-                                    </div>
-                                    <label className="block text-[10px] uppercase tracking-wider text-slate-500 mt-4 mb-1.5">Escribe REINICIAR TOCAQUI</label>
-                                    <input id="tocaqui-reset-confirm" name="reset-confirmation" autoComplete="off" value={resetConfirmText} onChange={e=>setResetConfirmText(e.target.value)} className="w-full glass-input px-3 py-2.5 rounded-xl text-sm" placeholder="REINICIAR TOCAQUI"/>
-                                    <div className="grid grid-cols-2 gap-2 mt-4">
-                                        <button type="button" disabled={resetBusy} onClick={()=>{setResetOpen(false);setResetConfirmText('')}} className="min-h-[42px] rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs font-semibold">Cancelar</button>
-                                        <button type="button" disabled={resetBusy||!cloudReady||!templatesReady||!Object.values(resetChoices).some(Boolean)||resetConfirmText!=='REINICIAR TOCAQUI'} onClick={resetTestInventory} className="min-h-[42px] rounded-xl bg-rose-600 text-white text-xs font-semibold disabled:opacity-40">{resetBusy?'Reiniciando…':'Confirmar reinicio'}</button>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
+                        <section className="premium-panel"><div className="flex justify-between items-center mb-3"><h2 className="font-bold text-white">Últimos lotes</h2><button type="button" onClick={()=>setAdminTab('batch')} className="text-xs text-blue-300">Ver todos</button></div>{recentLots.length?recentLots.map(b=><button key={b.id} type="button" onClick={()=>setAdminTab('batch')} className="tq-recent-lot"><span className="flex items-center gap-2"><i className="fa-solid fa-layer-group text-indigo-400"/><strong>{b.name}</strong><span className="ml-auto text-xs text-emerald-300">{b.active}/{b.total}</span><i className="fa-solid fa-chevron-right text-slate-500"/></span><span className="tq-progress-track"><span style={{width:(b.active/b.total*100)+'%'}}/></span></button>):<p className="text-xs text-slate-400">No hay lotes emitidos.</p>}</section>
+
+</div>
                     </div>
                 );
             };
@@ -2131,6 +2098,7 @@ const resetTestInventory = async () => {
                 const [batchHistoryStatus,setBatchHistoryStatus] = useState('idle');
                 const [batchLayout,setBatchLayout] = useState('list');
                 const [creatingBatch, setCreatingBatch] = useState(false);
+                const [createBatchOpen,setCreateBatchOpen]=useState(false);
                 const pendingReservationRequest=React.useRef(null);
                 const pendingManagementRequest=React.useRef(null);
                 const [selectedBatchTab, setSelectedBatchTab] = useState('summary');
@@ -2475,7 +2443,7 @@ const resetTestInventory = async () => {
                         if(!result.batch?.batchId||!result.batch.reserved||result.batch.quantity!==quantity||!Array.isArray(result.cards)||result.cards.length)throw new Error('No se confirmó la reserva. Actualiza antes de reintentar.');
                         pendingReservationRequest.current=null;
                         setBatchMetadata(previous=>[...previous,result.batch]);
-                        setSelectedBatchId(result.batch.batchId);
+                        setCreateBatchOpen(false);setSelectedBatchId(result.batch.batchId);
                         setBatchName('Lote nuevo');
                         showToast('Reserva creada. Emite las tarjetas cuando estés listo.','success');
                     } catch(error){
@@ -2501,10 +2469,10 @@ const resetTestInventory = async () => {
                         </div>
 
                         <div className="rounded-2xl border border-slate-800 bg-slate-900/55 overflow-hidden">
-                            <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr]">
-                                <section className="p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-slate-800">
+                            <div className="studio-batch-list">
+                                {createBatchOpen&&<TqTopDialog label="Crear nuevo lote" onClose={()=>{if(!creatingBatch)setCreateBatchOpen(false)}}><section className="studio-batch-create p-4 sm:p-5">
                                     <div className="mb-4">
-                                        <h2 className="text-sm font-bold text-white">Crear nuevo lote</h2>
+                                        <div className="studio-modal-title"><h2 className="text-lg font-bold text-white">Crear nuevo lote</h2><button type="button" aria-label="Cerrar" disabled={creatingBatch} className="tq-dialog-close" onClick={()=>setCreateBatchOpen(false)}>×</button></div>
                                         <p className="text-[11px] text-slate-500 mt-1">Primero reserva la cantidad. Los TAG se generan al emitir las tarjetas desde el detalle.</p>
                                     </div>
 
@@ -2556,14 +2524,14 @@ const resetTestInventory = async () => {
                                             {creatingBatch?<><i className="fa-solid fa-spinner fa-spin mr-2"></i>Creando reserva…</>:<><i className="fa-solid fa-layer-group mr-2"></i>Reservar lote de {count}</>}
                                         </button>
                                     </form>
-                                </section>
+                                </section></TqTopDialog>}
 
                                 <section className="min-w-0">
                                     <div className="px-4 sm:px-5 py-3 border-b border-slate-800 flex items-center justify-between">
                                         <div>
                                             <h2 className="text-sm font-bold text-white">Lotes recientes</h2>
                                             <p className="text-[11px] text-slate-500">Pulsa un lote para ver su detalle.</p>
-                                        </div>
+                                        </div><button type="button" className="studio-primary" onClick={()=>setCreateBatchOpen(true)}><i className="fa-solid fa-plus"/> Nuevo lote</button>
                                     </div>
 
                                     <div className="premium-toolbar">
@@ -2632,7 +2600,7 @@ const resetTestInventory = async () => {
                                                     ['distribution','Distribución','fa-swatchbook'],
                                                     ['activation','Activación','fa-bolt'],
                                                     ['print','Impresión','fa-print'],
-                                                    ['verification','Verificación','fa-shield-check']
+                                                    ['verification','Verificación','fa-shield-halved']
                                                 ].filter(tab=>!selectedBatch.reserved||['summary','edit','history'].includes(tab[0])).map(tab=>(
                                                     <button key={tab[0]} type="button" onClick={()=>setSelectedBatchTab(tab[0])}
                                                         className={selectedBatchTab===tab[0]?'px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold':'px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800 text-xs font-semibold'}>
@@ -3309,11 +3277,11 @@ const resetTestInventory = async () => {
                         </section>
 
                         {showAddModal && (
-                            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+                            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Nuevo cliente">
                                 <div className="glass-panel w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-4 sm:p-5 border border-slate-700 space-y-4">
-                                    <div className="flex justify-between items-center">
+                                    <div className="flex justify-between items-center gap-3">
                                         <div><h3 className="font-bold text-white">Nuevo Cliente</h3><p className="text-[10px] text-slate-500 mt-0.5">Datos para vincular tarjetas y mantener el expediente.</p></div>
-                                        <button onClick={() => setShowAddModal(false)} className="w-9 h-9 rounded-lg bg-slate-800 text-slate-400"><i className="fa-solid fa-xmark"></i></button>
+                                        <button aria-label="Cerrar" type="button" onClick={() => setShowAddModal(false)} className="w-9 h-9 rounded-lg bg-slate-800 text-slate-400"><i className="fa-solid fa-xmark"></i></button>
                                     </div>
                                     <form onSubmit={async (e) => { e.preventDefault(); if(await addClient(form))setShowAddModal(false); }} className="space-y-3">
                                         <input type="text" placeholder="Nombre completo" required value={form.name} onChange={e => setForm(prev=>({...prev, name:e.target.value}))} className="w-full glass-input px-3 py-2.5 rounded-xl text-sm" />
@@ -3537,10 +3505,10 @@ const resetTestInventory = async () => {
 
                         {templateModal.open && (
                             <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-                                <div className="tq-template-dialog glass-panel w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl p-4 sm:p-6 border border-slate-700 space-y-4">
+                                <div role="dialog" aria-modal="true" aria-label={templateModal.isEditing?"Editar plantilla":"Nueva plantilla"} className="tq-template-dialog glass-panel w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl p-4 sm:p-6 border border-slate-700 space-y-4">
                                     <div className="flex justify-between items-center">
                                         <h3 className="font-bold text-white">{templateModal.isEditing?'Editar plantilla':templateModal.data?'Duplicar plantilla':'Crear Nueva Plantilla Guardada'}</h3>
-                                        <button type="button" disabled={templateSaving} onClick={() => { setTemplateModal({open:false,isEditing:false,data:null}); setTemplateDraft({name:'',category:'pvc-horizontal',frontBg:'',backBg:'',frontName:'',backName:''}); }} className="text-slate-400"><i className="fa-solid fa-xmark"></i></button>
+                                        <button type="button" aria-label="Cerrar" disabled={templateSaving} onClick={() => { setTemplateModal({open:false,isEditing:false,data:null}); setTemplateDraft({name:'',category:'pvc-horizontal',frontBg:'',backBg:'',frontName:'',backName:''}); }} className="text-slate-400"><i className="fa-solid fa-xmark"></i></button>
                                     </div>
                                     <form onSubmit={handleSaveTemplate} className="space-y-4">
                                         <input type="text" placeholder="Nombre de la Plantilla (ej: Barberías Oro)" required value={form.name} onChange={e=>setForm(prev=>({...prev,name:e.target.value}))} className="w-full glass-input px-3.5 py-2.5 rounded-xl text-sm" />
@@ -3631,20 +3599,12 @@ const resetTestInventory = async () => {
                     printInFlight.current=true;
                     try{
                     const ids=[...new Set(selectedItems.map(item=>item.id))].sort();
+                    const images=Array.from(root.querySelectorAll('img')),sources=images.map(img=>img.getAttribute('src')),side=root.dataset.printSide;
+                    const intact=()=>root.isConnected&&root.dataset.printSide===side&&JSON.stringify(ids)===JSON.stringify([...new Set(printSelectionRef.current)].sort())&&images.length===root.querySelectorAll('img').length&&images.every((img,i)=>img.isConnected&&img.getAttribute('src')===sources[i]&&img.complete&&img.naturalWidth>0);
+                    await window.TocaquiPrintReadiness.waitForPrintImages(images);
+                    if(!intact())throw new Error('La selección o el diseño cambió; vuelve a iniciar la impresión.');
                     await markCardsExposed(ids,'print');
-                    const images = Array.from(root.querySelectorAll('img'));
-                    await Promise.all(images.map(img => {
-                        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
-                        if (typeof img.decode === 'function') return img.decode().catch(() => new Promise(resolve => {
-                            img.addEventListener('load', resolve, {once:true});
-                            img.addEventListener('error', resolve, {once:true});
-                        }));
-                        return new Promise(resolve => {
-                            img.addEventListener('load', resolve, {once:true});
-                            img.addEventListener('error', resolve, {once:true});
-                        });
-                    }));
-                    if(JSON.stringify(ids)!==JSON.stringify([...new Set(printSelectionRef.current)].sort()))throw new Error('La selección cambió; vuelve a iniciar la impresión.');
+                    if(!intact())throw new Error('La selección o el diseño cambió; vuelve a iniciar la impresión.');
                     requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
                     }catch(error){showToast('No se pudo preparar la impresión: '+(error.message||error),'error');}
                     finally{printInFlight.current=false;}
@@ -4133,12 +4093,12 @@ const resetTestInventory = async () => {
                                 <h1 className="text-2xl font-bold text-white tracking-tight">Estudio de Impresión Masiva en Hoja A4</h1>
                                 <p className="text-slate-400 text-sm mt-1">Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado.</p>
                             </div>
-                            <button
-                                onClick={printA4Sheets}
+                            <div className="studio-print-actions"><button type="button" className="studio-back" onClick={()=>document.getElementById("studio-print-preview")?.scrollIntoView({block:"start",behavior:"smooth"})}><i className="fa-solid fa-eye"/> Ver vista previa</button><button
+                                onClick={printA4Sheets} disabled={!pages.length}
                                 className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 rounded-xl text-xs shadow-lg shadow-emerald-600/25 flex items-center gap-2"
                             >
                                 <i className="fa-solid fa-print text-sm"></i> Imprimir {printConfig.activeSide==='front'?'ANVERSO':'REVERSO'} · {pages.length} hoja{pages.length===1?'':'s'}
-                            </button>
+                            </button></div>
                         </div>
 
                         <div className="tq-print-controls grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
@@ -4433,7 +4393,7 @@ const resetTestInventory = async () => {
                             </div>
 
                             {/* Live Screen Preview */}
-                            <div className="lg:col-span-7 flex flex-col items-center justify-start space-y-6 overflow-x-auto">
+                            <div id="studio-print-preview" className="lg:col-span-7 flex flex-col items-center justify-start space-y-6 overflow-x-auto">
                                 <span className="text-xs font-mono uppercase text-slate-400 tracking-widest flex items-center gap-2">
                                     <i className="fa-solid fa-eye text-emerald-400"></i> Previsualización A4 ({printConfig.activeSide.toUpperCase()})
                                     {printBatchFilter !== 'all' && <span className="normal-case tracking-normal text-blue-300 font-semibold">· {printBatches.find(b=>b.id===printBatchFilter)?.name}</span>}
@@ -4563,7 +4523,7 @@ const resetTestInventory = async () => {
                         {/* A4 orientation follows the selected product, never rotates the artwork. */}
                         <style>{`@media print { @page { size: A4 ${['pvc-horizontal','magnet-horizontal','magnet-square'].includes(printConfig.templateType) ? 'portrait' : 'landscape'}; margin: 0; } }`}</style>
                         {/* Printable wrapper: exactly one physical A4 per logical page, for the selected side only. */}
-                        <div id="print-area-wrapper" className="hidden">
+                        <div id="print-area-wrapper" className="hidden" data-print-side={printConfig.activeSide}>
                             {pages.map((pageItems, pageIdx) => (
                                 <div className={'print-page-a4'+(showCutGuides ? ' cut-guides' : '')} key={pageIdx}>
                                     <div className={printConfig.templateType === '10x15' ? 'print-grid-posters' : printConfig.templateType === 'pvc-horizontal' ? 'print-grid-pvc-horizontal' : printConfig.templateType === 'magnet-horizontal' ? 'print-grid-magnet-horizontal' : printConfig.templateType === 'magnet-square' ? 'print-grid-magnet-square' : 'print-grid-pvc-vertical'}>
@@ -4584,16 +4544,20 @@ const resetTestInventory = async () => {
             const StablePrintView=useMemo(()=>function StablePrintView(){return printViewLatest.current();},[]);
 
             const ClientPortalView = () => {
-                const currentClient = clients[0];
-                const clientQrs = qrs.filter(q => q.clientId === currentClient?.id);
+                const [portalClientId,setPortalClientId]=useState('');
+                const [portalSearch,setPortalSearch]=useState('');
+                const currentClient = clients.find(c=>c.id===portalClientId);
+                const clientQrs = currentClient ? qrs.filter(q => q.clientId === currentClient.id) : [];
                 const [editingQr, setEditingQr] = useState(null);
                 const [newUrl, setNewUrl] = useState('');
                 const activeCards = clientQrs.filter(q=>q.status==='active').length;
-                const totalScans = clientQrs.reduce((sum,q)=>sum+getCardScans(q),0);
+                const totalScans = serverAnalytics.scans===null ? "—" : clientQrs.reduce((sum,q)=>sum+getCardScans(q),0);
+                const back=()=>{setRoleMode("admin");setAdminTab("dashboard")};
+                const matchingClients=clients.filter(c=>[c.name,c.company].some(v=>String(v||"").toLowerCase().includes(portalSearch.trim().toLowerCase())));
+                if(!currentClient)return <div className="studio-portal max-w-3xl mx-auto space-y-4"><button type="button" className="studio-back" onClick={back}><i className="fa-solid fa-arrow-left"/> Volver al taller</button><header className="studio-portal-head"><div className="studio-eyebrow">VISTA DEL PROPIETARIO</div><h1>Selecciona un cliente</h1><p>Consulta las tarjetas y destinos vinculados a un negocio. Solo desde tu sesión privada.</p></header><input className="glass-input w-full px-4 py-3 rounded-xl text-sm" placeholder="Buscar cliente o negocio" aria-label="Buscar cliente o negocio" value={portalSearch} onChange={e=>setPortalSearch(e.target.value)}/><div className="studio-portal-list">{matchingClients.map(c=><button type="button" key={c.id} onClick={()=>{setPortalClientId(c.id);setEditingQr(null)}}><span className="studio-portal-icon"><i className="fa-solid fa-building"/></span><span><strong>{c.company||c.name||"Cliente"}</strong><small>{c.name||"Sin nombre de contacto"}</small></span><i className="fa-solid fa-chevron-right"/></button>)}{!matchingClients.length&&<p className="p-4 text-sm text-slate-400">{clients.length?"No hay coincidencias.":"Aún no hay clientes registrados."}</p>}</div></div>;
 
                 return (
-                    <div className="max-w-5xl mx-auto space-y-4">
-                        <BackToDashboardButton label="Volver a Selección de Modo" />
+                    <div className="studio-portal max-w-5xl mx-auto space-y-4"><div className="studio-portal-nav"><button type="button" className="studio-back" onClick={back}><i className="fa-solid fa-arrow-left"/> Volver al taller</button><button type="button" className="studio-back" onClick={()=>{setEditingQr(null);setPortalClientId("");setPortalSearch("")}}>Cambiar cliente <i className="fa-solid fa-chevron-right"/></button></div>
 
                         <section className="rounded-2xl border border-indigo-500/20 bg-gradient-to-r from-indigo-600/10 via-slate-900/80 to-blue-500/5 p-4 sm:p-5">
                             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -4644,11 +4608,11 @@ const resetTestInventory = async () => {
                         </section>
 
                         {editingQr && (
-                            <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+                            <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Cambiar destino">
                                 <div className="glass-panel w-full max-w-md rounded-2xl p-4 sm:p-5 border border-slate-700 space-y-4">
                                     <div className="flex items-start justify-between gap-3">
                                         <div><h3 className="font-bold text-white">Cambiar destino</h3><p className="text-[10px] text-slate-500 mt-1">El QR/NFC no cambia; solo se actualiza la URL.</p></div>
-                                        <button type="button" onClick={()=>setEditingQr(null)} className="w-9 h-9 rounded-lg bg-slate-800 text-slate-400"><i className="fa-solid fa-xmark"></i></button>
+                                        <button type="button" aria-label="Cerrar" onClick={()=>setEditingQr(null)} className="w-9 h-9 rounded-lg bg-slate-800 text-slate-400"><i className="fa-solid fa-xmark"></i></button>
                                     </div>
                                     <form onSubmit={(e) => { e.preventDefault(); updateQR(editingQr.id, { dynamicUrl: sanitizeUrl(newUrl) }); setEditingQr(null); }} className="space-y-3">
                                         <label className="block text-[10px] uppercase tracking-wider text-slate-500">Nuevo enlace</label>
@@ -4662,6 +4626,9 @@ const resetTestInventory = async () => {
                 );
             };
 
+            const portalLatest=useRef(ClientPortalView);
+            portalLatest.current=ClientPortalView;
+            const StableClientPortalView=useMemo(()=>function StableClientPortalView(){return portalLatest.current();},[]);
             // Local, approximate Places usage: counts requests made by this browser only.
             const PLACES_USAGE_STORAGE = 'tocaqui_places_usage_v1';
             const currentPlacesMonth = () => new Date().toISOString().slice(0, 7);
@@ -4942,7 +4909,7 @@ const resetTestInventory = async () => {
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="flex items-start gap-3">
                                             <div className="w-12 h-12 shrink-0 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 flex items-center justify-center">
-                                                <i className="fa-solid fa-laptop-shield text-xl"></i>
+                                                <i className="fa-solid fa-laptop text-xl"></i>
                                             </div>
                                             <div>
                                                 <h3 className="text-lg font-bold text-white">Clave de vinculación generada</h3>
@@ -5019,7 +4986,7 @@ const resetTestInventory = async () => {
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                 <div>
                                     <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                                        <i className="fa-solid fa-laptop-shield text-cyan-400"></i> Equipos autorizados
+                                        <i className="fa-solid fa-laptop text-cyan-400"></i> Equipos autorizados
                                     </h2>
                                     <p className="text-xs text-slate-400 mt-1">Cada navegador se autoriza por separado. Genera un acceso temporal para Safari, otro computador o un teléfono.</p>
                                 </div>
@@ -5208,6 +5175,41 @@ const resetTestInventory = async () => {
                                 <button onClick={() => showToast('Conexión con Google Drive guardada.', 'success')} className="py-2.5 px-4 bg-emerald-600 text-white font-bold rounded-xl text-xs">Conectar con Google Drive</button>
                             </div>
                         </div>
+<details className="studio-danger-zone"><summary>Administración avanzada · reinicio de datos</summary><section className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.025] p-3.5 sm:p-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div className="flex items-start gap-3">
+                                    <div className="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 flex items-center justify-center shrink-0"><i className="fa-solid fa-rotate-left"></i></div>
+                                    <div>
+                                        <div className="text-xs font-bold text-rose-200">Reinicio de datos operativos</div>
+                                        <p className="text-[10px] text-slate-500 mt-1 max-w-2xl">Selecciona exactamente qué datos eliminar. El PIN, los equipos autorizados y la configuración se conservan.</p>
+                                    </div>
+                                </div>
+                                <button type="button" onClick={()=>{setResetConfirmText('');setResetChoices({cards:false,clients:false,templates:false,events:false,feedback:false});setResetOpen(true)}} className="min-h-[40px] rounded-xl border border-rose-500/25 bg-rose-500/10 hover:bg-rose-500/15 text-rose-200 px-4 text-xs font-semibold shrink-0">
+                                    <i className="fa-solid fa-trash-can-arrow-up mr-1.5"></i>Reiniciar datos
+                                </button>
+                            </div>
+                        </section>
+
+                        </details>{resetOpen && (
+                            <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+                                <div className="glass-panel w-full max-w-md rounded-2xl border border-rose-500/25 p-4 sm:p-5 shadow-2xl">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div><div className="text-[10px] uppercase tracking-[.16em] text-rose-300 font-bold">Acción irreversible</div><h3 className="text-lg font-bold text-white mt-1">Vaciar datos operativos</h3></div>
+                                        <button type="button" onClick={()=>{if(!resetBusy){setResetOpen(false);setResetConfirmText('')}}} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-400"><i className="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                    <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3 mt-4 text-xs text-slate-300 space-y-3">
+                                        {[{id:'clients',name:'Clientes',desc:'Las tarjetas se conservan y quedan sin cliente asociado.'},{id:'templates',name:'Plantillas e imágenes',desc:'Se quitan las asignaciones de diseño de las tarjetas.'},{id:'cards',name:'Tarjetas y lotes',desc:'También borra sus eventos y comentarios asociados.'},{id:'events',name:'Escaneos y activaciones',desc:'Borra el historial de actividad.'},{id:'feedback',name:'Comentarios privados',desc:'Borra las opiniones registradas.'}].map(item=><label key={item.id} className="flex items-start gap-2"><input type="checkbox" checked={resetChoices[item.id]} onChange={e=>setResetChoices(prev=>({...prev,[item.id]:e.target.checked}))}/><span><strong className="block text-white">{item.name}</strong><span className="text-slate-400">{item.desc}</span></span></label>)}
+                                        <p className="text-emerald-300">PIN, equipos autorizados y configuración se conservan.</p>
+                                    </div>
+                                    <label className="block text-[10px] uppercase tracking-wider text-slate-500 mt-4 mb-1.5">Escribe REINICIAR TOCAQUI</label>
+                                    <input id="tocaqui-reset-confirm" name="reset-confirmation" autoComplete="off" value={resetConfirmText} onChange={e=>setResetConfirmText(e.target.value)} className="w-full glass-input px-3 py-2.5 rounded-xl text-sm" placeholder="REINICIAR TOCAQUI"/>
+                                    <div className="grid grid-cols-2 gap-2 mt-4">
+                                        <button type="button" disabled={resetBusy} onClick={()=>{setResetOpen(false);setResetConfirmText('')}} className="min-h-[42px] rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs font-semibold">Cancelar</button>
+                                        <button type="button" disabled={resetBusy||!cloudReady||!templatesReady||!Object.values(resetChoices).some(Boolean)||resetConfirmText!=='REINICIAR TOCAQUI'} onClick={resetTestInventory} className="min-h-[42px] rounded-xl bg-rose-600 text-white text-xs font-semibold disabled:opacity-40">{resetBusy?'Reiniciando…':'Confirmar reinicio'}</button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 );
             };
@@ -6168,28 +6170,28 @@ const resetTestInventory = async () => {
                             <>
                                 <AdminSidebar />
                                 <main className="tocaqui-app-main flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8 no-print">
-                                    <div className="max-w-7xl mx-auto">
+                                    <div className="studio-module max-w-7xl mx-auto" data-studio-module={adminTab}>
                                         {adminTab === 'dashboard' && <StableDashboardView />}
-                                        {templatesRefreshing&&templatesReady&&adminTab!=='dashboard'&&<div role="status" className="mb-3 rounded-xl border border-cyan-500/15 bg-cyan-500/[0.05] px-3 py-2 text-[10px] text-cyan-200 flex items-center gap-2"><i className="fa-solid fa-arrows-rotate fa-spin"></i>Sincronizando plantillas en segundo plano…</div>}
-                                        {!templatesReady&&adminTab!=='dashboard'?<div role="status" className="space-y-3">
-                                            {templateError?<div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4 text-xs text-amber-200">No se pudieron cargar las plantillas. <button type="button" className="underline font-semibold" onClick={()=>setLoadRetry(v=>v+1)}>Reintentar</button></div>:<>
+                                        {templatesRefreshing&&templatesReady&&['batch','templates','print'].includes(adminTab)&&<div role="status" className="mb-3 rounded-xl border border-cyan-500/15 bg-cyan-500/[0.05] px-3 py-2 text-[10px] text-cyan-200 flex items-center gap-2"><i className="fa-solid fa-arrows-rotate fa-spin"></i>Sincronizando plantillas en segundo plano…</div>}
+                                        {!templatesReady&&['batch','templates','print'].includes(adminTab)?<div role="status" className="space-y-3">
+                                            {templateError?<div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4 text-xs text-amber-200">No se pudieron cargar las plantillas. <button type="button" className="underline font-semibold" onClick={()=>setTemplateRetry(v=>v+1)}>Reintentar</button></div>:<>
                                                 <div className="flex items-center gap-2 text-xs text-slate-400"><i className="fa-solid fa-spinner fa-spin text-cyan-300"></i>Cargando biblioteca TOCAQUI…</div>
                                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-3">{Array.from({length:6}).map((_,i)=><div key={i} className="rounded-2xl border border-slate-800 bg-slate-900/50 p-3 animate-pulse"><div className="h-24 rounded-xl bg-slate-800"></div><div className="h-3 w-2/3 bg-slate-800 rounded mt-3"></div><div className="h-2 w-1/2 bg-slate-800 rounded mt-2"></div></div>)}</div>
                                             </>}
                                         </div>:null}
                                         {templatesReady && adminTab === 'batch' && <StableBatchView />}
-                                        {templatesReady && adminTab === 'qrs' && <StableQRManagementView />}
-                                        {templatesReady && (adminTab === 'clients' || adminTab === 'client-detail') && <StableClientView />}
+                                        {adminTab === 'qrs' && <StableQRManagementView />}
+                                        {(adminTab === 'clients' || adminTab === 'client-detail') && <StableClientView />}
                                         {templatesReady && adminTab === 'templates' && TemplatesView()}
                                         {templatesReady && adminTab === 'print' && <StablePrintView />}
-                                        {templatesReady && adminTab === 'settings' && <StableSettingsView />}
+                                        {adminTab === 'settings' && <StableSettingsView />}
                                     </div>
                                 </main>
 <nav className="tq-mobile-nav no-print" aria-label="Accesos rápidos">{[['dashboard','Inicio','fa-chart-pie'],['batch','Lotes','fa-layer-group'],['qrs','Tarjetas','fa-credit-card'],['templates','Diseños','fa-swatchbook'],['more','Más','fa-bars']].map(([id,label,icon])=><button key={id} type="button" aria-current={adminTab===id?'page':undefined} onClick={()=>{if(id==='more'){setMobileSidebarOpen(true);}else{setAdminTab(id);setMobileSidebarOpen(false);}}}><i className={'fa-solid '+icon} aria-hidden="true"/><span>{label}</span></button>)}</nav>
                             </>
                         ) : (
                             <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 no-print">
-                                <ClientPortalView />
+                                <StableClientPortalView />
                             </main>
                         )}
                     </div>
