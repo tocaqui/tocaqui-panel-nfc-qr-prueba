@@ -26,7 +26,7 @@ export function openProfileBooking(info,categoryId,token=null){
 export function openDemoBooking(categoryId){
  const s=sectorFor(categoryId);if(!s||active)return;
  const m=modal(s.label,'VISTA ILUSTRATIVA · SIN RESERVAS REALES');active=m;m.d.addEventListener('close',()=>{active=null},{once:true});
- const config={enabled:true,services:s.services.map((name,i)=>({id:'demo-'+i,name,duration:[30,45,60,60][i]||30,price:null,active:true})),staff:[1,2].map(i=>({id:'demo-staff-'+i,name:s.staff+' '+i,active:true,service_ids:[]}))};
+ const config={enabled:true,services:s.services.map((name,i)=>({id:'demo-'+i,name,duration:[30,45,60,60][i]||30,price:null,active:true})),staff:[1,2].map(i=>({id:'demo-staff-'+i,name:s.staff+' '+i,portrait:categoryId==='barberia'?'/identidades/assets/demo/barbero-'+i+'.jpg':null,active:true,service_ids:[]}))};
  const query=async(action,data)=>{if(action!=='slots')throw Error('Demostración');const times=['13:00','14:00','15:00','17:00','18:00','19:00'];return {slots:times.map(t=>new Date(data.date+'T'+t+':00Z').toISOString()).filter(t=>new Date(t)>new Date())}};
  reserveFlow({body:m.body,config,query,submit:()=>{throw Error('Demostración: no se envían datos')},back:()=>m.d.close(),onResult:()=>{},status:m.status,demo:true});
 }
