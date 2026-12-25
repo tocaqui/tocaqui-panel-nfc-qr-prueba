@@ -2,9 +2,9 @@
 import {publicProfileMarkup,profileVcard} from './profile-public-core.mjs';
 import {attachFounderActions} from './profile-founder.mjs';
 import {attachFounderV83Actions} from './profile-founder-v83.mjs';
-import {attachProfessionActions} from './profession-card-v77.mjs';
-import {attachOptionalModules} from './profile-modules-v89.mjs';
-import {openProfileBooking} from './profile-booking.mjs';
+import {attachProfessionActions} from './profession-card-v77.mjs?v=3';
+import {attachOptionalModules} from './profile-modules-v89.mjs?v=3';
+import {openProfileBooking,attachProfileReviewSummary} from './profile-booking.mjs?v=3';
 import {getPublishedProfile,slugOK} from './identity-data.mjs';
 
 const root=document.getElementById('tqpublic-root');
@@ -23,6 +23,7 @@ async function show(){
   attachFounderV83Actions(root,data);
   attachProfessionActions(root,data,record.categoryId,profileVcard,slug);
   attachOptionalModules(root,data,slug);
+  void attachProfileReviewSummary(root,data);
   const token=location.hash.match(/^#cita=([0-9a-f-]{36})$/i);if(token)openProfileBooking(data,record.categoryId,token[1]);
   const save=root.querySelector('#tqpp-save-contact');
   save?.addEventListener('click',()=>{

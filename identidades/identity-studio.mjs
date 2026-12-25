@@ -1,8 +1,8 @@
-import {openDemoBooking} from './profile-booking.mjs';
+import {openDemoBooking} from './profile-booking.mjs?v=3';
 import {sectorFor,sectorIcon} from './sector-actions.mjs';
 import {SERIES_19} from './profession-series-v78.mjs';
 import {referenceSeriesMarkup} from './profession-series-card-v78.mjs';
-import {mountProfileHub} from './profile-hub.mjs';
+import {mountProfileHub} from './profile-hub.mjs?v=3';
 import {oldProfileClient,profileAdminAdapter} from './identity-data.mjs';
 const root=document.getElementById('identity-root');
 const original='https://perfil.tocaqui.store/';
@@ -22,9 +22,9 @@ function preview(t){
  dialog.innerHTML='<header><div><strong>'+E(t.name)+'</strong><div class="identity-muted">Vista de diseño · agenda interactiva de ejemplo</div></div><button type="button" aria-label="Cerrar">×</button></header><div class="identity-modal-body"></div>';
  document.body.append(dialog);dialog.querySelector('button[aria-label=Cerrar]').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{dialog.remove();dialog=null},{once:true});
- dialog.querySelector('.identity-modal-body').innerHTML=referenceSeriesMarkup({display_name:'Nombre del profesional',headline:t.name,presentationVariant:'profession-v77'},t.id,{preview:true});
+ dialog.querySelector('.identity-modal-body').innerHTML=referenceSeriesMarkup({display_name:'Nombre del profesional',headline:t.name,presentationVariant:'profession-v77'},t.id,{preview:true});if(t.id==='barberia'){const section=dialog.querySelector('.tq-sector-agenda');if(section){const b=document.createElement('button');b.type='button';b.dataset.proAction='booking-personal';b.className='tq-sector-personal-demo';b.textContent='Probar QR personal · Barbero 1';section.append(b);}}
  // Gallery is intentionally visual, without opening dummy contact actions.
- dialog.querySelector('.identity-modal-body').addEventListener('click',e=>{const control=e.target.closest('a,button');if(control){e.preventDefault();if(control.dataset.proAction==='booking')openDemoBooking(t.id)}});
+ dialog.querySelector('.identity-modal-body').addEventListener('click',e=>{const control=e.target.closest('a,button');if(control){e.preventDefault();if(control.dataset.proAction==='booking')openDemoBooking(t.id);if(control.dataset.proAction==='booking-personal')openDemoBooking(t.id,{personal:true})}});
  dialog.showModal();
 }
 function gallery(body){

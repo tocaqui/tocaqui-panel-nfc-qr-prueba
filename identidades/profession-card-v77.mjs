@@ -3,7 +3,7 @@
  */
 import {professionForCategory} from './profession-templates-v77.mjs';
 import {templateForCategory} from './profession-series-v78.mjs';
-import {openProfileBooking} from './profile-booking.mjs';
+import {openProfileBooking} from './profile-booking.mjs?v=3';
 import {brandIcon,SOCIAL_BRANDS} from './social-brand-v79.mjs';
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const URL_OK=x=>typeof x==='string'&&/^https:\/\/[^\s<>"']+$/i.test(x)?x:'';

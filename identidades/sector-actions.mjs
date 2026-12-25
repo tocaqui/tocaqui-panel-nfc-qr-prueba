@@ -1,3 +1,4 @@
+import {preferredProfessional} from './booking-ui-v1.mjs?v=3';
 // Specific examples for the 19 original professional identities; never published automatically.
 const rows={
  fotografia:['camera','Reservar sesión',['Retrato y sesión personal','Fotografía de producto','Cobertura de eventos','Consulta audiovisual'],'Fotógrafo'],
@@ -22,4 +23,4 @@ const rows={
 };
 export function sectorFor(id){const row=rows[id];return row?{icon:row[0],label:row[1],services:row[2],staff:row[3]}:null}
 export const sectorIcon=id=>'/identidades/assets/icons/'+(sectorFor(id)?.icon||'user-round')+'.svg';
-export function bookingTarget(value){try{const u=new URL(value);if(u.origin!=='https://catalogos.tocaqui.store'||u.username||u.password||u.pathname!=='/preview/index.html'||u.searchParams.getAll('negocio').length!==1)return null;const slug=u.searchParams.get('negocio');return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)&&slug.length<=120?{slug,url:u.href}:null}catch{return null}}
+export function bookingTarget(value){try{const u=new URL(value);if(u.origin!=='https://catalogos.tocaqui.store'||u.username||u.password||u.pathname!=='/preview/index.html'||u.searchParams.getAll('negocio').length!==1)return null;const slug=u.searchParams.get('negocio');return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)&&slug.length<=120?{slug,url:u.href,professional:preferredProfessional(u.searchParams)}:null}catch{return null}}

@@ -133,7 +133,7 @@ class ProfileHub{
   field('Correo','email',p.email,{type:'email'})+field('Teléfono','phone',p.phone,{type:'tel'})+
   field('WhatsApp con código de país','whatsapp',p.whatsapp,{placeholder:'+569...'} )+
   field('Sitio web / catálogo','website',p.website,{type:'url',placeholder:'https://...'})+
-  field('Agenda o reservas HTTPS','booking_url',p.booking_url,{type:'url',placeholder:'https://catalogos.tocaqui.store/preview/index.html?negocio=tu-local',note:'Usa el enlace oficial del catálogo con Agenda de citas publicada para abrir el calendario aquí. También puedes usar tu agenda HTTPS externa.'})+
+  field('Agenda o reservas HTTPS','booking_url',p.booking_url,{type:'url',placeholder:'https://catalogos.tocaqui.store/preview/index.html?negocio=tu-local',note:'Usa el enlace oficial del catálogo con Agenda de citas publicada para abrir el calendario aquí. Para una tarjeta personal, copia el enlace individual desde Agenda de citas → Configuración → Equipo del negocio. También puedes usar tu agenda HTTPS externa.'})+
   field('Ubicación de atención','address',p.address,{wide:true})+'</div>'+
   '<h3 class="tqph-section">Información particular de '+esc(c.label)+'</h3><div class="tqph-grid">'+c.fields.map(x=>field(x.label,'details_'+x.id,p.detail_fields?.[x.id]||'',{placeholder:x.placeholder})).join('')+'</div>'+
   '<h3 class="tqph-section">Redes sociales (enlaces HTTPS)</h3><div class="tqph-grid">'+Object.entries(socialLabels).map(([id,label])=>field(label,'social_'+id,p.social_links?.[id]||'',{type:'url',placeholder:'https://...'})).join('')+'</div>';
@@ -273,7 +273,7 @@ class ProfileHub{
      '<input type="checkbox" name="tq89_'+key+'" value="true" '+(m[key]?'checked':'')+'>'+
      '<span><strong>'+esc(meta.label)+'</strong><small>'+esc(meta.help)+'</small></span></label>').join('')+'</div>'+
    '<div class="tqph-grid">'+
-    field('Enlace de agenda HTTPS','booking_url',p.booking_url||'',{type:'url',max:600,placeholder:'https://catalogos.tocaqui.store/preview/index.html?negocio=tu-local',note:'Vincula la agenda de un negocio existente; activa y configura su disponibilidad desde el Panel del local.'})+
+    field('Enlace de agenda HTTPS','booking_url',p.booking_url||'',{type:'url',max:600,placeholder:'https://catalogos.tocaqui.store/preview/index.html?negocio=tu-local',note:'Vincula el negocio o pega el enlace individual copiado desde Equipo; activa la disponibilidad desde el Panel del local.'})+
     field('Título del portafolio','tq89_portfolioTitle',m.portfolioTitle,{max:65})+
     field('Enlace del pase Wallet firmado','tq89_walletUrl',m.walletUrl||'',{type:'url',max:600,placeholder:'https://.../contacto.pkpass',note:'No se generan pases automáticamente. Requiere Apple/Google Wallet emitido por un proveedor autorizado.'})+
    '</div><p class="tq89-admin-hint">El portafolio utiliza las fotos cargadas en Fotografías y documentos. Los visitantes solo pueden dejar datos cuando tú activas Intercambiar contacto y publicas la ficha.</p>';

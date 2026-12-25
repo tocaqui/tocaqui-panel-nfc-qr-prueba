@@ -1,4 +1,4 @@
-import {openProfileBooking} from './profile-booking.mjs';
+import {openProfileBooking} from './profile-booking.mjs?v=3';
 import {profileInteraction} from './identity-data.mjs';
 /** TOCAQUI V89 · módulos comerciales reutilizables para cualquier rubro.
  * No redefine el diseño principal ni fabrica enlaces. Todo desactivado por defecto.

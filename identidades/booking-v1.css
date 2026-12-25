@@ -82,3 +82,26 @@ dialog.tq-booking .bk-selected-professional>div:last-child{display:grid;gap:4px;
 dialog.tq-booking .bk-selected-professional small{font-size:12px;color:var(--bk-muted)}dialog.tq-booking .bk-selected-professional strong{color:var(--bk-ink);font-size:15px;overflow-wrap:anywhere}
 dialog.tq-booking .bk-portrait-edit{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0}
 dialog.tq-booking .bk-portrait-edit input[type=file]{width:100%;max-width:100%;color:var(--bk-ink);font-size:12px}
+dialog.tq-booking .bk-professional-row{border-bottom:1px solid var(--bk-line);padding:4px 0 10px}
+dialog.tq-booking .bk-professional-row .bk-professional-button{border-bottom:0!important}
+dialog.tq-booking .bk-review-summary{color:#edc879!important;font-weight:700;font-size:12px}
+dialog.tq-booking .bk-professional-specialty{color:#a6bdd4!important;line-height:1.35}
+dialog.tq-booking .bk-review-link{background:transparent!important;border:0!important;color:#add6ff!important;padding:6px 12px!important;min-height:36px!important;justify-content:flex-start}
+dialog.tq-booking .bk-review-item{padding:12px 0;border-bottom:1px solid var(--bk-line)}
+dialog.tq-booking .bk-review-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+dialog.tq-booking .bk-review-head strong{color:#edc879;letter-spacing:2px}
+dialog.tq-booking .bk-review-head small{color:var(--bk-muted);font-size:11px}
+dialog.tq-booking .bk-review-item p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--bk-ink);margin:8px 0}
+dialog.tq-booking .bk-review-form{margin:18px 0 0!important;padding:18px 0!important;border-top:1px solid var(--bk-line)!important}
+dialog.tq-booking .bk-rating-stars{display:flex;gap:6px;max-width:100%;justify-content:center}
+dialog.tq-booking .bk-rating-star{width:min(48px,18%);aspect-ratio:1;font-size:25px!important;padding:3px!important;color:#7893ae!important;background:#1b3049!important}
+dialog.tq-booking .bk-rating-star[data-filled=true]{color:#ffcf65!important;border-color:#b78e45!important}
+.bk-public-entry.bk-public-team{display:grid!important;gap:12px;padding:15px!important;overflow:hidden}
+.bk-public-team .bk-team-heading{display:grid;gap:4px}.bk-public-team .bk-team-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bk-public-team .bk-team-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}
+.bk-public-team .bk-team-card{display:flex!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;gap:10px;min-width:0;min-height:70px!important;padding:10px!important}
+.bk-team-card .bk-professional-face{width:48px;height:48px;flex:0 0 48px;overflow:hidden;border-radius:50%;background:#213b55;display:grid;place-items:center;color:#fff}
+.bk-team-card .bk-professional-face img{width:100%;height:100%;object-fit:cover;display:block}
+.bk-team-card div:last-child{display:grid;gap:4px;min-width:0}.bk-team-card strong{overflow-wrap:anywhere;font-size:13px}.bk-team-card small{font-size:10px;color:#d9c38e;line-height:1.2}
+.bk-public-team .bk-team-review{font-size:12px!important;min-height:36px!important;background:transparent!important}
+@media(max-width:480px){.bk-public-team .bk-team-preview{grid-template-columns:1fr}}

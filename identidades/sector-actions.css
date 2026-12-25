@@ -10,3 +10,6 @@
 @media(max-width:480px){.tqv78-card .tq-sector-agenda{grid-template-columns:36px minmax(0,1fr);gap:10px;padding:14px 12px}.tq-sector-agenda-icon{height:36px}.tq-sector-agenda button{grid-column:1/-1;width:100%}}
 .tq-sector-detail{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:7px 16px;border-top:1px solid #294564;padding:10px 0;font-size:12px}
 .tq-sector-detail span{color:#afc4db}.tq-sector-detail strong{color:#f4f8ff;overflow-wrap:anywhere;text-align:right}
+.tq-sector-agenda .tq-sector-personal-demo{grid-column:1/-1;background:#162a40;border-color:#466583;font-size:12px!important}
+.tq-sector-review-summary{grid-column:1/-1;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;border-top:1px solid #36516d;padding-top:10px;color:#f6d475;font-size:12px}
+.tq-sector-review-summary strong{color:#e9f0fa}.tq-sector-review-summary .tq-sector-review-button{margin-left:auto;border:0;background:transparent;color:#afd3ff;font-size:12px!important;min-height:32px}
