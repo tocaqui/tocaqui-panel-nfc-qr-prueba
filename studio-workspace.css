@@ -176,3 +176,10 @@ main.tocaqui-app-main{padding:20px clamp(14px,2.7vw,36px) 42px!important;overflo
  .studio-paper-stack>.a4-sheet-preview{flex:none;margin:0!important;box-shadow:0 4px 12px #02061755}
  .studio-paper-empty{color:var(--studio-sub);padding:18px 10px;text-align:center;width:100%;font-size:12px}
 }
+@media screen{
+ .studio-poster-side,.studio-poster-count{display:flex;align-items:center;gap:10px;padding:12px 14px;color:var(--studio-text);background:var(--studio-surface);border:1px solid var(--studio-line);border-radius:12px;min-width:0}
+ .studio-poster-side>i{color:var(--studio-blue);font-size:19px}.studio-poster-side strong,.studio-poster-side small{display:block}.studio-poster-side strong{font-size:13px}.studio-poster-side small{font-size:11px;color:var(--studio-sub);margin-top:3px}
+ .studio-poster-count{flex-wrap:wrap;justify-content:space-between;font-size:12px}.studio-poster-count span{color:var(--studio-sub);font-size:11px}
+ .studio-duplicate-poster{margin-left:0!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+ @media(max-width:767px){.studio-print-actions>.studio-duplicate-poster{flex:1 1 100%}}
+}

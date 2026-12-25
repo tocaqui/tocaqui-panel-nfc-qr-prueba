@@ -1,0 +1,1 @@
+{"name":"tocaqui-studio","version":"1.0.0","private":true,"scripts":{"build:studio":"node scripts/build-studio.cjs"},"devDependencies":{"@babel/core":"7.26.10","@babel/preset-react":"7.26.3","postcss":"8.5.6","tailwindcss":"3.4.17"}}

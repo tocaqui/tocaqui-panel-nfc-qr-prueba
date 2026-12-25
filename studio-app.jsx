@@ -1,0 +1,5648 @@
+const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
+
+        const DEFAULT_PIN = '1234';
+
+        const INITIAL_CLIENTS = [
+            { id: 'CLI-001', name: 'Carlos Mendoza', company: 'Restaurante El Gaucho', email: 'carlos@elgaucho.cl', phone: '+56 9 8765 4321', createdAt: Date.now() - 86400000 * 10 },
+            { id: 'CLI-002', name: 'Valeria Silva', company: 'Barbería Capital', email: 'contacto@barberiacapital.com', phone: '+56 9 1234 5678', createdAt: Date.now() - 86400000 * 5 },
+            { id: 'CLI-003', name: 'Esteban Rocha', company: 'Café Central', email: 'esteban@cafecentral.cl', phone: '+56 9 5555 4444', createdAt: Date.now() - 86400000 * 2 }
+        ];
+
+        const INITIAL_QRS = [
+            {
+                id: 'TAG-94A12',
+                trackingCode: 'TAG-94A12',
+                status: 'active',
+                clientId: 'CLI-001',
+                functionType: 'review_gate',
+                placeId: 'ChIJN1t_tDeuEmsRUsoyG83frY4',
+                businessName: 'Restaurante El Gaucho',
+                businessAddress: 'Av. Providencia 1234, Santiago',
+                dynamicUrl: 'https://search.google.com/local/writereview?placeid=ChIJN1t_tDeuEmsRUsoyG83frY4',
+                createdAt: Date.now() - 86400000 * 8,
+                scans: 64,
+                history: [
+                    { timestamp: Date.now() - 86400000 * 8, type: 'creation', description: 'Tarjeta activada con Review Gate 5 Estrellas' }
+                ]
+            },
+            {
+                id: 'TAG-31B88',
+                trackingCode: 'TAG-31B88',
+                status: 'active',
+                clientId: 'CLI-002',
+                functionType: 'custom_url',
+                placeId: null,
+                businessName: 'Barbería Capital',
+                businessAddress: 'Calle San Martín 560, Santiago',
+                dynamicUrl: 'https://instagram.com/barberiacapital',
+                createdAt: Date.now() - 86400000 * 4,
+                scans: 38,
+                history: [
+                    { timestamp: Date.now() - 86400000 * 4, type: 'creation', description: 'Tarjeta activada con URL Instagram' }
+                ]
+            },
+            { id: 'TAG-BT001', trackingCode: 'TAG-BT001', status: 'pending', clientId: null, businessName: 'Tarjeta Virgen #1', scans: 0, createdAt: Date.now(), history: [] },
+            { id: 'TAG-BT002', trackingCode: 'TAG-BT002', status: 'pending', clientId: null, businessName: 'Tarjeta Virgen #2', scans: 0, createdAt: Date.now(), history: [] },
+            { id: 'TAG-BT003', trackingCode: 'TAG-BT003', status: 'pending', clientId: null, businessName: 'Tarjeta Virgen #3', scans: 0, createdAt: Date.now(), history: [] },
+            { id: 'TAG-BT004', trackingCode: 'TAG-BT004', status: 'pending', clientId: null, businessName: 'Tarjeta Virgen #4', scans: 0, createdAt: Date.now(), history: [] },
+            { id: 'TAG-BT005', trackingCode: 'TAG-BT005', status: 'pending', clientId: null, businessName: 'Tarjeta Virgen #5', scans: 0, createdAt: Date.now(), history: [] },
+            { id: 'TAG-BT006', trackingCode: 'TAG-BT006', status: 'pending', clientId: null, businessName: 'Tarjeta Virgen #6', scans: 0, createdAt: Date.now(), history: [] },
+            { id: 'TAG-BT007', trackingCode: 'TAG-BT007', status: 'pending', clientId: null, businessName: 'Tarjeta Virgen #7', scans: 0, createdAt: Date.now(), history: [] },
+            { id: 'TAG-BT008', trackingCode: 'TAG-BT008', status: 'pending', clientId: null, businessName: 'Tarjeta Virgen #8', scans: 0, createdAt: Date.now(), history: [] },
+            { id: 'TAG-BT009', trackingCode: 'TAG-BT009', status: 'pending', clientId: null, businessName: 'Tarjeta Virgen #9', scans: 0, createdAt: Date.now(), history: [] },
+            { id: 'TAG-BT010', trackingCode: 'TAG-BT010', status: 'pending', clientId: null, businessName: 'Tarjeta Virgen #10', scans: 0, createdAt: Date.now(), history: [] }
+        ];
+
+        const INITIAL_TEMPLATES = [
+            {
+                id: 'TPL-001',
+                name: 'Azul Neón Corporativo',
+                category: 'pvc-vertical',
+                frontBg: '',
+                backBg: '',
+                defaultTheme: 'dark-neon',
+                qrBgStyle: 'white-box',
+                qrSizePx: 55,
+                qrPosY: 'center',
+                qrPosX: 'center'
+            },
+            {
+                id: 'TPL-002',
+                name: 'Oro & Negro Elegante',
+                category: 'pvc-vertical',
+                frontBg: '',
+                backBg: '',
+                defaultTheme: 'gold-luxury',
+                qrBgStyle: 'glass',
+                qrSizePx: 60,
+                qrPosY: 'center',
+                qrPosX: 'center'
+            },
+            {
+                id: 'TPL-003',
+                name: 'Blanco Limpio Impresión',
+                category: 'pvc-vertical',
+                frontBg: '',
+                backBg: '',
+                defaultTheme: 'clean-white',
+                qrBgStyle: 'transparent',
+                qrSizePx: 55,
+                qrPosY: 'center',
+                qrPosX: 'center'
+            }
+        ];
+
+        const generateUID = () => 'TAG-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+
+        const sanitizeUrl = (url) => {
+            if (!url) return '';
+            let trimmed = url.trim();
+            if (!/^https?:\/\//i.test(trimmed)) {
+                trimmed = 'https://' + trimmed;
+            }
+            return trimmed;
+        };
+
+        const getCutGuideGeometry = (type) => {
+            const formats={
+                'pvc-vertical':{w:297,h:210,cols:5,rows:2,cw:54,ch:85.6,gx:2.5,gy:2.5},
+                'pvc-horizontal':{w:210,h:297,cols:2,rows:5,cw:85.6,ch:54,gx:6,gy:2},
+                '10x15':{w:297,h:210,cols:2,rows:1,cw:100,ch:150,gx:12,gy:0},
+                'magnet-horizontal':{w:210,h:297,cols:3,rows:6,cw:60,ch:40,gx:3,gy:3},
+                'magnet-square':{w:210,h:297,cols:3,rows:5,cw:50,ch:50,gx:3,gy:3}
+            };
+            const f=formats[type]||formats['pvc-vertical'];
+            const left=(f.w-(f.cols*f.cw+(f.cols-1)*f.gx))/2;
+            const top=(f.h-(f.rows*f.ch+(f.rows-1)*f.gy))/2;
+            const xs=[],ys=[];
+            for(let i=0;i<f.cols;i++){const v=left+i*(f.cw+f.gx);xs.push(v,v+f.cw);}
+            for(let i=0;i<f.rows;i++){const v=top+i*(f.ch+f.gy);ys.push(v,v+f.ch);}
+            return {w:f.w,h:f.h,xs:[...new Set(xs)],ys:[...new Set(ys)]};
+        };
+        // CUT_GUIDES_END
+
+        const getCanonicalTagUrl = (code) => `https://go.tocaqui.store/t/?tag=${encodeURIComponent(code)}`;
+        const getBaseTagUrl = (code) => getCanonicalTagUrl(code);
+        const getNfcTagUrl = (code) => getCanonicalTagUrl(code);
+
+        // Use WhatsApp's international HTTPS link; Chilean mobile numbers may be entered locally.
+        const makeWhatsAppLink = (value) => {
+            const raw=String(value||'').trim();
+            if(!raw || /[^0-9+()\s.-]/.test(raw) || (raw.match(/\+/g)||[]).length>1 || (raw.includes('+')&&!raw.startsWith('+'))) return '';
+            let digits=raw.replace(/\D/g,'');
+            if(/^9\d{8}$/.test(digits)) digits='56'+digits;
+            if(!/^[1-9]\d{9,14}$/.test(digits)) return '';
+            return 'https://wa.me/'+digits;
+        };
+
+        const makeSocialDestination = (type, value) => {
+            const raw=String(value||'').trim();
+            if(type==='payment') return window.TocaquiDestinations.paymentUrl(raw);
+            if(type==='whatsapp' && !/^https:\/\//i.test(raw)) return makeWhatsAppLink(raw);
+            if(type==='instagram' && /^@?[A-Za-z0-9._]{1,30}$/.test(raw)) return 'https://www.instagram.com/'+raw.replace(/^@/,'')+'/';
+            if(type==='tiktok' && /^@?[A-Za-z0-9._]{2,24}$/.test(raw)) return 'https://www.tiktok.com/@'+raw.replace(/^@/,'');
+            if(!/^https:\/\//i.test(raw)) return '';
+            try {
+                const u=new URL(raw), host=u.hostname.toLowerCase();
+                if(u.protocol!=='https:' || u.username || u.password || !host.includes('.') || host.endsWith('.local') || host.endsWith('.localhost') || host.endsWith('.internal') || host.endsWith('.invalid') || host.endsWith('.test') || /^(localhost|0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || host.startsWith('[')) return '';
+                const allow={whatsapp:['wa.me','api.whatsapp.com'],instagram:['instagram.com','www.instagram.com'],facebook:['facebook.com','www.facebook.com','m.facebook.com','fb.com','www.fb.com'],tiktok:['tiktok.com','www.tiktok.com','vm.tiktok.com'],youtube:['youtube.com','www.youtube.com','m.youtube.com','youtu.be']};
+                if(type!=='custom_url' && (!allow[type] || !allow[type].includes(host))) return '';
+                return u.href;
+            } catch { return ''; }
+        };
+
+        const makeReleasedCard = (card, now) => {
+            return {...card,status:'pending',clientId:null,businessName:null,businessAddress:null,placeId:null,functionType:null,destinationType:null,dynamicUrl:'',updatedAt:now,history:[...(Array.isArray(card.history)?card.history:[]),{timestamp:now,type:'release',description:'Tarjeta liberada para nueva asignación'}]};
+        };
+
+        const generateQRBase64 = async (text, size = 300) => {
+            if (window.QRCode && window.QRCode.toDataURL) {
+                try {
+                    return await window.QRCode.toDataURL(text, {
+                        width: size,
+                        margin: 1,
+                        color: { dark: '#000000', light: '#ffffff' }
+                    });
+                } catch (err) {
+                    console.error("QR Generation error", err);
+                }
+            }
+            return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(text)}`;
+        };
+
+        const compressImageToDataURL = (file, targetWidth = 600, targetHeight = 950, quality = 0.9, fitMode = 'stretch') => {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = targetWidth;
+                        canvas.height = targetHeight;
+                        const ctx = canvas.getContext('2d');
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, targetWidth, targetHeight);
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        if (fitMode === 'cover' || fitMode === 'contain') {
+                            if (targetWidth > targetHeight && img.height > img.width) {
+                                const rotated = document.createElement('canvas');
+                                rotated.width = img.height; rotated.height = img.width;
+                                const rc = rotated.getContext('2d');
+                                rc.translate(rotated.width / 2, rotated.height / 2); rc.rotate(-Math.PI / 2);
+                                rc.drawImage(img, -img.width / 2, -img.height / 2);
+                                const scale = (fitMode === 'contain' ? Math.min : Math.max)(targetWidth / rotated.width, targetHeight / rotated.height);
+                                const rw = rotated.width * scale, rh = rotated.height * scale;
+                                ctx.drawImage(rotated, (targetWidth-rw)/2, (targetHeight-rh)/2, rw, rh);
+                            } else {
+                            const scale = (fitMode === 'contain' ? Math.min : Math.max)(targetWidth / img.width, targetHeight / img.height);
+                            const renderW = img.width * scale, renderH = img.height * scale;
+                            ctx.drawImage(img, (targetWidth - renderW) / 2, (targetHeight - renderH) / 2, renderW, renderH);
+                            }
+                        } else {
+                            ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+                        }
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                    img.src = event.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        };
+
+
+        const TocaquiThumb = ({src,alt='',className=''}) => {
+            const [ready,setReady]=useState(false);
+            const [failed,setFailed]=useState(false);
+            useEffect(()=>{setReady(false);setFailed(false)},[src]);
+            return (
+                <span className={'relative overflow-hidden bg-slate-950 border border-slate-800 '+className}>
+                    {!ready&&!failed&&<span className="absolute inset-0 animate-pulse bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900"></span>}
+                    {src&&!failed
+                        ? <img src={src} alt={alt} loading="lazy" decoding="async" onLoad={()=>setReady(true)} onError={()=>setFailed(true)} className={'w-full h-full object-contain transition-opacity duration-200 '+(ready?'opacity-100':'opacity-0')}/>
+                        : <span className="absolute inset-0 flex items-center justify-center text-slate-600"><i className="fa-solid fa-image"></i></span>}
+                </span>
+            );
+        };
+
+        const TocaquiPicker = ({
+            label='',value='',options=[],onChange,placeholder='Seleccionar…',searchPlaceholder='Buscar…',
+            icon='fa-list',emptyText='Sin resultados',tone='blue',showSearch=true,className=''
+        }) => {
+            const [open,setOpen]=useState(false);
+            const [search,setSearch]=useState('');
+            const selected=options.find(option=>String(option.value)===String(value))||null;
+            const term=search.trim().toLowerCase();
+            const filtered=term
+                ? options.filter(option=>[option.label,option.subLabel,option.meta].some(v=>String(v||'').toLowerCase().includes(term)))
+                : options;
+            const toneClasses=tone==='violet'
+                ? 'border-violet-500/25 bg-violet-500/[0.07] text-violet-300'
+                : tone==='cyan'
+                ? 'border-cyan-500/25 bg-cyan-500/[0.07] text-cyan-300'
+                : tone==='emerald'
+                ? 'border-emerald-500/25 bg-emerald-500/[0.07] text-emerald-300'
+                : 'border-blue-500/25 bg-blue-500/[0.07] text-blue-300';
+            const choose=option=>{onChange?.(option.value,option);setOpen(false);setSearch('')};
+            return (
+                <div className={'relative '+className}>
+                    {label&&<span className="block text-[9px] uppercase tracking-[.14em] text-slate-500 mb-1.5">{label}</span>}
+                    <button type="button" onClick={()=>setOpen(v=>!v)} aria-expanded={open} className={'w-full min-h-[48px] rounded-2xl border px-3 py-2.5 flex items-center gap-3 text-left transition-all '+(open?toneClasses:'border-slate-700 bg-slate-950/55 hover:border-slate-600')}>
+                        {selected?.thumb
+                            ? <TocaquiThumb src={selected.thumb} alt="" className="w-11 h-9 rounded-lg shrink-0"/>
+                            : <span className={'w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 '+toneClasses}><i className={'fa-solid '+(selected?.icon||icon)}></i></span>}
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-[9px] uppercase tracking-wider text-slate-500">{label||'Selector'}</span>
+                            <span className="block text-sm font-semibold text-white truncate">{selected?.label||placeholder}</span>
+                            {(selected?.subLabel||selected?.meta)&&<span className="block text-[10px] text-slate-500 truncate mt-0.5">{selected?.subLabel||selected?.meta}</span>}
+                        </span>
+                        {selected?.count!==undefined&&<span className="shrink-0 rounded-full border border-slate-700 bg-slate-900 px-2 py-1 text-[9px] text-slate-400">{selected.count}</span>}
+                        <i className={'fa-solid fa-chevron-down text-slate-500 text-[10px] transition-transform '+(open?'rotate-180':'')}></i>
+                    </button>
+                    {open&&<>
+                        <TqTopDialog label={label||'Seleccionar'} onClose={()=>{setOpen(false);setSearch('')}}><div className="sticky top-0 z-[2] border-b border-slate-800 bg-[#050b16]/95 backdrop-blur p-3">
+                                <div className="flex items-center justify-between gap-3 mb-2">
+                                    <div><div className="text-[9px] uppercase tracking-[.16em] text-slate-500">{label||'Seleccionar'}</div><div className="text-sm font-bold text-white">{selected?.label||placeholder}</div></div>
+                                    <button type="button" onClick={()=>{setOpen(false);setSearch('')}} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300"><i className="fa-solid fa-xmark"></i></button>
+                                </div>
+                                {showSearch&&options.length>5&&<div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3">
+                                    <i className="fa-solid fa-magnifying-glass text-slate-500 text-[10px]"></i>
+                                    <input autoFocus value={search} onChange={e=>setSearch(e.target.value)} placeholder={searchPlaceholder} className="w-full bg-transparent py-2.5 text-xs text-white outline-none placeholder:text-slate-600"/>
+                                </div>}
+                            </div>
+                            <div className="overflow-y-auto overscroll-contain p-2 max-h-[54dvh] sm:max-h-[320px] space-y-1">
+                                {filtered.map(option=><button type="button" key={String(option.value)} onClick={()=>choose(option)} className={'w-full min-h-[48px] rounded-xl px-3 py-2.5 flex items-center gap-3 text-left border '+(String(option.value)===String(value)?toneClasses:'border-transparent hover:border-slate-800 hover:bg-slate-900/80')}>
+                                    {option.thumb
+                                        ? <TocaquiThumb src={option.thumb} alt="" className="w-12 h-9 rounded-lg shrink-0"/>
+                                        : <span className={'w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 '+(String(option.value)===String(value)?toneClasses:'border-slate-800 bg-slate-900 text-slate-500')}><i className={'fa-solid '+(option.icon||icon)+' text-xs'}></i></span>}
+                                    <span className="min-w-0 flex-1"><strong className="block text-xs text-white truncate">{option.label}</strong>{(option.subLabel||option.meta)&&<span className="block text-[9px] text-slate-500 truncate mt-0.5">{option.subLabel||option.meta}</span>}</span>
+                                    {option.count!==undefined&&<span className="rounded-full bg-slate-900 border border-slate-700 px-2 py-1 text-[9px] text-slate-400">{option.count}</span>}
+                                    {String(option.value)===String(value)&&<i className="fa-solid fa-check text-[10px]"></i>}
+                                </button>)}
+                                {!filtered.length&&<div className="p-6 text-center text-xs text-slate-500"><i className="fa-solid fa-magnifying-glass mb-2 block"></i>{emptyText}</div>}
+                            </div>
+                        </TqTopDialog>
+                    </>}
+                </div>
+            );
+        };
+
+        let studioQrDecoderPromise=null;
+        const loadStudioQrDecoder=()=>{
+            if(typeof window.jsQR==='function')return Promise.resolve(window.jsQR);
+            if(!studioQrDecoderPromise)studioQrDecoderPromise=new Promise((resolve,reject)=>{
+                const script=document.createElement('script');script.src='./activar/assets/jsQR.min.js';script.async=true;
+                const timer=setTimeout(()=>{script.remove();reject(new Error('Tiempo de carga del lector QR agotado.'))},9000);
+                script.onload=()=>{clearTimeout(timer);typeof window.jsQR==='function'?resolve(window.jsQR):reject(new Error('No se pudo cargar el lector QR.'))};
+                script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('No se pudo cargar el lector QR.'))};
+                document.head.appendChild(script);
+            }).catch(error=>{studioQrDecoderPromise=null;throw error});
+            return studioQrDecoderPromise;
+        };
+        const StudioIdentifier=({value,source,format,position,theme,widthPct,bleedMm,fontClass})=>{
+            const api=window.TocaquiIdentifierContrast;
+            const length=String(value??'').length,fontSize=Number(fontClass?.match(/([0-9]+)px/)?.[1])||7;
+            const options=React.useMemo(()=>({format,position,theme,widthPct,bleedMm,length,fontSize}),[format,position,theme,widthPct,bleedMm,length,fontSize]);
+            const [result,setResult]=React.useState(null);
+            React.useEffect(()=>{if(!source)return;let live=true;api.resolveInk(source,options).then(ink=>{if(live)setResult({source,options,ink})});return()=>{live=false}},[source,options]);
+            const ink=!source?{color:theme==='clean-white'?'#000000':'#ffffff',outline:false,state:'ready'}:
+                result?.source===source&&result.options===options?result.ink:{color:'#000000',outline:true,state:'pending'};
+            const location=position==='top-left'?{top:'5%',left:'5%'}:position==='top-right'?{top:'5%',right:'5%'}:
+                position==='bottom-left'?{bottom:'5%',left:'5%'}:position==='top-center'?{top:'5%',left:'50%',transform:'translateX(-50%)'}:
+                position==='bottom-center'?{bottom:'5%',left:'50%',transform:'translateX(-50%)'}:{bottom:'5%',right:'5%'};
+            return <span className={`absolute z-10 font-mono font-bold ${fontClass}`} data-identifier-ink={ink.state}
+                style={{...location,color:ink.color,opacity:1,textShadow:api.shadowFor(ink)}}>{value}</span>;
+        };
+        const TqTopDialog=({children,onClose,label})=>{const ref=useRef(null);useEffect(()=>{const el=ref.current;if(el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[]);return <dialog ref={ref} className="tq-global-dialog" aria-label={label} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget)onClose()}}><div className="tq-global-dialog-body">{children}</div></dialog>};
+        const InternalSelect=({label,value,onChange,options})=>{
+ const [open,setOpen]=useState(false);const trigger=useRef(null);const dialog=useRef(null);
+ const close=()=>{setOpen(false);requestAnimationFrame(()=>trigger.current?.focus());};
+ useEffect(()=>{if(open&&dialog.current){const el=dialog.current;if(typeof el.showModal==="function"&&!el.open)el.showModal();el.focus();}},[open]);
+ return <><button ref={trigger} type="button" className="glass-input tq-select-trigger" aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}><span>{options.find(o=>o[0]===value)?.[1]||label}</span><i className="fa-solid fa-chevron-down" aria-hidden="true"/></button>{open&&<dialog ref={dialog} tabIndex={-1} aria-modal="true" aria-label={label} className="tq-select-dialog tq-native-dialog" onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===e.currentTarget)close();}} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();close();}if(e.key==='Tab'){const items=e.currentTarget.querySelectorAll('button');const first=items[0],last=items[items.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===dialog.current)){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}}}><header><strong>{label}</strong><button type="button" aria-label="Cerrar" onClick={close}><i className="fa-solid fa-xmark"/></button></header><div className="tq-select-options">{options.map(([id,name])=><button type="button" key={id} aria-pressed={value===id} onClick={()=>{onChange(id);close();}}><span>{name}</span><i className={'fa-solid '+(value===id?'fa-circle-check':'fa-circle')} aria-hidden="true"/></button>)}</div></dialog>}</>;
+};
+            const workshopBrandAssets=Object.freeze({"whatsapp":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAQuklEQVR4nK1aa5Bc1XH+us+5d167QmAwCAmEBZIlgSFYsVNBJCvZccWVhyEFM0jCJjYSLEI87JjEVUk5s1PxL2Ni8zJaWZJ5Cck7EIMTJ+UfLu2WEXYShEGI5SFk0BOFl5C0szNz7+nu/JgHAj0AS70/dmvqzjnfd7rv1326l/BRrVxmnDtKKFWl89Gkh6+d6VXmC/OFrDaLyM4A5GQABYANwDhgb5HRNhCep+CfRhSv33b5XS901x0qOjw321Cp6EeBQx/p2aEid4Cfu3rpGeM9Uky8XUJqcyLnCiF2oERgpoAGwNrLEwFMgCPAO8RNgQaribONTuwx53jo5ctW7uwSKVUVgB0/AlZmUOtkZt63bEYjR98IHBZy3p8ACeBGgKmpkakRCIAdbXsiYyJmijzYOWBM9gH8ADf8D17+6p1b37/nsRFonYgUy8V4w4UT/96r3cK5aGLaEFDQQAIigrEZyJkPEYEcA8wgYgAKMwCqMFEgKMwskDLIiMCAOnbIZ+BrsjejelvPXvvuxv4VaWfv359Ae4EzH1j2aWTDcirwZ0KjCdMQyBwDUCbnORMjo4Rmo9Fkkz0MvFzz2MOgMZgRgAIbnUbAOYH5tDgXZ0gF0gyAWTCAyaDkyPtMBqGB/04DX//agruf+iASRybQ/uK0ddcsQOSWS4QTpNEUAzHYFAzH2Rx4LK0D/pcm+PfI04bM5lO2jFYqyeGWnDM4GL1+0vMz4iSdKy79kjn9nPa4nI0ncAKBGRtMOB97pLTPUlq67YrBtUcjcXgC5T6PykiY/tDim5J8dLtqCogIjFhBxvkcaz2tRcIr8mm0cvQrd44eukZbrYqzDQPA4dTlnKH+2U3DdV5tsfVE+VCvqzMhI6hj50KUQZLYzf9XXH5HB9MHE+iAX7fkxtBjdyRNVRKAoTDnGZGHNVENIVves/D25wEABuobKLsRQFGpGI6sIIRymfrmgUfmVQTUem7GmhtmNiP8C8e4XMM4KJgqE0CMNJfhaDy9aXtpxZ2HI/FeAgeFjeR4bZBUTIXJyDiKGIHGPeHmVy5bsbL7/O+h3e8e1ntzytkPXX/NeFZu92w5bgQFgdQ5pci50EwX7C6t+sn7w+ldAm3ZmvzQTefHcWNDICmYKIzELJtlCm6Xa+oV2xcMbjhm4EchMmnN9Rf7HNYxyWQkiSqB4AhsmbFMEl380qI7Nh0ssS0CBgLK1Hfvq/ErhczjlOM52qgLGRGimMVoN41l/nznVXdsxvo+j/kjobspABRn24fR7A+09tpT7r/uvNBLv4gIp6OZKNiMs85JPXkKGL94Z3F2E6gYCMYAgGqRQRV9sdfdQj1+jtSTACPWiE3gam4cpRb48rvgKxVFqSooVQVU0dYhHKPNHwlYX/Y7r1q+mRsokrox8g4wsDSSEPXEn4b2fhNUUVSLDLReKkalYrMe/OaZ+/MHngVJAcEAgrlM5Nz+cM0rV65a2be+7EfmVwLKYFSgEx++emo+ys3LjlGWYJu2Xnn3r4+ZQMfWlz3mV8KZa5cuth630hp1IQQix1CJalyPL9h+1V2volymThjYWBxucblMLwUxBoxzsbMxefSVK1etRLmvDb7MqEDPXHvNRYVI/8fi5F7rSZeHbBie/Ej/BTAQrMzHTGB+JWB9n9++8J5VqIV/c7nIATARNS64XueTbwEwnDtKjFJVpg/1TyYkf0v1prERMRFrQw+Q9nyzteI8hRlhYMDOeWTJFIuaj0SIPu4OSGimaRIKiF0YXwqCoTp67KEEAMPzFABlTP9Bmul+sGMGEepNEyeLpgz1T0apKgwAQW2B63G9CKKkZJTNkk959fYrf/A7WDveqyUGkSXC/+gLudOsISmDPSlHqAeL4C77xEOLT0WpKu3y4disUlEMFfnlhSu2xk2sjDI5MrCpmHJvptcpLQAANjNS4FILqRkM6pyj8VDPS3w3DIQBAGaEUlUu+PHNE53gEq0HA5kjKIiUEFRDT/Zk8a4EAKiWjj2MAOC52QYDTdhXWO4PyDjIsRKBUjMDXQozokkP3zAzCo3fkresmAWXzXqtyc93LBj8KxgIBOuozvR1/ReI06dFgxkRGaFTOyvFGca4PtPzwt7Pjg5U065AH6uZEYjs7DX9/5GewH8p9TSA4SHUUKYL2Wu9z2UoG0zVzBAr4Mg9BoAwXHYAgIHWWg22XnWtABECFEArJRJbkgjlcUFjZu+fgGAYKh4XL/QNDzgYiFl+FqkCBrAGjSJkc8H6WKBzQswwgzKTT+pJ4gRPADAMQw8mkAG93crORADQRWhkYE8mUhfQbgAt9x8HGxmGgmD5JjbQWJIwk4eRWkxIWT7DDMykoGAQNGIQYffnD4SXAKBdmAEDrd9u/4QdYthmkYODKQEgGIxYKZdnbVJ528JVz3cT3fGwNoY0P3lL6vAaOQAgSBAohZlMhKkmrTTqmEAmW1f0r0jRCW+0UQ4V3YtLbj0A8v/lIw/tXhpJOAdnY/vu2rHwR9/DUNF1iR8fMwA0WqokSniZXfvlEgDgMxigk6Dt/ZhR97YHAFAuv1cK2yExsZZZjloaxIPaR2zMDBZ7hUCG515/l/jxsg4Wwh7iduCqgcAfYxgKrUtru3lgqAFAt1DrWEuX3eav3rFJzFZE2RybmZDB2XgwjeKBqfctnYXKSMBQ0R1XAm0sBhrrVlytW0f+UKUgOvLpFauKcpl79+PbWktfchnv2GAQM+9dL2fx49lD5RilqqB8lJKiXGYMFd1Rnzm8HZIgGYTxzsctR1gBwOFVhFr1x+g1q95uEl9taqk5NgORJE2xAv5oP+24v/sSH84TBupWsp1nPshjbSwGK3SinYhAhBoD9haYW9xUQeomAcARX8RSVVDu829cPrgBdfuW5rJOnAUjZanXxeUzV5xx3p41p9765QJKVcH6Pt89aSszCDbj3qXnT/vPb3xrzoPLPtUtyTteOZy1sZDiNDUFCCAmwOxtOmPoa49Txs+1RAIi8pZg2wRMmTFaqiQ4WIne74v1fQ7zR8KUnyxdzhO4Xw/UApHzMBMuZJw10l9nUrd0y4LBZwB0LyuT1vzdyQXfeEJP4ul+73g9YTySEt+967KVv+l6iN6zJwGwOYPXRm+cKC9ZzGchlYDYeUvDrxigF8xzC6YolG1SM+ybDuBQJXrXDPNGBFbmnaUfLtX9jSpP6PFQBDY4qzUEsfvjhtcN04au/s45jyyZgvkjoa9c9hyFB9IcTw9v7U+apDnK+i870OOTH1n20zMf/Prc94HvYni9188QotMptLIxPAGQFxjGT0ZNA8jY1EKUzcZAuAgGwjwc+SUjGAYqAAhnf3zKItsva11v1oMgABj1pgqnhdBL/yQWnpo8tPjWV2btus/n5YvaGBc4js1gaT0RU3GUwaWhJ/3V9DXX/wUAdMNpHhgGck4u8nkXwzQIg5F6+JDbyCFkh5MgDRAxgWFQBE6+BIJh3sBR23qoQAHDyPyK7Cjdsyjd37hbCjknPiJSZy6wyZhK4twp1BPdggIt0vqYMtQBgDBIGU5JzdXGUu9S1KIw9T17tNsvbOESmECMQESMhjRMohF+bdGdL4LsSY5jgzBZIzUwPjdtTf90gPCBUkdkMAPK4F0LVt2Ami6JNN5HhZxLHYxBQFC1WiLaCAIQd24LbAAZgUBkBGdBKTj97UHhwwAwbc1N08nR5yRJAQJx7M2cPblt0Z0vMogsk9Kj7BwRDFBT6/H5ZmTXdmTzqAQ6JCqtsntn6Z5VLvFzpRF+7nyGKZt1zoidAQYjbVexALV+jAxqKRVyzKk8O016n4GBUKoqBlqh6qixDPk454TEmcEiUCB5tMUbwPSh/sma2gtJFj0QUTgiMn4nGvef3XrVD18+jDIc2Q7qnp29ZumlYF2W+PTPqOBBiUBTMQMZW1veiNgXsgjNsDMK4W9+V1z9ZNfrlYp+as3Xp43FjafFhR4TNTCRCY3l4GZtKQ3uYgwV3ZbS4K5Y+H6XiWAENVGlPJ9IvvGnANC9F3wYq7TbLgbaeuU9j25dOPiFuuc/pDG5NWq4Z4my5OM8uzjPyORZ2NV13O6Tve6i3xVXPwmzVqJre/7tSG4LBd+rpmoEo1yGnEb3bSkN7sJQ0fk5e0/kjQZtPoQ9jggBakzwVkskYXkRAPDG6EcrzioVRQUtJSlW9U1aufFNYOPUH5f/Gbk3Z1PTZgkoZxl6M2V6dvdl9xw01CDttFVm3H/D4maWL0WtLkpExAaMpQcoRN8DQHhutlHnynbmuv7HXIG+lDYaKXuONOgbtYnx9L1fWLHvI4XQoUawMmF4mDH/0O5yF/hAm3gb/KQHF831+ewvnMZZC8JGKuj1nt9Ov/3ql1d/p9MjJQD44u03Zl46tT4qGUzTNA2Ujb015IkdpdVzf0/Qh7d2C/M9rZeDe6ztbD1z5XXnjZ/Q/IVEcrpvOjUio2zWpc104+6Tk4sxfFaCgVZr0QPA5knjZzB0KgQAkZF3CCRPdU+n0/c0EKpF7jtlNo0MQz/yrYtgwGFqrE6fdX41TFu3eG4zE34SS+Z0qTfVSEliT0hpLJPmrsb8HzU6NRUAeACIE3d+6CWnSVAYkRnBGz+LoaKbeu+r0bahYtrqgcKAqox0Nj5u7fWKAMAnhpYtkWj8dnPIo2kqTGTeKVzsJLFrdy66YxOGig5U6SZYDwCO5PyQiaCJCBFFMp4ogj6DRVXZ1mk8AJj605snJs2xc7MafbJJ7vHdpbtbd2cD9Q33uZHheR9uwIFhHhkYkY5np9+3dNaBQlxJYyn6BEBCqgQYs4Vs5FxNbnrtihVrUS57lCqHDjimVL/2MBeiy6SWpvAuQmqvR2yfdU2cnnLmU+btPCdhjrDMEKaTfD7mMJ7UMoFX5VI3OPqVwcOPmAYAVEfpSF4654EbZ5tPlwSWa7WQKfDYuLZSM6l5OOYIaZNu3nXFUUZMX7z9xsyWU8c2hSzN0NTUiJiUExjeIbKTkc+xOYMGaY1IRUAmwbN5H2dhNakLu1+Syc9ykjxBL9a3jFaqhx3yzS6X4+Yn35gOC3MbWflrGD4f5+Kc1hOYqhCMoaaUz7oQdL8m0r97wep1Rx3ynTV03SfVmk+To6xpqwMAYpij1mxXLbSjBCCz1l9GZMZGrEbec87DWwDV0kYg2qPgrUa6h0A1AGawHjI+jRXngHGay7tMygJtBEQpBSViBdQ58pTzCA39X5dkrtv+Icas3lQu1NhlOWirU2gwIzFVCAxggiMiJkegiEHsYGYIzQQmZKQmGG9aCgE8Z+H4LHbuLOKoW4srAFGFioIkINRDICN44pacOmbKZ9hq4R2/H7dt433fxYJq8mEG3d7BLkDk1IIGAJE5Is+OOMNszoHqAktCymI7JMimOISngnMfV6arfE92gm8aQkgBUzWxoGIABcA6RRu6V3GCEQymzAxHzJEHPMHGZB8f4LVBou/vWNgRhjIfrDZHJJCyfMb7iJGNYksFojyOVHaKYFMkspmFNpvgmVOyE3b9pvj9eueLZ6/96nf1nVAE8yUgP4ejqIDYmILAxGBqMGs1zIgIzNTqRUYApzEslZpCN0qKxwoHourWq+/aAaBbfnzYmRtNHbp6Exh7XOCNbPzseCZ6kkO8Y2fpXbBdM6M5K/r9xhP36sGunfrwDTORhvnmkz+AYZaSTTXQxwDkqdVuqgH2FoG2K4fnXZL/bRLl1792+b8e87/b/D9v6ZHYGSo3xAAAAABJRU5ErkJggg==","instagram":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAJkUlEQVR4nI2Xa6xdxXXHf2vN7Nc59+FrY6OU+EUwtoNxAZNYTUgVf2gU7ASUOiap0qYoEkiJ8ilCrZrwoW1eomn6qVVV9UNaokpGFmmoGpKoKkECghPAYINrXibGYATG93nuueecvWdm9cM+1w4gVZ2jpa0tbZ3/b9b815oZ4V1jz51PZuv9zHVmcZdYswnVg5LSTjW8WEISeEtkyfBp9Wm4aPgELhkugosWfOTFLHLEBz2rMZxM56ee/suT19S/rSe//XLgSydvUee/bhY/5F2mYgaxhhgQM9y7hLOU8KsAyfCR8dNwCXxy5JahEVLTJGdyLKX03buO3vSj9wB85vPH71Lv71FQ4gixhGCoGToWziyRpdVoQVYBfGKchVbcRdAEaiAmIIqTHEMsWLj7q0c//p2LAF/49FOfwusDYkElBXQsLCQ0RrQOuCa0wjGNl+BS+i9mwWgDwaniM4eoG8u0EOBQyay2+tCdv/qD++Xmmx8s3tdMPZZptsficCyekJRIw5rpaWXjVZNseH+HiUlPkStewUGbnfETA6KRRpF6saZ3dpmFFxZpFgO+zBFR2q8FpwVNis8WfnGv37rY2a0ar1dGqCWUhIWAl8DHbtvKRz67lXUbJ97t1f/XWHp1iZcPv8Qr972M4BHnSCikhJdsV2wmbvCeZlchuVqscRKRFHHacPDuPVy/fwsA82cXmH9pjnpxSBoGiG01YBeTi4igTtDCUcwUTF99GVOb13DDn+9h7bYpTnzzCSR5EIeZkrlMhhI/6Esdbi7EMB3hLJJGA37/T3dw/f4tjJZrHv3bRzjz85eRfoM3w5vhxrFqMDVplwCwlAijEdpxbL1tN9f+xT62/OE2+i/Ocebe5/FVSRJF05DM0hd9TnPQp4BYg4uB7oyw93PbAfjl9x7m9H3PMTVRkpeKZ1XYUBKaxpUigphCghSFy27dhZspeOUHv8ZJYvdff5Ir/3gn5x94kTSoMecxS1SS3+RzizvUIhkRVw/ZtOdyJi+fYOHMHOd+doq1E55cYjt7WnMyHKFq+CpDAVtpIIGoMrn7Cn73+wcA8BY5+8Mn2XbHXqqNM6zZPs3iE28jKiQMsxHeW+MzIoVFNIxYPzbc4gtvkS0PqKqCzAyHoU2Nethw6042fGIn1eZ1YDB89QIXfnqSCz85TpqdpZnt46crmO3j+0P6L5yn2jjDxOYJlh8/h+aOJErC4QsaCksUqYE0ojvpAYjzy1SpoTAlIyFNQ7624OpvfYa1N217h9s7V17G2n07WH/zTk7/2WFO/dE/ks1M0z91nqpS4nwfgHwqw6UGtQw1RxLDlxYoUqCwAKmmyMfNcVhTWE1ugksJ5wM7vvN51nxkG81sj7f+5SF6vz6NiDC19yo23L6PmX0fZNv3PscrX7mX9PoSWZYjmpC6AcDlgrOAWsQExAxfpobCArkFsBrvWjtraChsRG4goyHrD97Yil9Y4vQd/8DgmdfwRQXA20dfZuWXz7Pln77M9MevYd2B3Sz+x7No7oCIxND+pwNHQAkkaA1cWENhDaXVVDog0/bjTGs6xTJl3qOs+qw/cC0As//6M5rjL9GZqihypcgd1WSH0ROnmfvhQwDM7L8OJxFNAWcRsdQCaERpUIs4iygRrWRIx/fpFj0myx65b3dL72uqTo+q6tFZ11BuWgdA88xxOjORvFwhy4Z4rfESyXPH8PFTABSbLyOr3Djd4RIAhtMGR0Qtopbw3bJHqSMKN8JJD++biwBltUxW5mjmEWmXJisGUPVRb1h0WOOxxiN1u7bjdoRawExxtL0CaDc3IqoBUtu8dKLs0amW6VTLVNUy3o0BskBRrZB3B2TMEd881zr+wzvxOkdW9snKFbKqT1Yt45ij+9GrAAhnziMrA1Tama4CsAogAdHQAlVVn6rqU1R9ymoF79olcD6Sdwbk1ZCs7NMc/S8AJg4dpNp9Jdq8idM5nM4j9Zt0fm8L03/ySQBWHvwVmtoUCxEZF5aYIWNPqLQgviz7ZK4hczWOASpjgMLIygGuAikT8akHCc/tw+/ay/S3/obhjw/TnHgGksPtupHq0GfR6SlGjz5F/fBj+KoiWTtjcWOCEBHSpdCIz4vBRQCVIWorrWFKjy9HuFLbU0vTUP/gG8jtf4W79qNUt3+FineO+vGj9O75e1wWEHEwEsQiWrTNjVGD0h502hOX4PNiiPcNmWtQHSH1fJuBqSl8UaOlaw8zBVC/RfPPXyVefzPuhk8gGzaDQXrjNZpHfsHo4cfQ2kO3iwxHmIE6w810Wwcs9dvJWEIkIaL4rBgF74J3vsG5CPOvtAAbt+MmcsSPEKftdpsDocaOHSE88e+YdrHgSP0aqx2unECcIKNR6/CQcDMV+fYr2hI+8zbqBBv/MENdPno+rxp80eAmBWafxRbfRC7fiv/QAST1kCIhHUG6gkwoOlMiUx7Nh2g2wHUFN6lo0aB5jWY14gYwnGXi1g/jN26gee0CzanXUe/GVWFkIqivwv2drqGV4bqKMks69m9tKX76G7iP3Y5MTiCljSNBFZEyQBHaDMkyEpfaCIsQltDS6H7hANNf+yIAvXv/m7TQB23tkKE0Fh/1WWGvukpwCJo51E9iLx3B3r8T2bYft/+b2MIdMHcahosQRlgIEA2iYcEgGBYEzGNaQXctbtNV6O+0qe//+GGW73sILbqkcaPyotTEe72r3HNNRnJ5plJou4E4SM/8HTo4i3zgFmTNJliz6aLb33Gb+T9GPPc6gx89SO/wL1A/SQqtOEBtwUT0f/wb+fSJKzqDp6sJvyc6RXIPmQcn2Bv/CbOPwNQHoPM+8F2QHEwgATGNZ5+gjtgwYMtD0twSzW/O0Tx/lnC+RvMZUrL2NJUgU8cgxefmO4vHBGB4eP+n8k72gOROk/fgPeJdu38KYBFShJRa0ZiwJkIdsFHABgH6DbYcSEuR2IPUc8R+SRx0CIOKsNKlWemSQgfR3IaWDu088e37L2Yz/vy2u6Rb3SNFrphgzrcAqpeSbjaGiNBErAlQN9iwgZUG6zekXiAuRdKCEechLGSElRZABtPUdWUjc3dvP/HtS1ez1WGP33ELnerr+OxGytLhPISERXsvQAjQNFjdwLDBBjX0a9JyQ1oKxIWELYCbz2gWC/rLZQr9iWODYfHdq49//72X04sQT96ZMXn5dXi/C3UbMTkEugMxTzKwBCFgMUAToK6xUQ2DEbZSY72a1AuEhRDTnL0QLsiRZi4/m3rFydnzw6evOXnkHdfz/wXar/7EUwkTswAAAABJRU5ErkJggg==","facebook":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAJAklEQVR4nM2aa4ycVRmAn/ec883O7hYCtOFSBBKkUbBCxBtRS61EjUGNQdcfYJSUsm1jNBqCQowZlh9CMP4iSLu0oIY0xk20MUTRqE0hqIFUbKUqAUQutS0LW9uyc/ku5/XHOV93dvYyM21pfJNvMvPNOee9X857jtAv1NQAhjHJAfianl5psdxY3kfOVQgrUC5BOBdhCAClqfA88IYoe8SysxD+ng7xMj+QaQBGNeEQngkp+iFH+iJ+RG2JYHitrvQJV6vyOZSPMMAgeRyn8enEVGJzQEpTld+JssM6fju9SZ7pxHESGVABUYDKel0hykaEL5gBLtAcIuEFiiDH1uxcW+OnIihgSUAc+AavCPymsGzK7pddnThPjIFSIiM6OHAGYxhuEMdyPJCTIljA9LTWXIY8UGCoSAI+5XWF76dT3MuENFitjp0UizGyONJRTRiXbHCdXuUt94nhyoi2lLbpk+iFWPGAx+Li7x2m4Nb6FtnVzaQWJqCmhnHJBm7Wtd7yc3FcSR5JB3vSiAcQDIKjQCnwONYUhkeqN+n1TEgRAofOK+x5Xs7YXnVUb8NyF8qMhR8XfeFjvsna9qXtu8diECCn1nxA7uykrYQOKaowEt5VR7WG4y4KPAX+eIg3As4GwrIcGinUW21PCs0MsiI4QxvHhgKPp8AxVr1JbwNgNJrYrKHtUFPHmOTVdXoDCQ9T4NG4YJ/gTCDQp1AZhKXDMFyFoWQGcyuHvICjTXizCYUHaadI8QhgMJqzrrVFtnb6RNvwoJ5kVK80hl8KLMfjAdsv8UagXoeLz4Or3wEfvBiuuAAuXArnnBYRC0zVYboF/56Ef01CbTscOAyJnZVGCgxGYV+hfD7fLE+2m5K0E8+XdHhgkF9LhVWk+H4lLxKkmBWwbhV8/eOw8vze57/nDvjrSzA0AL7d0hUlQTRjd0v4EONSL2kOBNYCI9VBvir2xIgfrsCDa+H+Lwficx/MpPCBqDJJK6AKhYb/GlkYO//iCBleEq4YgBpA6auGEbXcgSYb9b1quDWu3bfDaiTkO5+BGz8MxoTfzgRHtiaYVllRSGTaSPjPmR6QehTlxsp6XcEEnhG1htcQRNR6NkiFZXiKfiOOAdIMrrkUNq6ZsV978jJF0ILHS4WzLWwofcCwU/LKqL5TPZ8iO0ZPH+sGazQmSH+oAujC0tSOoqAcZ7qLLIjVg/dcX9molzIhRbQjrjVDnI8n65uBGA5Xvg3etXxuEdoOXmfCZB6dvZlDGp+ulZtiKcjMEOfanDUAjlt0WI+yhvz4bN8Y8C1YtQLOGp7RyFzcQcqvTsGPn4DtT8PhBhw8ErS2dBhenoKBpCMCzYNSMxS4jq/oNld5k4vEsIosctgnCyakey5aNhOJOm2/lMwLk3DdvbDnRXAD4T+RkKEnjwZnl274FUMOanl/ZZBzjC24DMfp0H+5IESbdnDhWeHdfNLzMTx+7xHY8xIsOS0kqyRGJ2ugYntUf/QEcZxuCj5gVLiaIm4z+gWBtIDhJXDmcHzVsYrXYGaTR+FPL4BxgaHOTVtX+28HRShQFVYaFS7v2En1DU4WjyICTE1Do3UcxC60pCKiXG6ApSe6Yi/TG3nIul1tvBeQgNQLK5zAJZGCnpf2GmxfJHwvpDsTEucVPjxz8kEXLc5ZTsHAeQ6o9jwtwoCLZUFkYMCC7YJcBKpJCJkVN5eBQkPN1BcIQ1Jdr9qLDYgEBGcMwU/WwZpLZ4fMxC4uQdWQuDpR5UUInw89Dt/46Uyd1KtVOzwNhMEexwNBAwNz9kaLg0iQfCckJkSpVw9BqwnDQ0EwPULDeGF/tP6eXbmM9X0gmhc0ZjjvYe8+oHNHtshUBFR43hh4ri+dnUQoy4uDR2H/YSCZ6xsLQvDBN4zC7tgpO+UslMQePAKvHQl7gp4YKLt7yh4nnr1UEAp6Noj2cFhCGZUWxjlTUpRQ7sD2HYJ9UzE69UKAoFiMeB533vCk5BwROC1y1tUKl1RnapheQZg7vvz94iSkdRg4I0SqRSHQaMg5Uhj2uhT2VwueIuFj5At3ITTWNI0Ubv0ZLFsS6xkfSuDaZ8OewPswrgSvQTsvvQ7f3Q5vvBm7DnF/7Aw8ewDcIBS95AHBk2A047G0zsuOcTms6/QXJuEaXYSBMDeo/Y/PB8JL508crP8orCQ0qOZTzFQDHv0bTB4itNfbbCVx4By92bCi4hAydvCwTDsAVf7g6xwQx7mx+7loL6gam1PtmbhbGWAEBiuQDASCZzmr9hxBPBbn6+xT4VcQuxLpVvmHMWzDMNPFXwRU5z69gOpMHTXr6W16YCABER5Nx+WfrFZn4spStNikGZMYDD0VF6cYFMVgNWWySPghqHA2apiQgi9i0h/Jc8BDJ7IveItBCVZ7T3af/IUacqwrwUTwnxaMkbGb5P9MC4qnglHPzuY09wMwRuwLAaFJpMK41MUyqp5Xoxv3W+C+FVBgEQr2WcM3eVim25u7bRFPlBG1jc3yJDl3UFa22nuGPukQcAuCWM+36pvkaWrq2g85ZofsCSkY1aS1Rbb6jNuxx1z61DNRng04DJ7a9LhsY0QtY7OtYm7OGQ+HpulWuZucGgaLxZxSJsojJoMh5/bm5njENIHvcsQEx/yhpqb5gNxZpNygngNUIhNvpXNr1HYFo8p+9axtjsvd8XYA8x23LlCOiTImnhG12VbZZj2fJmcHFoNFUPKTqhGN58UWwWE0Y5cpuK41Lg8xqgljsiCuxevJCTyr1dW3yK7mFNd65duqvC5VHDZ01QmR6ni0Up59pjgMDqvKfzTjntYhVjW2yJ8ZUcu4ZIst0mVnK8pOclBhQhop3JOs099Liw0KnzSDXEBOqMKUAhCd6fDNSoiq0fjKT7A4rDisb/IKyoRmbIoJlYizaxjvcWsebW9EbbZFdmVw8/AGXUnKJ8hZg+OawSWhMZAsUAZaGy8lOIQK0KJOxhMUbHc5j00/2HnZo/s9iT4YiBDuTFjOxMTbJc+cc4tunv4vF/qcy4DVHt5tYBnwdmAwqmE6TTlo4Vmfs9tY9maGp9KE/dwrR4BwxAuesf6u2/wPeXEQUqO6+gIAAAAASUVORK5CYII=","tiktok":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADgElEQVR4nO2Xa2hbZRjHfznn5NI2bdOmWTK0mc28xLR1dENQmeAFtlnbKbjCivOCYkUcflAEFcQvQxEG9oOCePngZYKMCY4qbo6t2K0Kc5oNS/0w6SrtXNKmjdMsl3N5/NBY283EpKnWD3vgwHnPed7n+Z33Pe/zf18bYAE2VsiUlUp8GeB/A6BV0lmtrcXX+wA1Xi82EZKfDzBzKopVZhwLkKVc6iq/3H7wiHyVSsvJnC5Dr78ntzoby4pR8RQ4RWh3ObjBrrGxaxNdkY6y+i/LP2BJ/mZNgG0vPE2bN/DfAiy00H2d7H77TdZ2rAe7vaQ+Ff0DWw4cloRhysUWnZiUnR99LOHue8WBrVic5QOw0lkRy5qHMETkpw8+lUfcwYIxSl6GNqcLe3Mzmj+AZLOkoycQkUU+5rEoZ0d+xNt7NzU+LyoQclQR1KoKxv1nAEXBfctGfD3bCa/fQMdqP6vPxTm14zH2pGKLXX/9nU927ebbD99h55Z7iLS2Uh09XVTqigLYNI3G+x/k+r4nePiaEF2eOvx2DTQnw/VB9l2YYuEY2BSFjGmy5/gQXxwfpt3lIeRwM5o7vzSAus2dtD75FC9du5Y76t1/vTDNS4Z/HiL/tQlMBjMJBjOJYikKA2hNTQR2PERfS3AuuWlhDn2HfuBrkuMTxGdnsJZhF1EQwNW+jnVtrXR66gAwPhti8vnXeGP8JAcz00yLTqrJU/FOpiCAsyXEjY0NNGgqZHWy+w7RPx6lPzU+76Py99NQjhWshIrdzhVOx1zDMJhJJjmUmb7ISQVlQQjDoFymggB6PI5lmnON6irUtquxrMVC62wJUeP1ouWzWucSZAx9eQBSIz8wFsuvcxv4+3rYvLUbXC6wO3CGI/gefZybVvmoVVXI6WS/H+WMfqEsAChUilVV7nz5VZlZUFrjs7Py4v4Bue3d92XTkWOy6+ezMpXTRUTEPBqV05GtErG7yy3phbXA1RyUtw4PLhIZS0SmTEtiuiFG/pk5EZN0z7PyiicsSnHhKV+MrrwuLAP7B0R0Qy4xyxLzxKiktz8ne30bJKA6yxY0GyUcTAL1DTzTvY3eu7oJtKxBVRTkl2myw1EmvzzK3jMj9P82RszMljf5+cQlnYwUIOKo4+Z6P1fZq5Gszlj6PN/kkowaKawl1oSSAf4tW/FzwWWAP8WoclVZov0BohAe2P33q3QAAAAASUVORK5CYII=","youtube":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACZUlEQVR4nO3Xy2tVVxQG8N85uQ9fscR4HZhqrQS5oJPiRKkoCHXiSMFRZ/4Ngvo/+BeIAwc6EQdOi5aCpVQJGnxUYoKGKr0p3Bps1Op9JKuDc/PAgebcxGSgH2wO7LO/9X1nn3X2WieJCKuJdFXVvxhAodFogBm8Rbtzo9S5ptg4vz7xYdPRCaWN1wsmWwvirUVh1kC1WtXqTPzAd/vYt5WdO6kU6SuyoZc1CWs6y0qdmO8jwTSaaLVoTPIOr//j5TP+meDZA+7/zK8viPIscxPrr3FxhukgPvW4yy9VtmdbQHKdiyshvHCMcLOXkiPsDdorbSCIYxxOv+cAej6QWJ8MB9mf7qK6GuIwyK70GwZysSoVzp6lr2/JBvrZaozfcr27SiWi1YoYG4s4fnxJOfAnd43wIBdx8+aIej3mcOVKxOBgVwZqPE7NH3rd4cQJhoY4dYpSvlDBOo8ZWdIOLMTwcMTRo4uONUEtLWZH6PJgxw4GFp/TKdLmcolfuMCePZw/v2hKmyiYL4Dd4c4dzpzhxo1u2O+Mcit3DjSbEVNTEadPR5TLXX+GNe4XppjM5bmnh0uXOHeOR4+6eeo51HhZeEptbx5Wvc7Jk0sSnsW//J2OM5qLNTOzLOIwypP0NreWLWJODDNkPcV7/LTSvcAEf3xNL9jNwENurpT4Xzw8zG5IyuWyBrZQ+JFjBzg0wLfb6E/4qsTa/qxeFGVN6ceal7asOW29oNnkbTD1nMk6z4f4/TJXn/CqjGR8fHyO9UZ2PJZke5PQU6LUMVDo0kArmH4la82nZW35bNlKvvwbfvYG/gfezLVaepIm3AAAAABJRU5ErkJggg==","google_review":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFAklEQVR4nLVXW2xUVRRde99hpp3pdFKehYJiLZTysDyMPCSm0qAIajB+oNFEjP1AMdoETUBDAgZQJHw0GqMoIRp8kBhjNDRAgy9SBIqBQmgk0AEkLS2F0qGd6bQz52w/5nnn3rZTxPV179777LXOuefusw8hS2it8wE8KSJLAJQDKAbgjbtvA7gEoJGIDgPYz8y3s809FHGpUmqPUqpXsoRSKqSU2q21nnLHxCLiVkrtVEpFsyW2ERJRSu3QWucOd9ZTlVLn7pTYRsgZrXWJHRfZkM8VkYPMPDrTp661oO/XQ4icOonoFT90oAsQAef7YNxbDGf5XLgql8EommQ3qQ5mfoyITg8oQGs9VUTqM8lVWyuCuz5C35FfAJHBl48Irocr4FnzJozCCRYRRLSImS9aBGitPSJygpmnpw8K19Wip2Y7JNw7OHGmjlw3vOvehatiaaaIs0Q0n5l7AYATDhF5L5M89N2X6N6+adjkACC9IfQ3/GmxM/MsEdmcFBpXVSoi55jZSDjCdbXo3r7JNrmjuATOhxbBGF8EEEG1tqC/4SiizReSMTkrnoG3ej1Alm0GrXWUiMqY+SIBgFJqDzOvTgSoay24VfU8pC9sGmiML0Je9Xo45823FdZ/8hi6d26Fa3EF8taus41JE7HbMIwqEhGf1rqNmXMSzmDNGwj9fMw0YETZTPi21YC8XkuydEgoCHJ7Bo2JCwgRUSGLyIp0cun1w1W2C64HO5LBPHIU8rfsHJIcQFbkAMDMbgDLWWK1PTWD9n2AoeFe2gLPyssgp8DzylqwryCrxMOBiCxxIHawpIydvyWfnWVdcBTlwVm57K6Tx1HuQOxUSwkINpkijCkLAIdjwAyV24JZs21c6ULFdFOuYkbqSI0h0mF6pVzbEn5HaO2yVFEf2wX+X+iPWss4I9ZMpDBijOlVQhdwt+BxWYpSwIFYJzMqYaG8GZDO9mREW1cTxuooRrD9Pjj8jv1vd6lDo+pzcwkf57MI8DOAxnQLFTyafD7QNxHPtRaj9vLvtiSD4USzstimjjcyTY0c7+FSAsatQgQO7Oh5AJu75yIMA5+c/QY3w11Zk/eEBd8fj5hs94xmFGasABEdZgD7tdbJtaLcyfjMswE/hCcnAzvDAVT/sQ2B/u4hySMK2PJjHzqD5g33RLn5E8ZLcS3Hu9dv052rZq2B25FjGvD3LT9ePPg2jrT+NSD5ha4reHX/PjT4+032kR7CU3Mse+hrIupJHMdTRKSJObXTDlw5go3HamyJJucXYWHhHEzKKwQR4XrvTZy63oTGG+chEBjhErjbXwdFY+V787M5WFya+v5a60j8OG5OfhSl1A5mfiudaO/5n1Bz+qsBZzwYSHmR2/4aXp5XjtWPOE0+rfUHhmFsANJaMhFxa62PM/PM9OBD/9Rja8OnCEWH1xUZZKCq7AVUzXo6k7yRmRcQUdgkIO4sEZGjzGyqRm2hG/i4cS/qrtZDD9WUApg3dgaqZ7+EaQWmYwZa63ZmXkRE/oTNUhlEZLbW+lCmCAC4FuxA3dV6NLSfRXPgKm71BSAC+Fxe3OudgNljpqFy4kKUFtxnEaW1bieix5m50eK0CS5RSp25ixeT0yJSPCRxhohcpdSHSqnIfyDuV0q9LyI5QzMOvhpfKKWCwyAOKqV2aa3vHyq/tWceWIgXwHIxX899cXcAgB/x6zkR1RJRTzZ5/wXdyH6Xp9stNgAAAABJRU5ErkJggg=="});
+            const WorkshopGlyph=({name,size=18})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{name==='card'?<><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18m-9 4h6m-6 3h4"/><circle cx="7.5" cy="14" r="1.5"/></>:name==='user'?<><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></>:name==='star'?<path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3L2.8 9.7l6.4-.9L12 3Z"/>:name==='link'?<><path d="m10 13 4-4m-6 5-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m5 5 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(0 1) scale(.95)"/></>:name==='check'?<path d="m5 12 4 4 10-10"/>:name==='search'?<><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></>:name==='chevron'?<path d="m6 9 6 6 6-6"/>:<><path d="M7 17 17 7m-8 0h8v8"/></>}</svg>;
+            const activityDate = timestamp => new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(timestamp));
+            const activityInfo = event => {
+                const description=String(event?.description||event?.type||'Evento');
+                const urlChange=description.match(/^Cambio de URL:\s*(.*?)\s+→\s+(.*)$/s);
+                const labels={wifi_guest:'Wi-Fi de invitados',payment:'Enlace de pago',google_review:'Google Reseñas',review_gate:'Experiencia + reseña',custom_url:'Enlace personalizado',whatsapp:'WhatsApp',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube'};
+                const kind=String(event?.type||'').toLowerCase();
+                if(urlChange||kind==='update') return {title:'Cambio de destino',subtitle:'Enlace actualizado',type:'update',description,urlChange};
+                if(kind==='activation') {const code=description.match(/(?:función|·)\s+([a-z_]+)$/i)?.[1];return {title:'Tarjeta activada',subtitle:labels[code]||'Activación registrada',type:'activation',description};}
+                if(kind==='assignment')return {title:'Cliente asignado',subtitle:'Asignación registrada',type:'assignment',description};
+                return {title:'Cambio registrado',subtitle:'Ver detalle',type:'other',description};
+            };
+            const WifiFields=({value,onChange})=><div className="space-y-3" aria-label="Configurar Wi-Fi de invitados">
+                <label className="block text-xs font-semibold">Nombre de la red de invitados<input aria-label="Nombre de red" className="glass-input w-full px-3 py-3 rounded-xl text-sm mt-1" value={value.ssid} onChange={e=>onChange({...value,ssid:e.target.value})} autoComplete="off" placeholder="Ej. Clientes del local"/></label>
+                <div className="grid grid-cols-2 gap-2">{[['WPA','Con contraseña'],['nopass','Red abierta']].map(([k,l])=><button type="button" key={k} aria-pressed={value.security===k} className={'rounded-xl px-3 py-3 text-xs border '+(value.security===k?'border-blue-400 bg-blue-500/15 font-bold':'border-slate-500')} onClick={()=>onChange({...value,security:k,password:k==='nopass'?'':value.password})}>{l}</button>)}</div>
+                {value.security==='WPA'&&<label className="block text-xs font-semibold">Contraseña de invitados<input type="password" autoComplete="new-password" aria-label="Contraseña de invitados" className="glass-input w-full px-3 py-3 rounded-xl text-sm mt-1" value={value.password} onChange={e=>onChange({...value,password:e.target.value})} placeholder="8–63 caracteres"/></label>}
+                <label className="flex items-start gap-2 text-xs leading-relaxed"><input type="checkbox" checked={value.confirmed} onChange={e=>onChange({...value,confirmed:e.target.checked})}/><span>Es una red de invitados destinada al público. Cualquiera que escanee la tarjeta podrá conocer el acceso. No usar la red interna del negocio.</span></label>
+                <p className="text-[11px] leading-relaxed">El TAG dinámico abre una página de acceso (requiere internet). Desde ahí se obtiene también el QR para conexión directa, que se imprime aparte y no cambia si editas el TAG.</p>
+            </div>;
+            const ActivityRows = ({entries,onSelect}) => <ul className="tq-activity-list">{entries.map(item=>{
+                const info=activityInfo(item.event);return <li key={item.card.id+':'+item.index}><button type="button" className="tq-activity-row" onClick={()=>onSelect(item)}>
+                    <span className={'tq-activity-symbol tq-activity-'+info.type} aria-hidden="true"><WorkshopGlyph name={info.type==='activation'?'check':info.type==='assignment'?'user':'arrow'} size={17}/></span>
+                    <span className="tq-activity-copy"><strong>{info.title}</strong><small>{(item.card.serialNumber||item.card.trackingCode||item.card.id)} · {info.subtitle}</small></span>
+                    <time dateTime={new Date(item.event.timestamp).toISOString()}>{activityDate(item.event.timestamp)}</time><span className="tq-activity-chevron" aria-hidden="true">›</span>
+                </button></li>})}</ul>;
+            const ActivityDialog = ({modal,entries,onClose,onHistory,onSelect,onOpenCard}) => {
+                const ref=useRef(null),[page,setPage]=useState(0);
+                useEffect(()=>{const el=ref.current;if(el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[]);
+                const pages=Math.max(1,Math.ceil(entries.length/20)),safePage=Math.min(page,pages-1);
+                const item=modal.item,info=item?activityInfo(item.event):null;
+                return <dialog ref={ref} className="tq-activity-dialog" aria-label={item?'Detalle del cambio':'Historial de tarjetas'} onCancel={e=>{e.preventDefault();onClose()}}>
+                    <header><div>{item&&modal.fromHistory&&<button className="tq-history-back" type="button" onClick={onHistory}>‹ Volver al historial</button>}<h2>{item?'Detalle del cambio':'Historial de tarjetas'}</h2><p>{item?(item.card.serialNumber||item.card.trackingCode||item.card.id):entries.length+' cambios registrados'}</p></div><button className="tq-dialog-close" type="button" aria-label="Cerrar" onClick={onClose}>×</button></header>
+                    <div className="tq-activity-dialog-body">
+                    {item?<><div className="tq-detail-title"><span className={'tq-activity-symbol tq-activity-'+info.type}><WorkshopGlyph name={info.type==='activation'?'check':'arrow'} size={17}/></span><div><h3>{info.title}</h3><p>{activityDate(item.event.timestamp)}</p></div></div>
+                        {info.urlChange?<dl className="tq-change-detail"><div><dt>Destino anterior</dt><dd>{info.urlChange[1]}</dd></div><div><dt>Destino nuevo</dt><dd>{info.urlChange[2]}</dd></div></dl>:<p className="tq-full-detail">{info.description}</p>}
+                        <button type="button" className="tq-history-primary" onClick={()=>onOpenCard(item.card)}>Ir a la tarjeta <span aria-hidden="true">›</span></button></>:
+                        <><ActivityRows entries={entries.slice(safePage*20,safePage*20+20)} onSelect={onSelect}/>{pages>1&&<div className="tq-history-pagination"><button type="button" disabled={safePage===0} onClick={()=>setPage(safePage-1)}>Anterior</button><span>{safePage+1} de {pages}</span><button type="button" disabled={safePage>=pages-1} onClick={()=>setPage(safePage+1)}>Siguiente</button></div>}</>}
+                    </div>
+                </dialog>;
+            };
+
+const App = ({cloud}) => {
+            const focusSnapshotRef = useRef(null);
+
+            useEffect(() => {
+                const isEditable = el => !!el && (
+                    el.matches?.('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select, [contenteditable="true"]')
+                );
+                const scopeOf = el => el?.closest?.('[role="dialog"], form, .tocaqui-operation-page, main') || document.body;
+                const scopeHint = scope => {
+                    if (!scope || scope === document.body) return 'body';
+                    return (
+                        scope.getAttribute?.('aria-label') ||
+                        scope.querySelector?.('h1,h2,h3,[data-focus-scope-title]')?.textContent ||
+                        scope.className ||
+                        scope.tagName ||
+                        ''
+                    ).toString().trim().slice(0,120);
+                };
+                const snapshot = el => {
+                    if (!isEditable(el)) return null;
+                    const scope = scopeOf(el);
+                    const fields = [...scope.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),textarea,select,[contenteditable="true"]')];
+                    return {
+                        id: el.id || '',
+                        name: el.getAttribute('name') || '',
+                        placeholder: el.getAttribute('placeholder') || '',
+                        aria: el.getAttribute('aria-label') || '',
+                        autocomplete: el.getAttribute('autocomplete') || '',
+                        tag: el.tagName,
+                        type: el.getAttribute('type') || '',
+                        scopeHint: scopeHint(scope),
+                        index: fields.indexOf(el),
+                        selectionStart: typeof el.selectionStart === 'number' ? el.selectionStart : null,
+                        selectionEnd: typeof el.selectionEnd === 'number' ? el.selectionEnd : null,
+                        selectionDirection: el.selectionDirection || 'none'
+                    };
+                };
+                const remember = event => {
+                    const snap=snapshot(event.target);
+                    if(snap) focusSnapshotRef.current=snap;
+                };
+                const clearOnNavigation = event => {
+                    const target=event.target?.closest?.('button,a,[role="button"]');
+                    if(target && !isEditable(event.target)) focusSnapshotRef.current=null;
+                };
+
+                document.addEventListener('focusin',remember,true);
+                document.addEventListener('input',remember,true);
+                document.addEventListener('keydown',remember,true);
+                document.addEventListener('pointerdown',clearOnNavigation,true);
+                return () => {
+                    document.removeEventListener('focusin',remember,true);
+                    document.removeEventListener('input',remember,true);
+                    document.removeEventListener('keydown',remember,true);
+                    document.removeEventListener('pointerdown',clearOnNavigation,true);
+                };
+            }, []);
+
+            useLayoutEffect(() => {
+                const snap=focusSnapshotRef.current;
+                if(!snap) return;
+
+                const current=document.activeElement;
+                if(current && current !== document.body && current.matches?.('input,textarea,select,[contenteditable="true"]')) {
+                    return;
+                }
+
+                const fields=[...document.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),textarea,select,[contenteditable="true"]')];
+                if(!fields.length) return;
+
+                const getScopeHint = el => {
+                    const scope=el.closest?.('[role="dialog"], form, .tocaqui-operation-page, main') || document.body;
+                    if(scope===document.body) return 'body';
+                    return (
+                        scope.getAttribute?.('aria-label') ||
+                        scope.querySelector?.('h1,h2,h3,[data-focus-scope-title]')?.textContent ||
+                        scope.className ||
+                        scope.tagName ||
+                        ''
+                    ).toString().trim().slice(0,120);
+                };
+
+                let best=null,bestScore=-1;
+                for(const el of fields){
+                    let score=0;
+                    if(snap.id && el.id===snap.id) score+=120;
+                    if(snap.name && el.getAttribute('name')===snap.name) score+=70;
+                    if(snap.aria && el.getAttribute('aria-label')===snap.aria) score+=55;
+                    if(snap.placeholder && el.getAttribute('placeholder')===snap.placeholder) score+=50;
+                    if(snap.autocomplete && el.getAttribute('autocomplete')===snap.autocomplete) score+=15;
+                    if(el.tagName===snap.tag) score+=8;
+                    if((el.getAttribute('type')||'')===snap.type) score+=8;
+                    if(getScopeHint(el)===snap.scopeHint) score+=35;
+
+                    const scope=el.closest?.('[role="dialog"], form, .tocaqui-operation-page, main') || document.body;
+                    const scoped=[...scope.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),textarea,select,[contenteditable="true"]')];
+                    if(scoped.indexOf(el)===snap.index) score+=25;
+
+                    if(score>bestScore){bestScore=score;best=el;}
+                }
+
+                if(!best || bestScore<45) return;
+                try{
+                    best.focus({preventScroll:true});
+                    if(typeof best.setSelectionRange==='function' && snap.selectionStart!==null){
+                        const max=String(best.value ?? '').length;
+                        const start=Math.min(snap.selectionStart,max);
+                        const end=Math.min(snap.selectionEnd ?? start,max);
+                        best.setSelectionRange(start,end,snap.selectionDirection);
+                    }
+                }catch(e){}
+            });
+
+            const [qrs, setQrs] = useState(() => {
+                try {
+                    const saved = localStorage.getItem('nfc_qrs_v6');
+                    return saved ? JSON.parse(saved) : [];
+                } catch (e) {
+                    return [];
+                }
+            });
+
+            const [clients, setClients] = useState(() => {
+                try {
+                    const saved = localStorage.getItem('nfc_clients_v6');
+                    return saved ? JSON.parse(saved) : [];
+                } catch (e) {
+                    return [];
+                }
+            });
+
+            const [templates, setTemplates] = useState(() => {
+                try {
+                    const saved = localStorage.getItem('nfc_templates_v6');
+                    return saved ? JSON.parse(saved) : [];
+                } catch (e) {
+                    return [];
+                }
+            });
+
+            const [masterPin, setMasterPin] = useState(() => {
+                try {
+                    return localStorage.getItem('nfc_master_pin_v6') || DEFAULT_PIN;
+                } catch (e) {
+                    return DEFAULT_PIN;
+                }
+            });
+
+            const [googleApiKey, setGoogleApiKey] = useState(() => {
+                try { return localStorage.getItem('google_places_api_key_v6') || ''; } catch { return ''; }
+            });
+            const [placesBackendStatus, setPlacesBackendStatus] = useState({configured:false,loading:true,updatedAt:null});
+
+            const [driveConfig, setDriveConfig] = useState(() => {
+                try {
+                    const saved = localStorage.getItem('gdrive_config_v6');
+                    return saved ? JSON.parse(saved) : { clientId: '', folderId: '', isConnected: false };
+                } catch (e) {
+                    return { clientId: '', folderId: '', isConnected: false };
+                }
+            });
+
+            const [googleCloudConfig, setGoogleCloudConfig] = useState(() => {
+                try {
+                    const saved = localStorage.getItem('tocaqui_google_cloud_config_v1');
+                    return saved ? JSON.parse(saved) : { projectId: '', oauthClientId: '', configured: false };
+                } catch (e) {
+                    return { projectId: '', oauthClientId: '', configured: false };
+                }
+            });
+            const [googleCloudKeys, setGoogleCloudKeys] = useState([]);
+
+            const [cloudDbConfig, setCloudDbConfig] = useState(() => {
+                try {
+                    const saved = localStorage.getItem('cloud_db_config_v6');
+                    return saved ? JSON.parse(saved) : { endpointUrl: '', apiKey: '', isEnabled: false };
+                } catch (e) {
+                    return { endpointUrl: '', apiKey: '', isEnabled: false };
+                }
+            });
+
+            // Navigation
+            const [roleMode, setRoleMode] = useState('admin');
+            const [adminTab, setAdminTab] = useState('dashboard');
+            const [inventoryRoute, setInventoryRoute] = useState({ status:'all', activity:'all', search:'' });
+            const [templateSearch, setTemplateSearch] = useState('');
+            const [templatePreview,setTemplatePreview] = useState(null);
+            const [templateSaving,setTemplateSaving] = useState(false);
+            const templateSaveLock = useRef(false);
+            const templatePreviewDialog = useRef(null);
+            useEffect(()=>{
+                if(templatePreview && templatePreviewDialog.current && !templatePreviewDialog.current.open) {
+                    templatePreviewDialog.current.showModal();
+                }
+            },[templatePreview]);
+            const [templateCategory, setTemplateCategory] = useState('all');
+            const [clientSaveBusy, setClientSaveBusy] = useState(false);
+            const clientSaveLock = useRef(false);
+            const openInventory = (status='all', activity='all', search='') => {
+                setInventoryRoute({status,activity,search});
+                setAdminTab('qrs');
+            };
+            const [selectedClientDetailId, setSelectedClientDetailId] = useState(null);
+            const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+            useEffect(() => {
+                let cancelled = false;
+                const checkBuild = async () => {
+                    try {
+                        const response = await fetch(location.pathname + '?buildcheck=' + Date.now(), { cache:'no-store' });
+                        const html = await response.text();
+                        const match = html.match(/TOCAQUI_BUILD\s*=\s*['"]([^'"]+)['"]/);
+                        if (!cancelled && match?.[1] && match[1] !== TOCAQUI_BUILD) {
+                            const active=document.activeElement;
+                            const editing=!!active && active!==document.body && (
+                                active.matches?.('input,textarea,select,[contenteditable="true"]') ||
+                                !!active.closest?.('[role="dialog"],form')
+                            );
+                            if(editing){
+                                window.__tocaquiPendingBuild=match[1];
+                                return;
+                            }
+                            location.replace(location.pathname + '?v=' + encodeURIComponent(match[1]));
+                        }
+                    } catch (e) {}
+                };
+                const first = setTimeout(checkBuild, 2500);
+                const interval = setInterval(checkBuild, 300000);
+                const applyPending=()=>{
+                    const pending=window.__tocaquiPendingBuild;
+                    if(!pending)return;
+                    const active=document.activeElement;
+                    const editing=!!active && active!==document.body && active.matches?.('input,textarea,select,[contenteditable="true"]');
+                    if(!editing){
+                        window.__tocaquiPendingBuild='';
+                        location.replace(location.pathname + '?v=' + encodeURIComponent(pending));
+                    }
+                };
+                document.addEventListener('focusout',applyPending,true);
+                return () => { cancelled = true; clearTimeout(first); clearInterval(interval); document.removeEventListener('focusout',applyPending,true); };
+            }, []);
+
+            // Print & Studio Configuration State
+            const [printConfig, setPrintConfig] = useState({
+                templateType: 'pvc-horizontal',
+                selectedTemplateId: 'TPL-001',
+                activeSide: 'front', // 'front' (Anverso) | 'back' (Reverso)
+                theme: 'dark-neon',
+                customFrontBg: '',
+                customBackBg: '',
+                qrSizePx: 65,
+                qrPosY: 'center',
+                qrPosX: 'center',
+                qrBgStyle: 'white-box',
+                idPosition: 'bottom-right',
+                idFontSize: 'text-[7px]',
+                idOpacity: 'opacity-60'
+            });
+
+            const [selectedQrIdsForSheet, setSelectedQrIdsForSheet] = useState([]);
+            const [printComposition, setPrintComposition] = useState(() => {
+                try { return JSON.parse(localStorage.getItem('tocaqui_print_composition_v1') || '[]'); } catch { return []; }
+            });
+            const [printMixCardId, setPrintMixCardId] = useState('');
+            const [printMixTemplateId, setPrintMixTemplateId] = useState('');
+            const [printMixQty, setPrintMixQty] = useState(1);
+            const [printMixBatchId, setPrintMixBatchId] = useState('');
+            const [resetConfirmText, setResetConfirmText] = useState('');
+            const [resetOpen, setResetOpen] = useState(false);
+            const [resetBusy, setResetBusy] = useState(false);
+            const [resetChoices, setResetChoices] = useState({cards:false,clients:false,templates:false,events:false,feedback:false});
+
+            // Modals & Notifications
+            const [activateModal, setActivateModal] = useState({ open: false, qr: null });
+            const [activationResult, setActivationResult] = useState(null);
+            const [individualQr, setIndividualQr] = useState(null);
+            const [individualQrImage, setIndividualQrImage] = useState('');
+            const [individualQrProtectedId, setIndividualQrProtectedId] = useState('');
+            const [individualQrProtectionError, setIndividualQrProtectionError] = useState('');
+            useEffect(() => {
+                if (!individualQr) { setIndividualQrImage(''); return; }
+                let active = true;
+                generateQRBase64(getBaseTagUrl(individualQr.trackingCode), 720).then(img => {
+                    if (active) setIndividualQrImage(img);
+                });
+                return () => { active = false; };
+            }, [individualQr?.trackingCode]);
+            const downloadIndividualQr = async () => {
+                if (!individualQr || !individualQrImage) return;
+                try {
+                    await markCardsExposed([individualQr.id],'download');
+                    const response = await fetch(individualQrImage);
+                    const blob = await response.blob();
+                    const objectUrl = URL.createObjectURL(blob);
+                    const anchor = document.createElement('a');
+                    anchor.href = objectUrl;
+                    anchor.download = individualQr.trackingCode + '-QR.png';
+                    document.body.appendChild(anchor);
+                    anchor.click();
+                    anchor.remove();
+                    setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
+                } catch (error) { showToast('No se pudo descargar el QR.', 'error'); }
+            };
+            const shareIndividualQr = async () => {
+                if (!individualQr) return;
+                if(individualQrProtectedId!==individualQr.id){showToast('Espera a que el QR esté preparado.','warning');return;}
+                const url = getBaseTagUrl(individualQr.trackingCode);
+                try {
+                    if (navigator.share) {
+                        if (individualQrImage && navigator.canShare) {
+                            const encoded=individualQrImage.match(/^data:image\/png;base64,(.+)$/);
+                            if(!encoded)throw new Error('No se pudo preparar la imagen del QR.');
+                            const bytes=Uint8Array.from(atob(encoded[1]),c=>c.charCodeAt(0));
+                            const blob = new Blob([bytes],{type:'image/png'});
+                            const file = new File([blob], individualQr.trackingCode + '-QR.png', {type:'image/png'});
+                            if (navigator.canShare({files:[file]})) {
+                                await navigator.share({title:individualQr.trackingCode,files:[file]});
+                                return;
+                            }
+                        }
+                        await navigator.share({title:individualQr.trackingCode,url});
+                    } else {
+                        await navigator.clipboard.writeText(url);
+                        showToast('Enlace QR copiado.', 'success');
+                    }
+                } catch(error) {
+                    if(error?.name !== 'AbortError') showToast('No se pudo compartir el QR.', 'error');
+                }
+            };
+
+            const [scanSimModal, setScanSimModal] = useState({ open: false, mode:'choose', code: '', reviewGateStep: 'stars', selectedStars: 0 });
+            const [confirmModal, setConfirmModal] = useState({ open: false, title: '', message: '', onConfirm: null });
+            const [templateModal, setTemplateModal] = useState({ open: false, isEditing: false, data: null });
+            const [templateDraft, setTemplateDraft] = useState({ name:'', category:'pvc-horizontal', frontBg:'', backBg:'', frontName:'', backName:'' });
+            const [templateImageBusy, setTemplateImageBusy] = useState({ front:false, back:false });
+            const [toast, setToast] = useState({ show: false, msg: '', type: 'info' });
+            useEffect(() => { try { void masterPin; } catch (e){} }, [masterPin]);
+            useEffect(() => { try { localStorage.setItem('gdrive_config_v6', JSON.stringify(driveConfig)); } catch (e){} }, [driveConfig]);
+            useEffect(() => { try { localStorage.setItem('tocaqui_google_cloud_config_v1', JSON.stringify(googleCloudConfig)); } catch (e){} }, [googleCloudConfig]);
+            useEffect(() => { try { localStorage.setItem('cloud_db_config_v6', JSON.stringify(cloudDbConfig)); } catch (e){} }, [cloudDbConfig]);
+
+            useEffect(()=>{try{localStorage.setItem('nfc_qrs_v6',JSON.stringify(qrs))}catch(e){}},[qrs]);
+useEffect(()=>{try{localStorage.setItem('nfc_clients_v6',JSON.stringify(clients))}catch(e){}},[clients]);
+useEffect(()=>{try{localStorage.setItem('nfc_templates_v6',JSON.stringify(templates))}catch(e){}},[templates]);
+useEffect(()=>{try{localStorage.setItem('tocaqui_print_composition_v1',JSON.stringify(printComposition))}catch(e){}},[printComposition]);
+const [pairCodeLogin,setPairCodeLogin]=useState(()=>new URLSearchParams(location.search).get('vincular')||'');
+const [pairingBusyLogin,setPairingBusyLogin]=useState(false);
+const [loginEmail,setLoginEmail]=useState('');
+const [loginPassword,setLoginPassword]=useState('');
+const [showLoginPassword,setShowLoginPassword]=useState(false);
+const [loginBusy,setLoginBusy]=useState(false);
+const [resumeChecking,setResumeChecking]=useState(()=>{
+ try{return !sessionStorage.getItem('tocaqui_workshop_session') && /^[a-f0-9]{64}$/.test(localStorage.getItem('tocaqui_device_credential_v1')||'');}catch{return false;}
+});
+const [authRevision,setAuthRevision]=useState(0);
+const [workshopSession,setWorkshopSession]=useState(()=>sessionStorage.getItem('tocaqui_workshop_session')||'');
+const [cloudReady,setCloudReady]=useState(false);
+const workshopApi=async(payload,accessToken)=>{
+ const res=await fetch('https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-private-workshop',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3',...(accessToken?{'Authorization':'Bearer '+accessToken}:{})},body:JSON.stringify(payload)});
+ const json=await res.json();if(!res.ok||!json.ok){const err=new Error(json.error||'Acceso rechazado');err.status=res.status;throw err;}return json;
+};
+const markCardsExposed=async(cardIds,reason)=>{
+ const ids=[...new Set(cardIds)];
+ if(!workshopSession||!ids.length||ids.some(id=>!id))throw new Error('No se identificaron las tarjetas para proteger.');
+ const result=await workshopApi({action:'markCardsExposed',session:workshopSession,cardIds:ids,reason,requestId:crypto.randomUUID()});
+ if(result.count!==ids.length)throw new Error('No se confirmó la protección de todas las tarjetas.');
+};
+useEffect(()=>{
+ setIndividualQrProtectedId('');
+ setIndividualQrProtectionError('');
+ if(!individualQr?.id)return;
+ let live=true;
+ markCardsExposed([individualQr.id],'share').then(()=>{if(live)setIndividualQrProtectedId(individualQr.id);}).catch(error=>{if(live){setIndividualQrProtectionError(error.message||'Error de conexión');showToast('No se pudo preparar el QR.','error');}});
+ return ()=>{live=false;};
+},[individualQr?.id,workshopSession]);
+useEffect(()=>{
+ if(!cloudReady||!workshopSession)return;
+ let live=true;
+ (async()=>{
+  try{
+   const legacy=String(googleApiKey||localStorage.getItem('google_places_api_key_v6')||'').trim();
+   if(/^AIza[0-9A-Za-z_-]{20,}$/.test(legacy)){
+    await workshopApi({action:'googlePlacesStoreKey',session:workshopSession,key:legacy});
+    try{localStorage.removeItem('google_places_api_key_v6')}catch{}
+    if(live)setGoogleApiKey('');
+   }
+   const localProject=String(googleCloudConfig.projectId||'').trim();
+   const localOauth=String(googleCloudConfig.oauthClientId||'').trim();
+   if(localProject&&localOauth){
+    try{await workshopApi({action:'googleCloudConfigSet',session:workshopSession,projectId:localProject,oauthClientId:localOauth})}catch{}
+   }
+   const status=await workshopApi({action:'googlePlacesStatus',session:workshopSession});
+   if(!live)return;
+   setPlacesBackendStatus({configured:!!status.configured,loading:false,updatedAt:status.updatedAt||null});
+   if(status.cloud?.configured){
+    setGoogleCloudConfig(prev=>({...prev,projectId:status.cloud.projectId,oauthClientId:status.cloud.oauthClientId,configured:true}));
+   }
+  }catch(e){
+   if(live)setPlacesBackendStatus({configured:false,loading:false,updatedAt:null,error:e.message||String(e)});
+  }
+ })();
+ return()=>{live=false};
+},[cloudReady,workshopSession,authRevision]);
+const openRecognizedDeviceSession=async(credential)=>{
+ const result=await workshopApi({action:'resume',credential});
+ sessionStorage.setItem('tocaqui_workshop_session',result.session);
+ setWorkshopSession(result.session);
+ setAuthRevision(v=>v+1);
+ setCloudError('');
+ return result;
+};
+const pairWorkshopDevice=async()=>{
+ setPairingBusyLogin(true);setCloudError('');
+ try{
+ const res=await fetch('https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-device-activation',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3'},body:JSON.stringify({action:'pair',code:pairCodeLogin.trim().toLowerCase(),label:/iPhone|iPad/i.test(navigator.userAgent)?'iPhone TOCAQUI':'Computador TOCAQUI'})});
+ const result=await res.json();if(!res.ok||!result.ok)throw new Error(result.error||'No se pudo vincular');
+ localStorage.setItem('tocaqui_device_credential_v1',result.credential);setPairCodeLogin('');
+ const pairedUrl=new URL(location.href);pairedUrl.searchParams.delete('vincular');
+ history.replaceState(null,'',pairedUrl.pathname+pairedUrl.search+pairedUrl.hash);
+ await openRecognizedDeviceSession(result.credential);
+ }catch(e){setCloudError(e.message)}finally{setPairingBusyLogin(false)}
+};
+useEffect(()=>{
+ if(workshopSession)return;
+ const credential=localStorage.getItem('tocaqui_device_credential_v1')||'';
+ if(!/^[a-f0-9]{64}$/.test(credential))return;
+ let live=true;setResumeChecking(true);
+ (async()=>{try{
+   const result=await workshopApi({action:'resume',credential});
+   if(!live)return;
+   sessionStorage.setItem('tocaqui_workshop_session',result.session);
+   setResumeChecking(false);setWorkshopSession(result.session);setAuthRevision(v=>v+1);setCloudError('');
+ }catch(err){
+   if(live){
+     if(/revocado|no autorizado/i.test(err.message||''))localStorage.removeItem('tocaqui_device_credential_v1');
+     setCloudError('Ingresa con tu cuenta para continuar.');
+   }
+ }finally{if(live)setResumeChecking(false)}})();
+ return()=>{live=false};
+},[workshopSession]);
+const signInAdmin=async(e)=>{
+ e.preventDefault();if(loginBusy||resumeChecking||pairingBusyLogin)return;
+ setLoginBusy(true);setCloudError('');
+ try{
+  const authResponse=await fetch('https://nasdgjalsfxnwymqicio.supabase.co/auth/v1/token?grant_type=password',{
+   method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3'},
+   body:JSON.stringify({email:loginEmail.trim(),password:loginPassword})
+  });
+  const authResult=await authResponse.json();
+  if(!authResponse.ok||!authResult.access_token)throw new Error(authResponse.status===429?'Demasiados intentos. Espera un momento y vuelve a intentar.':authResponse.status>=500?'Servicio de acceso temporalmente no disponible. Intenta nuevamente.':'Correo o contraseña incorrectos.');
+  const result=await workshopApi({action:'accountLogin',label:/iPhone|iPad/i.test(navigator.userAgent)?'iPhone TOCAQUI':'Taller TOCAQUI'},authResult.access_token);
+  if(!/^[a-f0-9]{64}$/.test(result.credential||'')||!/^[a-f0-9]{64}$/.test(result.session||''))throw new Error('No se pudo abrir la sesión. Intenta nuevamente.');
+  localStorage.setItem('tocaqui_device_credential_v1',result.credential);
+  sessionStorage.setItem('tocaqui_workshop_session',result.session);
+  setLoginPassword('');setShowLoginPassword(false);setWorkshopSession(result.session);setAuthRevision(v=>v+1);
+ }catch(err){setCloudError(err instanceof TypeError?'No se pudo conectar. Revisa tu conexión e intenta nuevamente.':err.message||'No se pudo iniciar sesión.');}finally{setLoginBusy(false)}
+};
+const [serverAnalytics,setServerAnalytics]=useState({scans:null,activations:null,perCard:{},perClient:{},perBusiness:{},updatedAt:null});
+const getCardScans=(qr)=>Number(serverAnalytics.perCard?.[qr?.id]||0);
+const getClientScans=(clientId)=>Number(serverAnalytics.perClient?.[clientId]||0);
+useEffect(()=>{
+  if(!cloudReady || !workshopSession)return;
+  let alive=true;
+  const load=async()=>{
+    try{
+      const result=await workshopApi({action:'analytics',session:workshopSession});
+      if(alive)setServerAnalytics({
+        scans:Number(result.totalScans||0),
+        activations:Number(result.totalActivations||0),
+        perCard:result.perCard||{},
+        perClient:result.perClient||{},
+        perBusiness:result.perBusiness||{},dailyScans:result.dailyScans||null,
+        updatedAt:result.updatedAt||null
+      });
+    }catch(e){
+      if(alive)setServerAnalytics(prev=>({...prev,scans:null,activations:null}));
+    }
+  };
+  load();
+  const interval=setInterval(load,30000);
+  const onFocus=()=>load();
+  window.addEventListener('focus',onFocus);
+  return()=>{alive=false;clearInterval(interval);window.removeEventListener('focus',onFocus)};
+},[cloudReady,workshopSession]);
+const [cloudError,setCloudError]=useState('');
+const [templatesReady,setTemplatesReady]=useState(()=>templates.length>0);
+const [templatesRefreshing,setTemplatesRefreshing]=useState(false);
+const [templateError,setTemplateError]=useState('');
+const [loadRetry,setLoadRetry]=useState(0);
+const [templateRetry,setTemplateRetry]=useState(0);
+const last=React.useRef({qrs:[],clients:[],templates:[]});
+const initialized=React.useRef(false);
+useEffect(()=>{let live=true;initialized.current=false;setCloudReady(false);setTemplateError('');
+ const hasCachedTemplates=templates.length>0;
+ setTemplatesReady(hasCachedTemplates);setTemplatesRefreshing(!!workshopSession);
+ if(!workshopSession){setTemplatesRefreshing(false);return;}
+ (async()=>{try{
+ const result=await workshopApi({action:'listCore',session:workshopSession});if(!live)return;
+ last.current={qrs:result.cards,clients:result.clients,templates:hasCachedTemplates?templates:[]};
+ setQrs(result.cards);setClients(result.clients);initialized.current=true;setCloudReady(true);setCloudError('');
+ }catch(e){if(live){setTemplatesRefreshing(false);setCloudError(e.message);if(e.status===401){sessionStorage.removeItem('tocaqui_workshop_session');setWorkshopSession('');}}}})();
+ return()=>{live=false};
+},[workshopSession,authRevision,loadRetry]);
+useEffect(()=>{
+ if(!cloudReady||!workshopSession)return;
+ let live=true;const hasCachedTemplates=templates.length>0;
+ setTemplatesRefreshing(true);setTemplateError('');
+ (async()=>{try{
+ const full=await workshopApi({action:'listTemplates',session:workshopSession});if(!live)return;
+ if(!Array.isArray(full.templates))throw new Error('La biblioteca no devolvió una lista válida.');
+ const nextTemplates=full.templates;last.current={...last.current,templates:nextTemplates};
+ setTemplates(nextTemplates);setTemplatesReady(true);setTemplatesRefreshing(false);
+ }catch(err){if(!live)return;setTemplatesRefreshing(false);
+ if(hasCachedTemplates){setTemplatesReady(true);setTemplateError('No se pudo actualizar la biblioteca; se mantiene la copia guardada.');}
+ else {setTemplatesReady(false);setTemplateError(err.message||'No se pudieron cargar las plantillas.');}
+ }})();return()=>{live=false};
+},[cloudReady,workshopSession,templateRetry]);
+useEffect(()=>{
+ if(!cloudReady || !workshopSession)return;
+ let alive=true;
+ let lastRun=Date.now();
+ const refreshCore=async(force=false)=>{
+   const now=Date.now();
+   if((!force&&now-lastRun<900) || !alive)return;
+   const active=document.activeElement;
+   if(!force && active && ['INPUT','TEXTAREA','SELECT'].includes(active.tagName)) return;
+   lastRun=now;
+   try{
+     const result=await workshopApi({action:'listCore',session:workshopSession});
+     if(!alive)return;
+     last.current={...last.current,qrs:result.cards||[],clients:result.clients||[]};
+     setQrs(result.cards||[]);
+     setClients(result.clients||[]);
+   }catch(e){}
+ };
+ const onFocus=()=>refreshCore();
+ const onVisibility=()=>{if(document.visibilityState==='visible')refreshCore();};
+ const onStorage=e=>{if(e.key==='tocaqui_core_signal_v1')refreshCore(true);};
+ let channel=null;
+ try{channel=new BroadcastChannel('tocaqui-sync-v1');channel.onmessage=()=>refreshCore(true);}catch(e){}
+ window.addEventListener('focus',onFocus);
+ window.addEventListener('storage',onStorage);
+ document.addEventListener('visibilitychange',onVisibility);
+ return()=>{alive=false;window.removeEventListener('focus',onFocus);window.removeEventListener('storage',onStorage);document.removeEventListener('visibilitychange',onVisibility);try{channel&&channel.close()}catch(e){}};
+},[cloudReady,workshopSession]);
+const queue=React.useRef(Promise.resolve());
+const cardSyncGeneration=React.useRef(0);
+const cardPatch=(previous,next)=>{
+ const immutable=new Set(['id','trackingCode','serialNumber','batchId','batchName','canonicalUrl']);
+ const patch={};
+ for(const key of new Set([...Object.keys(previous),...Object.keys(next)])){
+  if(JSON.stringify(previous[key])===JSON.stringify(next[key]))continue;
+  if(immutable.has(key))throw new Error('No se puede modificar la identidad de la tarjeta.');
+  patch[key]=Object.prototype.hasOwnProperty.call(next,key)?next[key]:null;
+ }
+ return patch;
+};
+const reloadCardsAfterConflict=async()=>{
+ cardSyncGeneration.current++;
+ const result=await workshopApi({action:'listCore',session:workshopSession});
+ if(!Array.isArray(result.cards))throw new Error('No se pudo actualizar la lista de tarjetas.');
+ last.current={...last.current,qrs:result.cards};setQrs(result.cards);
+};
+const sync=(name,table,items)=>{if(!cloudReady||!initialized.current||(name==='templates'&&!templatesReady))return;
+ const prev=last.current[name];if(JSON.stringify(prev)===JSON.stringify(items))return;
+ const generation=cardSyncGeneration.current;
+ last.current={...last.current,[name]:items};
+ queue.current=queue.current.then(async()=>{
+ const kind=name==='qrs'?'cards':name;
+ const changed=items.filter(x=>!prev.some(p=>p.id===x.id&&JSON.stringify(p)===JSON.stringify(x)));
+ const deleted=prev.filter(x=>!items.some(y=>y.id===x.id)).map(x=>x.id);
+ if(kind==='cards'){
+  if(generation!==cardSyncGeneration.current)return;
+  if(deleted.length||changed.some(card=>!prev.some(old=>old.id===card.id)))throw new Error('La creación y eliminación de tarjetas requieren una operación autorizada.');
+  for(const card of changed){
+   if(generation!==cardSyncGeneration.current)return;
+   const expected=prev.find(old=>old.id===card.id), patch=cardPatch(expected,card);
+   if(Object.keys(patch).length)await workshopApi({action:'patchCard',session:workshopSession,cardId:card.id,expected,patch});
+  }
+ }else{
+  if(changed.length)await workshopApi({action:'save',session:workshopSession,kind,items:changed});
+  if(deleted.length)await workshopApi({action:'delete',session:workshopSession,kind,ids:deleted});
+ }
+ }).catch(async e=>{
+  if(name==='qrs'){try{await reloadCardsAfterConflict();}catch(reloadError){setCloudError('Error al recuperar tarjetas: '+reloadError.message);return;}}
+  setCloudError('Error guardando: '+e.message);
+ });
+};
+useEffect(()=>sync('qrs','tocaqui_admin_qr_cards',qrs),[qrs,cloudReady]);
+useEffect(()=>sync('clients','tocaqui_admin_qr_clients',clients),[clients,cloudReady]);
+useEffect(()=>sync('templates','tocaqui_admin_qr_templates',templates),[templates,cloudReady,templatesReady]);
+
+const resetTestInventory = async () => {
+                const choices=Object.keys(resetChoices).filter(key=>resetChoices[key]);
+                if (resetConfirmText !== 'REINICIAR TOCAQUI' || resetBusy || !choices.length) return;
+                setResetBusy(true);
+                try {
+                    if (!cloudReady || !workshopSession || !templatesReady) throw new Error('Espera a que termine la carga y verifica tu sesión.');
+                    await queue.current;
+                    const result=await workshopApi({action:'selectiveReset',session:workshopSession,choices});
+                    if(!result?.ok) throw new Error(result?.error||'El servidor no confirmó el reinicio.');
+                    const verify=await workshopApi({action:'list',session:workshopSession});
+                    if((resetChoices.cards&&verify.cards?.length)||(resetChoices.clients&&verify.clients?.length)||(resetChoices.templates&&verify.templates?.length)) throw new Error('La verificación encontró datos que debían eliminarse.');
+                    last.current={qrs:verify.cards,clients:verify.clients,templates:verify.templates};
+                    setQrs(verify.cards);setClients(verify.clients);setTemplates(verify.templates);
+                    if(resetChoices.cards){setSelectedQrIdsForSheet([]);setPrintComposition([]);setPrintMixCardId('');localStorage.removeItem('tocaqui_print_composition_v1');}
+                    if(resetChoices.templates){setPrintComposition([]);setPrintMixTemplateId('');setTemplateDraft({ name:'', category:'pvc-horizontal', frontBg:'', backBg:'', frontName:'', backName:'' });setTemplateModal({open:false,isEditing:false,data:null});setPrintConfig(prev=>({...prev,selectedTemplateId:null,customFrontBg:'',customBackBg:'',theme:'dark-neon'}));localStorage.removeItem('tocaqui_print_composition_v1');}
+                    if(resetChoices.events||resetChoices.cards){const a=await workshopApi({action:'analytics',session:workshopSession});setServerAnalytics({scans:Number(a.totalScans||0),activations:Number(a.totalActivations||0),perCard:a.perCard||{},perClient:a.perClient||{},perBusiness:a.perBusiness||{},dailyScans:a.dailyScans||null,updatedAt:new Date().toISOString()});}
+                    setResetOpen(false);setResetConfirmText('');setResetChoices({cards:false,clients:false,templates:false,events:false,feedback:false});
+                    showToast('Se eliminaron las categorías seleccionadas.','success');
+                } catch(err) {setCloudError('Reinicio incompleto: '+err.message);showToast('Revisa el resultado del reinicio: '+err.message,'error');}
+                finally {setResetBusy(false);}
+            };
+                        const showToast = (msg, type = 'info') => {
+                setToast({ show: true, msg, type });
+                setTimeout(() => setToast({ show: false, msg: '', type: 'info' }), 3500);
+            };
+
+            // Remember the scanned card during authorization in this browser, including another tab.
+            useEffect(() => {
+                const code=new URL(window.location.href).searchParams.get('activar');
+                if(code && /^TAG-[A-Z0-9]{5,32}$/.test(code)) {
+                    try { localStorage.setItem('tocaqui_pending_activation_v1',JSON.stringify({code,expires:Date.now()+15*60*1000})); } catch {}
+                }
+            }, []);
+            useEffect(() => {
+                if (!cloudReady || !workshopSession || !initialized.current) return;
+                const url = new URL(window.location.href);
+                let code = url.searchParams.get('activar');
+                if(!code){
+                    try {
+                        const pending=JSON.parse(localStorage.getItem('tocaqui_pending_activation_v1') || 'null');
+                        if(pending && Number.isFinite(pending.expires) && pending.expires>Date.now()) code=pending.code;
+                    } catch {}
+                }
+                if (!code || !/^TAG-[A-Z0-9]{5,32}$/.test(code)) {
+                    try { localStorage.removeItem('tocaqui_pending_activation_v1'); } catch {}
+                    return;
+                }
+                const card = qrs.find(q => q.trackingCode === code || q.id === code);
+                try { localStorage.removeItem('tocaqui_pending_activation_v1'); } catch {}
+                url.searchParams.delete('activar');
+                window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+                if (!card) { showToast('La tarjeta no está en el inventario de este equipo.', 'warning'); return; }
+                setRoleMode('admin');
+                setActivateModal({open:true,qr:card});
+            }, [cloudReady, workshopSession, qrs]);
+
+            // El número visible se asigna en Supabase; el TAG original permanece como destino QR/NFC.
+            const cardNumber = card => card.serialNumber || card.trackingCode || card.id;
+            const cardUpdateInFlight=React.useRef(new Set());
+            const updateQR = async (id, fields) => {
+                if(!cloudReady || !initialized.current){showToast('Inicia sesión para administrar tarjetas.','error');return;}
+                if(cardUpdateInFlight.current.has(id))return;
+                cardUpdateInFlight.current.add(id);
+                await queue.current;
+                const item=(last.current.qrs||[]).find(q=>q.id===id);if(!item){cardUpdateInFlight.current.delete(id);return;}
+                const history=[...(item.history||[])];
+                if(fields.dynamicUrl && fields.dynamicUrl!==item.dynamicUrl)history.push({timestamp:Date.now(),type:'update',description:'Destino actualizado'});
+                if(fields.clientId && fields.clientId!==item.clientId)history.push({timestamp:Date.now(),type:'assignment',description:'Cliente asignado'});
+                const updated={...item,...fields,history,updatedAt:Date.now()};
+                try{
+                    const result=await workshopApi({action:'patchCard',session:workshopSession,cardId:id,expected:item,patch:cardPatch(item,updated)});
+                    if(!result.card||result.card.id!==id)throw new Error('No se confirmó la tarjeta.');
+                    last.current={...last.current,qrs:(last.current.qrs||[]).map(q=>q.id===id?result.card:q)};
+                    setQrs(previous=>previous.map(q=>q.id===id?result.card:q));
+                    try{localStorage.setItem('tocaqui_core_signal_v1',String(Date.now()));const bc=new BroadcastChannel('tocaqui-sync-v1');bc.postMessage({type:'card',id});bc.close()}catch(e){}
+                    showToast('Tarjeta guardada.','success');
+                }catch(error){
+                    try{await reloadCardsAfterConflict();}catch{}
+                    setCloudError('Error al guardar tarjeta: '+(error?.message||error));
+                    showToast('No se pudo confirmar el cambio; revisa los datos actualizados.','error');
+                }finally{cardUpdateInFlight.current.delete(id);}
+            };
+
+            const releaseInFlight=React.useRef(false);
+            const requestReleaseCard = (card) => {
+                if(!card || card.status!=='active') return;
+                setConfirmModal({
+                    open:true,
+                    title:'Liberar tarjeta '+(card.serialNumber||card.trackingCode),
+                    message:'El QR dejará de abrir el destino actual y la tarjeta quedará por activar. Se conservarán su código, lote, QR/NFC, diseño e historial de lecturas. El cliente no se eliminará.',
+                    onConfirm: async () => {
+                        if(releaseInFlight.current)return;
+                        releaseInFlight.current=true;
+                        setConfirmModal({open:false,title:'',message:'',onConfirm:null});
+                        try{
+                            if(!cloudReady || !workshopSession || !initialized.current) throw new Error('Se requiere una sesión autorizada.');
+                            const current=(last.current.qrs||[]).find(item=>item.id===card.id);
+                            if(!current||current.status!=='active')throw new Error('La tarjeta cambió; actualiza la lista.');
+                            const updated=makeReleasedCard(current,Date.now());
+                            const result=await workshopApi({action:'patchCard',session:workshopSession,cardId:current.id,expected:current,patch:cardPatch(current,updated)});
+                            const verified=result.card;
+                            if(!verified || verified.status!=='pending' || verified.dynamicUrl || verified.clientId || verified.businessName || verified.placeId || verified.trackingCode!==current.trackingCode) throw new Error('No se pudo confirmar el estado final. Actualiza la lista antes de reintentar.');
+                            cardSyncGeneration.current++;
+                            last.current={...last.current,qrs:(last.current.qrs||[]).map(item=>item.id===verified.id?verified:item)};
+                            setQrs(prev=>prev.map(item=>item.id===verified.id?verified:item));
+                            try{sessionStorage.removeItem('tocaqui_activation_draft_v1:'+verified.id);}catch{}
+                            showToast('Tarjeta liberada. Ya puedes asignarla nuevamente.','success');
+                        }catch(error){showToast('No se confirmó la liberación: '+(error.message||error),'error');}
+                        finally{releaseInFlight.current=false;}
+                    }
+                });
+            };
+
+            const requestResetCardScans = (card) => {
+                if(!card) return;
+                const currentScans=getCardScans(card);
+                setConfirmModal({
+                    open:true,
+                    title:'Reiniciar escaneos · '+cardNumber(card),
+                    message:'Se reiniciará únicamente el contador de escaneos de esta tarjeta ('+currentScans+'). La activación, negocio, cliente, diseño, TAG, QR/NFC y destino se conservarán.',
+                    onConfirm: async () => {
+                        setConfirmModal({open:false,title:'',message:'',onConfirm:null});
+                        try{
+                            if(!workshopSession) throw new Error('Se requiere una sesión autorizada.');
+                            const result=await workshopApi({action:'resetCardScans',session:workshopSession,cardId:card.id});
+                            setServerAnalytics(prev=>({...prev,scans:prev.scans==null?null:Math.max(0,prev.scans-Number(result.removed||0)),perCard:{...prev.perCard,[card.id]:0}}));
+                            workshopApi({action:'analytics',session:workshopSession}).then(analytics=>setServerAnalytics({scans:Number(analytics.totalScans||0),activations:Number(analytics.totalActivations||0),perCard:analytics.perCard||{},perClient:analytics.perClient||{},perBusiness:analytics.perBusiness||{},dailyScans:analytics.dailyScans||null,updatedAt:analytics.updatedAt||null})).catch(()=>{});
+                            showToast('Escaneos reiniciados: '+Number(result.removed||0)+' lectura(s) eliminada(s).','success');
+                        }catch(error){
+                            showToast('No se pudieron reiniciar los escaneos: '+(error.message||error),'error');
+                        }
+                    }
+                });
+            };
+
+            const addClient = async (clientData) => {
+                if (!cloudReady || !initialized.current || !workshopSession || clientSaveLock.current) return false;
+                clientSaveLock.current = true;
+                setClientSaveBusy(true);
+                try {
+                    const newClient = {
+                        ...clientData,
+                        id:'CLI-' + crypto.randomUUID().toUpperCase(),
+                        createdAt:Date.now()
+                    };
+                    await workshopApi({action:'save',session:workshopSession,kind:'clients',items:[newClient]});
+                    const verified = await workshopApi({action:'listCore',session:workshopSession});
+                    const saved = verified.clients?.find(item=>item.id===newClient.id);
+                    if (!saved) throw new Error('El servidor no devolvió el registro.');
+                    const confirmed = [...last.current.clients.filter(item=>item.id!==saved.id), saved];
+                    last.current = {...last.current,clients:confirmed};
+                    setClients(confirmed);
+                    showToast('Cliente registrado: '+saved.name,'success');
+                    return true;
+                } catch (error) {
+                    showToast('No se confirmó el registro: '+error.message,'error');
+                    return false;
+                } finally {
+                    clientSaveLock.current=false;
+                    setClientSaveBusy(false);
+                }
+            };
+
+            const exportForNFCTools = () => {
+                let csv = "ID,TrackingCode,URL_Enlace_NFC,Estado,Cliente\n";
+                qrs.forEach(q => {
+                    const client = clients.find(c => c.id === q.clientId);
+                    const clientName = client ? `"${client.name} - ${client.company}"` : "Sin Asignar";
+                    csv += `${q.id},${q.trackingCode},${getNfcTagUrl(q.trackingCode)},${q.status},${clientName}\n`;
+                });
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = `Export_NFC_Tools_${new Date().toISOString().slice(0,10)}.csv`;
+                link.click();
+                showToast("CSV descargado para NFC Tools (iOS).", "success");
+            };
+
+            const writeWebNFC = async (trackingCode) => {
+                if ('NDEFReader' in window) {
+                    try {
+                        const ndef = new NDEFReader();
+                        await ndef.write({
+                            records: [{ recordType: "url", data: getNfcTagUrl(trackingCode) }]
+                        });
+                        showToast("¡Tarjeta NFC grabada con éxito!", "success");
+                    } catch (error) {
+                        showToast("Error al grabar NFC: " + error.message, "warning");
+                    }
+                } else {
+                    showToast("Web NFC no disponible en este navegador/dispositivo. Usa NFC Tools en iOS.", "info");
+                }
+            };
+
+            const BackToDashboardButton = ({ label = 'Volver al Panel Principal', targetTab = 'dashboard' }) => (
+                <button
+                    onClick={() => {
+                        setAdminTab(targetTab);
+                        if (targetTab !== 'client-detail') setSelectedClientDetailId(null);
+                    }}
+                    className="studio-back inline-flex items-center gap-2 text-xs font-semibold group"
+                >
+                    <i className="fa-solid fa-arrow-left text-blue-400 group-hover:-translate-x-0.5 transition-transform"></i>
+                    <span>{label}</span>
+                </button>
+            );
+
+            const openActivatorApp = async () => {
+                try{
+                    if(!workshopSession)throw new Error('Abre una sesión autorizada primero.');
+                    const result=await workshopApi({action:'createPairing',session:workshopSession});
+                    if(!result?.code)throw new Error('No se pudo preparar el Activador.');
+                    const url='/activar/?vincular='+encodeURIComponent(result.code)+'&v=2026.11.26.1050-iosfix1';
+                    const win=window.open(url,'_blank','noopener');
+                    if(!win)location.href=url;
+                    showToast('Activador preparado. En Safari puedes añadirlo a Inicio una sola vez.','success');
+                }catch(e){showToast('No se pudo abrir el Activador: '+(e.message||e),'error');}
+            };
+
+            // --- HEADER & NAVIGATION ---
+            const TopHeader = () => (
+                <header className="app-shell-header bg-slate-900/95 border-b border-slate-800 sticky top-0 z-40 no-print backdrop-blur-md">
+                    <div className="studio-header-row max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2">
+                        <div className="studio-header-brand flex items-center gap-2 sm:gap-3 min-w-0">
+                            <button type="button" className="tq-appearance-trigger" aria-label="Apariencia" onClick={()=>window.tqOpenAppearance()}><i className="fa-solid fa-circle-half-stroke"/></button><button onClick={() => setMobileSidebarOpen(true)} className="md:hidden w-11 h-11 -ml-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/70 flex items-center justify-center flex-shrink-0 transition-colors">
+                                <i className="fa-solid fa-bars text-xl"></i>
+                            </button>
+                            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                                <img src="./workshop-brand.webp" alt="TOCAQUI — logo oficial" className="h-9 sm:h-11 w-auto max-w-[190px] sm:max-w-[220px] object-contain flex-shrink-0 tq-original-logo" />
+                                <div className="hidden sm:block">
+                                    <span className="block text-[11px] font-medium text-slate-400 whitespace-nowrap">NFC · QR · Impresión A4</span>
+                                    <span className="hidden sm:inline-block ml-2 px-2 py-0.5 text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full">Studio</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+                            <div className="studio-mode-switch bg-slate-800 p-0.5 sm:p-1 rounded-xl flex items-center border border-slate-700/60">
+                                <button
+                                    onClick={() => setRoleMode('admin')}
+                                    aria-pressed={roleMode==='admin'} aria-label="Modo Admin"
+                                    title="Modo Admin"
+                                    className={`w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${roleMode === 'admin' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}
+                                >
+                                    <i className="fa-solid fa-user-shield"></i>
+                                    <span className="hidden sm:inline">Modo Admin</span>
+                                </button>
+                                <button
+                                    onClick={() => setRoleMode('client')}
+                                    aria-pressed={roleMode==='client'} aria-label="Portal Cliente"
+                                    title="Portal Cliente"
+                                    className={`w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${roleMode === 'client' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}
+                                >
+                                    <i className="fa-solid fa-user-tie"></i>
+                                    <span className="hidden sm:inline">Portal Cliente</span>
+                                </button>
+                            </div>
+
+                            <button
+                                onClick={openActivatorApp}
+                                aria-label="Abrir TOCAQUI Activador"
+                                title="Abrir app rápida de activación"
+                                className="w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 bg-cyan-600/15 hover:bg-cyan-600/25 text-cyan-300 border border-cyan-500/25 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+                            >
+                                <i className="fa-solid fa-bolt"></i>
+                                <span className="hidden lg:inline">Activador</span>
+                            </button>
+
+                            <button
+                                onClick={() => setScanSimModal({ open: true, mode:'business', code: '', reviewGateStep: 'stars', selectedStars: 0 })}
+                                aria-label="Asignar tarjeta"
+                                title="Buscar negocio y asignar tarjeta"
+                                className="w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+                            >
+                                <i className="fa-solid fa-id-card"></i>
+                                <span className="hidden sm:inline">Asignar</span>
+                            </button>
+                        </div>
+                    </div>
+                </header>
+            );
+
+            const AdminSidebar = () => {
+                const menuItems = [
+                    { id: 'dashboard', label: 'Panel Principal', icon: 'fa-chart-pie' },
+                    { id: 'batch', label: 'Generar Lote A4', icon: 'fa-layer-group' },
+                    { id: 'qrs', label: 'Gestión de Tarjetas', icon: 'fa-qrcode' },
+                    { id: 'clients', label: 'Directorio Clientes', icon: 'fa-users' },
+                    { id: 'templates', label: 'Biblioteca Plantillas', icon: 'fa-swatchbook' },
+                    { id: 'print', label: 'Estudio Impresión A4', icon: 'fa-print' },
+                    { id: 'settings', label: 'Configuración & APIs', icon: 'fa-sliders' }
+                ];
+
+                return (
+                    <>
+                        {mobileSidebarOpen && (
+                            <div className="fixed inset-0 bg-black/60 z-40 md:hidden backdrop-blur-sm" onClick={() => setMobileSidebarOpen(false)}></div>
+                        )}
+
+                        <aside className={`tocaqui-sidebar fixed top-16 bottom-0 left-0 z-50 w-[78vw] max-w-[280px] bg-slate-900 border-r border-slate-800 transform transition-transform duration-300 md:translate-x-0 ${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:static md:w-64 md:max-w-none flex-shrink-0 flex flex-col justify-between overflow-hidden no-print`}>
+                            <nav className="p-3 sm:p-4 space-y-1.5 overflow-y-auto min-h-0">
+                                <div className="flex items-center justify-between gap-2 px-2 py-2">
+                                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono">Menú de Control</div>
+                                    <button type="button" onClick={()=>setMobileSidebarOpen(false)} className="md:hidden w-8 h-8 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center" aria-label="Cerrar menú"><i className="fa-solid fa-xmark"></i></button>
+                                </div>
+                                {menuItems.map(item => (
+                                    <button
+                                        key={item._printEntryId || item.id}
+                                        aria-current={adminTab === item.id ? "page" : undefined}
+                                        onClick={() => { setAdminTab(item.id); setMobileSidebarOpen(false); }}
+                                        className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${adminTab === item.id ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25' : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'}`}
+                                    >
+                                        <i className={`fa-solid ${item.icon} w-5 text-center text-base`}></i>
+                                        {item.label}
+                                    </button>
+                                ))}
+                                <a
+                                    href="./loyalty/?v=2026.11.15.2120"
+                                    onClick={()=>setMobileSidebarOpen(false)}
+                                    className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-cyan-200 border border-cyan-500/20 bg-cyan-500/10 hover:bg-cyan-500/15 transition-colors"
+                                >
+                                    <i className="fa-solid fa-gift w-5 text-center text-base"></i>
+                                    TOCAQUI Loyalty
+                                    <span className="ml-auto text-[9px] rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">BETA</span>
+                                </a>
+                            </nav>
+
+                            <div className="p-4 border-t border-slate-800">
+                                <div className="glass-panel p-3 rounded-xl flex items-center justify-between">
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                                        <div>
+                                            <div className="text-xs font-semibold text-slate-200">A4 Master Mode</div>
+                                            <div className="text-[10px] text-slate-400 font-mono">Sesión privada verificada</div>
+                                            <div className="text-[9px] text-slate-600 font-mono mt-1">Build {TOCAQUI_BUILD}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </aside>
+                    </>
+                );
+            };
+
+            // 1. DASHBOARD VIEW
+            const DashboardView = () => {
+                const totalQRs = qrs.length;
+                const activeQRs = qrs.filter(q => q.status === 'active').length;
+                const totalScans = serverAnalytics.scans;
+                const dayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'});
+                const scanDays=Array.from({length:7},(_,i)=>{const date=new Date(Date.now()-(6-i)*86400000);return {label:date.toLocaleDateString('es-CL',{weekday:'short',timeZone:'America/Santiago'}),value:Number(serverAnalytics.dailyScans?.[dayFormat.format(date)]||0)}});
+                const scanMax=Math.max(1,...scanDays.map(d=>d.value));
+                const scanPoints=scanDays.map((d,i)=>[20+i*46,100-d.value/scanMax*80]);
+                const recentLots=Object.values(qrs.reduce((acc,q)=>{if(!q.batchId)return acc;const b=acc[q.batchId]||(acc[q.batchId]={id:q.batchId,name:q.batchName||q.batchId,total:0,active:0,at:0});b.total++;if(q.status==='active')b.active++;b.at=Math.max(b.at,Number(q.createdAt)||Date.parse(q.createdAt)||0);return acc;},Object.create(null))).sort((a,b)=>b.at-a.at).slice(0,4);
+                const [activityModal,setActivityModal]=useState(null);
+                const recentCardActivity = qrs.flatMap(card=>(Array.isArray(card.history)?card.history:[])
+                    .map((event,index)=>({card,event,index})))
+                    .filter(({event})=>event && Number.isFinite(event.timestamp))
+                    .sort((a,b)=>b.event.timestamp-a.event.timestamp||b.index-a.index);
+
+                return (
+                    <div className="tocaqui-dashboard space-y-4">
+                        <div className="dashboard-hero tq-dynamic-hero">
+<div className="tq-hero-copy"><div className="text-[10px] tracking-[.18em] font-bold uppercase text-blue-200">TOCAQUI · Centro operativo</div><h1>Tu taller digital</h1><p>Diseña, fabrica y conecta tus tarjetas NFC y QR.</p><button type="button" onClick={()=>setAdminTab('batch')} className="tq-hero-action"><i className="fa-solid fa-plus" aria-hidden="true"></i> Crear lote</button></div>
+<div className="tq-hero-art" aria-hidden="true"><i className="fa-solid fa-credit-card"></i><i className="fa-solid fa-wifi"></i></div>
+</div>
+<div className="premium-kpis">
+                            {[
+                                ['Tarjetas fabricadas',totalQRs,'fa-credit-card',()=>openInventory()],
+                                ['Tarjetas activas',activeQRs,'fa-credit-card',()=>openInventory('active')],
+                                ['Por activar',qrs.filter(q=>q.status==='pending').length,'fa-box-open',()=>openInventory('pending')],
+                                ['Lotes',new Set(qrs.map(q=>q.batchId).filter(Boolean)).size,'fa-layer-group',()=>setAdminTab('batch')],
+                                ['Clientes',clients.length,'fa-users',()=>setAdminTab('clients')],
+                                ['Plantillas',templatesReady?templates.length:'—','fa-swatchbook',()=>setAdminTab('templates')],
+                                ['Escaneos',totalScans??'—','fa-chart-line',()=>openInventory('all','scanned')],
+                                ['Activaciones registradas',serverAnalytics.activations??'—','fa-bolt',()=>openInventory('all','activated')],
+                                ['Dispositivos autorizados','Ver','fa-mobile-screen',()=>setAdminTab('settings')]
+                            ].map(([label,value,icon,go])=>
+                                <button key={label} type="button" onClick={go} className="premium-kpi">
+                                    <span className="tq-kpi-icon"><i className={'fa-solid '+icon} aria-hidden="true"></i></span><strong>{value}</strong><span>{label}</span>
+                                </button>
+                            )}
+                        </div>
+                        <h2 className="font-bold text-white">Estaciones de trabajo</h2><div className="dashboard-actions grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                            <button
+                                onClick={() => setAdminTab('batch')}
+                                className="glass-panel p-5 rounded-2xl text-left border border-blue-500/20 hover:border-blue-500/50 transition-all group"
+                            >
+                                <div className="w-10 h-10 bg-blue-600/20 text-blue-400 rounded-xl flex items-center justify-center mb-3 text-lg group-hover:scale-110 transition-transform">
+                                    <i className="fa-solid fa-plus-circle"></i>
+                                </div>
+                                <h3 className="font-bold text-white text-base">Generar Lote A4</h3>
+                                <p className="text-xs text-slate-400 mt-1">Crea lotes identificados para PVC y carteles.</p>
+                            </button>
+
+                            <button
+                                onClick={() => setAdminTab('templates')}
+                                className="glass-panel p-5 rounded-2xl text-left border border-purple-500/20 hover:border-purple-500/50 transition-all group"
+                            >
+                                <div className="w-10 h-10 bg-purple-600/20 text-purple-400 rounded-xl flex items-center justify-center mb-3 text-lg group-hover:scale-110 transition-transform">
+                                    <i className="fa-solid fa-swatchbook"></i>
+                                </div>
+                                <h3 className="font-bold text-white text-base">Plantillas Guardadas</h3>
+                                <p className="text-xs text-slate-400 mt-1">Reutiliza diseños guardados y envíalos al Estudio A4.</p>
+                            </button>
+
+                            <button
+                                onClick={() => setAdminTab('print')}
+                                className="glass-panel p-5 rounded-2xl text-left border border-indigo-500/20 hover:border-indigo-500/50 transition-all group"
+                            >
+                                <div className="w-10 h-10 bg-indigo-600/20 text-indigo-400 rounded-xl flex items-center justify-center mb-3 text-lg group-hover:scale-110 transition-transform">
+                                    <i className="fa-solid fa-print"></i>
+                                </div>
+                                <h3 className="font-bold text-white text-base">Estudio Impresión A4</h3>
+                                <p className="text-xs text-slate-400 mt-1">Prepara hojas A4, PVC y carteles con vista previa.</p>
+                            </button>
+
+                            <button
+                                onClick={openActivatorApp}
+                                className="glass-panel p-5 rounded-2xl text-left border border-emerald-500/20 hover:border-emerald-500/50 transition-all group"
+                            >
+                                <div className="w-10 h-10 bg-emerald-600/20 text-emerald-400 rounded-xl flex items-center justify-center mb-3 text-lg group-hover:scale-110 transition-transform">
+                                    <i className="fa-solid fa-bolt"></i>
+                                </div>
+                                <h3 className="font-bold text-white text-base">Activador</h3>
+                                <p className="text-xs text-slate-400 mt-1">Asigna y activa tarjetas NFC / QR.</p>
+                            </button>
+                        </div>
+
+
+<div className="studio-dashboard-insights"><section className="premium-panel tq-scan-chart"><div className="flex justify-between items-center"><h2 className="font-bold text-white">Actividad de escaneos</h2><span className="text-xs text-slate-400">Últimos 7 días</span></div>{serverAnalytics.dailyScans?<><div className="tq-progress-value">{scanDays.reduce((s,d)=>s+d.value,0).toLocaleString('es-CL')} <span>escaneos registrados</span></div><svg viewBox="0 0 316 120" width="100%" role="img" aria-label="Escaneos diarios de los últimos siete días"><defs><linearGradient id="tqScanFill" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#818cf8" stopOpacity=".45"/><stop offset="1" stopColor="#818cf8" stopOpacity="0"/></linearGradient></defs>{[20,40,60,80,100].map(y=><line key={y} x1="20" x2="296" y1={y} y2={y} stroke="#334155" strokeDasharray="4 4"/>)}<polygon points={'20,100 '+scanPoints.map(p=>p.join(',')).join(' ')+' 296,100'} fill="url(#tqScanFill)"/><polyline points={scanPoints.map(p=>p.join(',')).join(' ')} stroke="#818cf8" strokeWidth="2.5" fill="none"/>{scanPoints.map((p,i)=><g key={i}><circle cx={p[0]} cy={p[1]} r="3" fill="#a5b4fc"><title>{scanDays[i].label}: {scanDays[i].value}</title></circle><text x={p[0]} y="116" textAnchor="middle" fill="#94a3b8" fontSize="9">{scanDays[i].label}</text></g>)}</svg></>:<p className="text-xs text-slate-400 mt-3">Esperando estadísticas del servidor.</p>}</section>
+<section className="premium-panel tq-production-summary"><div className="flex items-center justify-between gap-2"><h2 className="font-bold text-white">Estado de producción</h2><span className="text-xs text-slate-400">Inventario actual</span></div><div className="tq-progress-value">{totalQRs?Math.round(activeQRs/totalQRs*100):0}% <span>activado</span></div><div className="tq-progress-track" role="progressbar" aria-label="Tarjetas activadas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={totalQRs?Math.round(activeQRs/totalQRs*100):0}><div style={{width:(totalQRs?activeQRs/totalQRs*100:0)+'%'}} /></div><div className="flex justify-between text-xs text-slate-400 mt-2"><span>{activeQRs} activas</span><span>{totalQRs} fabricadas</span></div></section>
+<section className="premium-panel tq-activity-panel">
+                            <div className="tq-activity-heading"><div><h2>Actividad reciente de tarjetas</h2><p>Últimos movimientos del taller</p></div><span className="tq-history-count">{recentCardActivity.length}</span></div>
+                            {recentCardActivity.length?<><ActivityRows entries={recentCardActivity.slice(0,4)} onSelect={item=>setActivityModal({item,fromHistory:false})}/><button type="button" className="tq-history-link" onClick={()=>setActivityModal({item:null})}>Ver historial completo <span aria-hidden="true">›</span></button></>:<p className="tq-activity-empty">Todavía no hay actividad en el historial de tarjetas.</p>}
+                            {activityModal&&<ActivityDialog modal={activityModal} entries={recentCardActivity} onClose={()=>setActivityModal(null)} onHistory={()=>setActivityModal({item:null})} onSelect={item=>setActivityModal({item,fromHistory:true})} onOpenCard={card=>{setActivityModal(null);openInventory('all','all',card.id)}}/>}
+                        </section>
+
+                        <section className="premium-panel"><div className="flex justify-between items-center mb-3"><h2 className="font-bold text-white">Últimos lotes</h2><button type="button" onClick={()=>setAdminTab('batch')} className="text-xs text-blue-300">Ver todos</button></div>{recentLots.length?recentLots.map(b=><button key={b.id} type="button" onClick={()=>setAdminTab('batch')} className="tq-recent-lot"><span className="flex items-center gap-2"><i className="fa-solid fa-layer-group text-indigo-400"/><strong>{b.name}</strong><span className="ml-auto text-xs text-emerald-300">{b.active}/{b.total}</span><i className="fa-solid fa-chevron-right text-slate-500"/></span><span className="tq-progress-track"><span style={{width:(b.active/b.total*100)+'%'}}/></span></button>):<p className="text-xs text-slate-400">No hay lotes emitidos.</p>}</section>
+
+</div>
+                    </div>
+                );
+            };
+
+            // 2. BATCH GENERATOR VIEW
+            // Keep the reset dialog mounted while selecting options and typing.
+            const dashboardViewLatest=useRef(DashboardView);
+            dashboardViewLatest.current=DashboardView;
+            const StableDashboardView=useMemo(()=>function StableDashboardView(){return dashboardViewLatest.current();},[]);
+
+            const BatchView = () => {
+                const [count, setCount] = useState(10);
+                const [batchName, setBatchName] = useState('Lote nuevo');
+                const [productType, setProductType] = useState('pvc-horizontal');
+                const [selectedBatchId, setSelectedBatchId] = useState('');
+                const [batchQuery,setBatchQuery] = useState('');
+                const [batchProgress,setBatchProgress] = useState('all');
+                const [batchProductFilter,setBatchProductFilter] = useState('all');
+                const [batchDateFilter,setBatchDateFilter] = useState('');
+                const [batchArchiveFilter,setBatchArchiveFilter] = useState('active');
+                const [batchMetadata,setBatchMetadata] = useState([]);
+                const [batchMetadataError,setBatchMetadataError] = useState('');
+                const [batchMetadataReady,setBatchMetadataReady] = useState(false);
+                const [batchMetadataRetry,setBatchMetadataRetry] = useState(0);
+                const [batchEditName,setBatchEditName] = useState('');
+                const [batchDescription,setBatchDescription] = useState('');
+                const [batchNotes,setBatchNotes] = useState('');
+                const [batchManageBusy,setBatchManageBusy] = useState(false);
+                const [batchTargetQuantity,setBatchTargetQuantity] = useState(1);
+                const [batchConfirmAction,setBatchConfirmAction] = useState('');
+                const [batchDeleteText,setBatchDeleteText] = useState('');
+                const [batchHistory,setBatchHistory] = useState([]);
+                const [batchHistoryStatus,setBatchHistoryStatus] = useState('idle');
+                const [batchLayout,setBatchLayout] = useState('list');
+                const [creatingBatch, setCreatingBatch] = useState(false);
+                const [createBatchOpen,setCreateBatchOpen]=useState(false);
+                const pendingReservationRequest=React.useRef(null);
+                const pendingManagementRequest=React.useRef(null);
+                const [selectedBatchTab, setSelectedBatchTab] = useState('summary');
+                const [distributionTemplateId, setDistributionTemplateId] = useState('');
+                const [distributionQty, setDistributionQty] = useState(1);
+                const [distributionBusy, setDistributionBusy] = useState(false);
+                const [bulkSelectedIds, setBulkSelectedIds] = useState([]);
+                const [bulkPickQty, setBulkPickQty] = useState(10);
+                const [bulkClientId, setBulkClientId] = useState('');
+                const [bulkBusinessName, setBulkBusinessName] = useState('');
+                const [bulkBusinessAddress, setBulkBusinessAddress] = useState('');
+                const [bulkFunctionType, setBulkFunctionType] = useState('custom_url');
+                const [bulkWifi,setBulkWifi]=useState({ssid:'',password:'',security:'WPA',confirmed:false});
+                const [bulkPlaceId, setBulkPlaceId] = useState('');
+                const [bulkUrl, setBulkUrl] = useState('');
+                const [bulkPin, setBulkPin] = useState('');
+                const [bulkBusy, setBulkBusy] = useState(false);
+                const [bulkResult, setBulkResult] = useState(null);
+
+                const formatMeta = {
+                    'pvc-horizontal': { label:'PVC horizontal · 85.6 × 54 mm', icon:'fa-address-card', perSheet:10 },
+                    'pvc-vertical': { label:'PVC vertical · 54 × 85.6 mm', icon:'fa-id-card', perSheet:10 },
+                    '10x15': { label:'Letrero 10 × 15 cm', icon:'fa-image', perSheet:2 },
+                    'magnet-horizontal': { label:'Imán horizontal · 6 × 4 cm', icon:'fa-magnet', perSheet:18 },
+                    'magnet-square': { label:'Imán cuadrado · 5 × 5 cm', icon:'fa-square', perSheet:15 }
+                };
+                const activeFormat = formatMeta[productType] || formatMeta['pvc-horizontal'];
+                const estimatedSheets = Math.ceil(Math.max(1, Number(count)||1) / activeFormat.perSheet);
+
+                useEffect(()=>{
+                    setBatchMetadataReady(false);
+                    setBatchMetadata([]);
+                    setBatchMetadataError('');
+                    if (!workshopSession) return;
+                    let live=true;
+                    workshopApi({action:'listBatches',session:workshopSession})
+                        .then(result=>{if(!Array.isArray(result.batches))throw new Error('Respuesta de lotes incompleta');if(live){setBatchMetadata(result.batches);setBatchMetadataError('');setBatchMetadataReady(true);}})
+                        .catch(error=>{if(live){setBatchMetadataReady(false);setBatchMetadataError(error.message||'No se pudo consultar la gestión de lotes.');}});
+                    return ()=>{live=false;};
+                },[workshopSession,batchMetadataRetry]);
+
+                const batchGroups = useMemo(() => {
+                    const map = new Map();
+                    qrs.filter(q=>q.batchId).forEach(card => {
+                        const id = card.batchId;
+                        if (!map.has(id)) {
+                            map.set(id, {
+                                id,
+                                name: card.batchName || 'Lote sin nombre',
+                                productType: card.productType || 'pvc-horizontal',
+                                cards: [],
+                                createdAt: card.createdAt || 0
+                            });
+                        }
+                        const group = map.get(id);
+                        group.cards.push(card);
+                        group.createdAt = Math.min(group.createdAt || card.createdAt || 0, card.createdAt || group.createdAt || 0);
+                    });
+                    batchMetadata.filter(item=>item.reserved&&!map.has(item.batchId)).forEach(item=>map.set(item.batchId,{id:item.batchId,name:item.name,productType:item.productType,cards:[],createdAt:item.createdAt||0}));
+                    return [...map.values()].map(group=>{
+                        const metadata=batchMetadata.find(item=>item.batchId===group.id);
+                        return {...group,...(metadata||{}),id:group.id,name:metadata?.name||group.name,productType:metadata?.productType||group.productType};
+                    }).sort((x,y)=>(new Date(y.createdAt||0).getTime()||0)-(new Date(x.createdAt||0).getTime()||0));
+                }, [qrs,batchMetadata]);
+
+                const visibleBatches = batchGroups.filter(batch=>{
+                    const query=batchQuery.trim().toLowerCase();
+                    const active=batch.cards.filter(card=>card.status==='active').length;
+                    const progress=active===0?'pending':active===batch.cards.length?'active':'partial';
+                    return (batchProgress==='all'||batchProgress===progress)
+                        && (batchArchiveFilter==='all'||(batchArchiveFilter==='archived'?!!batch.archived:!batch.archived))
+                        && (batchProductFilter==='all'||batch.productType===batchProductFilter)
+                        && (!batchDateFilter||(batch.createdAt && new Date(batch.createdAt)>=new Date(batchDateFilter+'T00:00:00')))
+                        && (!query||[batch.name,batch.id].some(value=>String(value).toLowerCase().includes(query)));
+                });
+
+                useEffect(()=>{
+                    if(!selectedBatchId)return;
+                    const close=event=>{if(event.key==='Escape')setSelectedBatchId('');};
+                    window.addEventListener('keydown',close);
+                    return ()=>window.removeEventListener('keydown',close);
+                },[selectedBatchId]);
+
+                const selectedBatch = batchGroups.find(batch=>batch.id===selectedBatchId) || null;
+                useEffect(()=>{
+                    if(!selectedBatchId||selectedBatchTab!=='history'||!batchMetadataReady)return;
+                    let live=true;
+                    setBatchHistoryStatus('loading');
+                    workshopApi({action:'listBatchHistory',session:workshopSession,batchId:selectedBatchId})
+                        .then(result=>{if(!Array.isArray(result.history))throw new Error('Historial incompleto');if(live){setBatchHistory(result.history);setBatchHistoryStatus('ready');}})
+                        .catch(()=>{if(live)setBatchHistoryStatus('error');});
+                    return ()=>{live=false;};
+                },[selectedBatchId,selectedBatchTab,batchMetadataReady,workshopSession]);
+                useEffect(()=>{
+                    if(!selectedBatch)return;
+                    setBatchEditName(selectedBatch.name||'');
+                    setBatchDescription(selectedBatch.description||'');
+                    setBatchNotes(selectedBatch.notes||'');
+                    setBatchTargetQuantity(selectedBatch.reserved?selectedBatch.quantity:selectedBatch.cards.length);
+                    setBatchConfirmAction('');
+                },[selectedBatchId,selectedBatch?.revision]);
+
+                const manageBatch = async (operation,payload={}) => {
+                    if(!selectedBatch||batchManageBusy||!batchMetadataReady)return;
+                    setBatchManageBusy(true);
+                    try {
+                        await queue.current;
+                        const signature=JSON.stringify([selectedBatch.id,operation,selectedBatch.revision||0,payload]);
+                        if(pendingManagementRequest.current?.signature!==signature)pendingManagementRequest.current={signature,id:crypto.randomUUID()};
+                        const result=await workshopApi({action:selectedBatch.reserved?'manageReservation':'manageBatch',session:workshopSession,batchId:selectedBatch.id,operation,expectedRevision:selectedBatch.revision||0,payload,requestId:pendingManagementRequest.current.id});
+                        if(!result.batch||result.batch.batchId!==selectedBatch.id)throw new Error('No se pudo confirmar el cambio del lote.');
+                        if(!Array.isArray(result.cards)||result.cards.some(card=>!card.id||card.batchId!==selectedBatch.id)||new Set(result.cards.map(card=>card.id)).size!==result.cards.length)throw new Error('Respuesta de tarjetas incompleta. Actualiza antes de reintentar.');
+                        if(operation==='resize'&&(selectedBatch.reserved?result.batch.quantity!==payload.quantity:result.cards.length!==payload.quantity))throw new Error('La cantidad no pudo confirmarse. Actualiza antes de reintentar.');
+                        if(operation==='issue'&&(result.batch.reserved||result.cards.length!==selectedBatch.quantity||result.cards.some(card=>!/^TQ-\d{6,}$/.test(card.serialNumber||''))))throw new Error('No se confirmó la emisión. Actualiza antes de reintentar.');
+                        if(operation==='delete'&&!result.batch.deleted)throw new Error('No se confirmó la eliminación.');
+                        pendingManagementRequest.current=null;
+                        setBatchMetadata(previous=>[...previous.filter(item=>item.batchId!==selectedBatch.id),...(result.batch.deleted?[]:[result.batch])]);
+                        if(result.batch.deleted)setSelectedBatchId('');
+                        if(Array.isArray(result.cards)){
+                            const byId=new Map(result.cards.map(card=>[card.id,card]));
+                            const mergeCards=previous=>{
+                                if(result.batch.deleted)return previous.filter(card=>card.batchId!==selectedBatch.id);
+                                const present=new Set(previous.map(card=>card.id));
+                                return [...previous.map(card=>operation==='edit'&&byId.has(card.id)?{...card,batchName:byId.get(card.id).batchName}:card),...result.cards.filter(card=>!present.has(card.id))];
+                            };
+                            last.current={...last.current,qrs:mergeCards(last.current.qrs||[])};
+                            setQrs(previous=>mergeCards(previous));
+                        }
+                        setBatchConfirmAction('');
+                        showToast('Cambio del lote guardado.','success');
+                    } catch(error) {
+                        if(error.status===409){
+                            try{const latest=await workshopApi({action:'listBatches',session:workshopSession});if(Array.isArray(latest.batches))setBatchMetadata(latest.batches);}catch{}
+                        }
+                        showToast(error.message||'No se pudo guardar el lote.','error');
+                    }
+                    finally {setBatchManageBusy(false);}
+                };
+                const selectedBatchTemplates = selectedBatch ? templates.filter(t=>t.category===selectedBatch.productType) : [];
+                const distributedCards = selectedBatch ? selectedBatch.cards.filter(card=>card.designTemplateId) : [];
+                const undistributedCards = selectedBatch ? selectedBatch.cards.filter(card=>!card.designTemplateId) : [];
+                const selectedBulkCards = selectedBatch ? selectedBatch.cards.filter(card=>bulkSelectedIds.includes(card.id)) : [];
+
+                const distributionGroups = useMemo(() => {
+                    if (!selectedBatch) return [];
+                    const map = new Map();
+                    selectedBatch.cards.forEach(card => {
+                        if (!card.designTemplateId) return;
+                        const tpl = templates.find(t=>t.id===card.designTemplateId);
+                        const key = card.designTemplateId;
+                        const row = map.get(key) || {templateId:key,name:tpl?.name||card.designTemplateName||'Plantilla',count:0};
+                        row.count++;
+                        map.set(key,row);
+                    });
+                    return [...map.values()];
+                }, [selectedBatchId, qrs, templates]);
+
+                useEffect(() => {
+                    setSelectedBatchTab('summary');
+                    setBulkSelectedIds([]);
+                    setBulkPickQty(10);
+                    setBulkResult(null);
+                    setDistributionTemplateId('');
+                    setDistributionQty(1);
+                }, [selectedBatchId]);
+
+                const saveBatchCards = async updatedCards => {
+                    if (!updatedCards.length) return;
+                    const previousById=new Map(qrs.map(card=>[card.id,card]));
+                    const assignments=updatedCards.map(card=>({id:card.id,expectedTemplateId:previousById.get(card.id)?.designTemplateId||null,templateId:card.designTemplateId||null}));
+                    const result=await workshopApi({action:'setBatchDesign',session:workshopSession,assignments});
+                    const returned=Array.isArray(result.cards)?result.cards:[];
+                    const byId=new Map(returned.map(card=>[card.id,card]));
+                    if(returned.length!==updatedCards.length || assignments.some(item=>!byId.has(item.id)||(byId.get(item.id).designTemplateId||null)!==item.templateId)) throw new Error('La distribución se envió, pero no se pudo confirmar. Actualiza antes de reintentar.');
+                    last.current={...last.current,qrs:(last.current.qrs||[]).map(card=>byId.get(card.id)||card)};
+                    setQrs(prev=>prev.map(card=>byId.get(card.id)||card));
+                };
+
+                const applyDistribution = async () => {
+                    if (!selectedBatch || distributionBusy) return;
+                    const tpl=selectedBatchTemplates.find(t=>t.id===distributionTemplateId);
+                    if (!tpl) { showToast('Selecciona una plantilla.', 'warning'); return; }
+                    const qty=Math.max(1,Math.min(Number(distributionQty)||1,undistributedCards.length));
+                    if (!undistributedCards.length) { showToast('Todo el lote ya tiene diseño asignado.', 'info'); return; }
+                    const now=Date.now();
+                    const targets=undistributedCards.slice(0,qty).map(card=>({
+                        ...card,
+                        designTemplateId:tpl.id,
+                        designTemplateName:tpl.name,
+                        designAssignedAt:now
+                    }));
+                    setDistributionBusy(true);
+                    try{
+                        await saveBatchCards(targets);
+                        setDistributionQty(1);
+                        showToast(qty+' tarjeta(s) asignadas a '+tpl.name+'.','success');
+                    }catch(e){
+                        showToast('No se pudo guardar la distribución: '+(e.message||e),'error');
+                    }finally{setDistributionBusy(false)}
+                };
+
+                const changeDistributionGroup = async (templateId, delta) => {
+                    if(!selectedBatch || distributionBusy)return;
+                    const template=selectedBatchTemplates.find(item=>item.id===templateId);
+                    const card=delta>0 ? undistributedCards[0] : selectedBatch.cards.filter(item=>item.designTemplateId===templateId).slice(-1)[0];
+                    if(!card || (delta>0 && !template)){showToast('No hay tarjetas disponibles para este cambio.','info');return;}
+                    const next={...card};
+                    if(delta>0){next.designTemplateId=template.id;next.designTemplateName=template.name;}
+                    else{delete next.designTemplateId;delete next.designTemplateName;delete next.designAssignedAt;}
+                    setDistributionBusy(true);
+                    try{await saveBatchCards([next]);showToast(delta>0?'Tarjeta agregada al diseño.':'Tarjeta devuelta a pendientes de diseño.','success');}
+                    catch(e){showToast('No se pudo actualizar la distribución: '+(e.message||e),'error');}
+                    finally{setDistributionBusy(false);}
+                };
+
+                const removeDistributionGroup = async templateId => {
+                    if (!selectedBatch || distributionBusy) return;
+                    const targets=selectedBatch.cards.filter(card=>card.designTemplateId===templateId).map(card=>{
+                        const next={...card};
+                        delete next.designTemplateId; delete next.designTemplateName; delete next.designAssignedAt;
+                        return next;
+                    });
+                    if(!targets.length)return;
+                    setDistributionBusy(true);
+                    try{await saveBatchCards(targets);showToast('Distribución retirada.','success')}
+                    catch(e){showToast('No se pudo actualizar el lote.','error')}
+                    finally{setDistributionBusy(false)}
+                };
+
+                const clearDistribution = async () => {
+                    if (!selectedBatch || distributionBusy) return;
+                    const targets=selectedBatch.cards.filter(card=>card.designTemplateId).map(card=>{
+                        const next={...card};
+                        delete next.designTemplateId; delete next.designTemplateName; delete next.designAssignedAt;
+                        return next;
+                    });
+                    if(!targets.length)return;
+                    setDistributionBusy(true);
+                    try{await saveBatchCards(targets);showToast('Distribución del lote limpiada.','success')}
+                    catch(e){showToast('No se pudo limpiar la distribución.','error')}
+                    finally{setDistributionBusy(false)}
+                };
+
+                const selectBulkCount = countToSelect => {
+                    if (!selectedBatch) return;
+                    const source=selectedBatch.cards.filter(card=>card.status!=='active');
+                    if(!source.length){setBulkSelectedIds([]);showToast('No hay tarjetas pendientes en este lote.','info');return;}
+                    const amount=countToSelect==='all' ? source.length : Math.max(1,Math.min(Number(countToSelect)||1,source.length));
+                    setBulkSelectedIds(source.slice(0,amount).map(card=>card.id));
+                };
+
+                const selectBulkByTemplate = templateId => {
+                    if (!selectedBatch) return;
+                    setBulkSelectedIds(selectedBatch.cards.filter(card=>card.designTemplateId===templateId).map(card=>card.id));
+                };
+
+                const bulkDeviceApi = async payload => {
+                    const response=await fetch('https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-device-activation',{
+                        method:'POST',
+                        headers:{'Content-Type':'application/json','apikey':'sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3'},
+                        body:JSON.stringify(payload)
+                    });
+                    const result=await response.json();
+                    if(!response.ok||!result.ok)throw new Error(result.error||'Solicitud rechazada');
+                    return result;
+                };
+
+                const activateSelectedBatchCards = async () => {
+                    if (!selectedBatch || bulkBusy || !selectedBulkCards.length) return;
+                    const credential=localStorage.getItem('tocaqui_device_credential_v1')||'';
+                    if(!credential){showToast('Este navegador no está autorizado.','error');return}
+                    if(!/^[0-9]{4}$/.test(bulkPin)){showToast('Ingresa el PIN de 4 dígitos.','warning');return}
+                    if(!bulkBusinessName.trim()){showToast('Ingresa el nombre del negocio.','warning');return}
+                    let finalUrl='';
+                    const bulkIsUrl=['custom_url','payment','wifi_guest'].includes(bulkFunctionType);
+                    if(bulkIsUrl){
+                        finalUrl=bulkFunctionType==='wifi_guest'?window.TocaquiDestinations.wifiUrl(bulkWifi.ssid,bulkWifi.password,bulkWifi.security,bulkWifi.confirmed):bulkFunctionType==='payment'?window.TocaquiDestinations.paymentUrl(bulkUrl):sanitizeUrl(bulkUrl);
+                        if(!/^https:\/\//i.test(finalUrl)){showToast('Ingresa una URL HTTPS válida.','warning');return}
+                    }else{
+                        if(bulkPlaceId.trim().length<8){showToast('Ingresa un Google Place ID válido.','warning');return}
+                        finalUrl='https://search.google.com/local/writereview?placeid='+encodeURIComponent(bulkPlaceId.trim());
+                    }
+                    const now=Date.now();
+                    const client=clients.find(c=>c.id===bulkClientId);
+                    const cards=selectedBulkCards.map(card=>{
+                        const history=[...(card.history||[])];
+                        if(finalUrl!==card.dynamicUrl)history.push({timestamp:now,type:'update',description:'Destino actualizado por activación masiva'});
+                        if(bulkClientId&&bulkClientId!==card.clientId)history.push({timestamp:now,type:'assignment',description:'Asignada a cliente: '+(client?.name||bulkClientId)});
+                        history.push({timestamp:now,type:'activation',description:'Activación masiva · '+bulkFunctionType});
+                        return {
+                            ...card,
+                            status:'active',
+                            clientId:bulkClientId||card.clientId||null,
+                            businessName:bulkBusinessName.trim(),
+                            businessAddress:bulkBusinessAddress.trim(),
+                            placeId:bulkIsUrl?null:bulkPlaceId.trim(),
+                            functionType:bulkIsUrl?'custom_url':bulkFunctionType,
+                            destinationType:bulkFunctionType,
+                            dynamicUrl:finalUrl,
+                            updatedAt:now,
+                            history
+                        };
+                    });
+                    setBulkBusy(true);setBulkResult(null);
+                    try{
+                        const result=await bulkDeviceApi({action:'bulkActivate',credential,pin:bulkPin,cards});
+                        const returned=(result.successes||[]).map(row=>row.card).filter(Boolean);
+                        const byId=new Map(returned.map(card=>[card.id,card]));
+                        if(returned.length){
+                            setQrs(prev=>prev.map(card=>byId.get(card.id)||card));
+                            last.current={...last.current,qrs:(last.current.qrs||[]).map(card=>byId.get(card.id)||card)};
+                        }
+                        setBulkResult({requested:result.requested||cards.length,successCount:result.successCount||0,failureCount:result.failureCount||0,failures:result.failures||[],at:Date.now()});
+                        setBulkPin('');
+                        if((result.failureCount||0)===0)showToast((result.successCount||0)+' tarjetas activadas correctamente.','success');
+                        else showToast((result.successCount||0)+' correctas · '+(result.failureCount||0)+' con error.','warning');
+                    }catch(e){
+                        setBulkResult({requested:cards.length,successCount:0,failureCount:cards.length,failures:[{error:e.message||String(e)}],at:Date.now()});
+                        showToast('No se completó la activación masiva: '+(e.message||e),'error');
+                    }finally{setBulkBusy(false)}
+                };
+
+                const openBatchInPrint = batch => {
+                    if (!batch) return;
+                    setPrintComposition([]);
+                    setSelectedQrIdsForSheet([]);
+                    try{sessionStorage.setItem('tocaqui_print_locked_batch_v1',batch.id)}catch{}
+                    setPrintConfig(prev=>({...prev,templateType:batch.productType||'pvc-vertical'}));
+                    setAdminTab('print');
+                };
+
+                const handleCreateBatch = async event => {
+                    event.preventDefault();
+                    if (creatingBatch||!batchMetadataReady) return;
+                    setCreatingBatch(true);
+                    try {
+                        const quantity=Number(count);
+                        if(!Number.isInteger(quantity)||quantity<1||quantity>500)throw new Error('Cantidad inválida (1 a 500).');
+                        const signature=JSON.stringify([batchName.trim(),productType,quantity]);
+                        if(pendingReservationRequest.current?.signature!==signature)pendingReservationRequest.current={signature,id:crypto.randomUUID()};
+                        const result=await workshopApi({action:'createBatchReservation',session:workshopSession,name:batchName.trim(),productType,quantity,requestId:pendingReservationRequest.current.id});
+                        if(!result.batch?.batchId||!result.batch.reserved||result.batch.quantity!==quantity||!Array.isArray(result.cards)||result.cards.length)throw new Error('No se confirmó la reserva. Actualiza antes de reintentar.');
+                        pendingReservationRequest.current=null;
+                        setBatchMetadata(previous=>[...previous,result.batch]);
+                        setCreateBatchOpen(false);setSelectedBatchId(result.batch.batchId);
+                        setBatchName('Lote nuevo');
+                        showToast('Reserva creada. Emite las tarjetas cuando estés listo.','success');
+                    } catch(error){
+                        showToast(error.message||'No se pudo crear la reserva.','error');
+                    } finally {
+                        setCreatingBatch(false);
+                    }
+                };
+
+                return (
+                    <div className="tocaqui-operation-page max-w-6xl mx-auto space-y-5">
+                        <BackToDashboardButton />
+
+                        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+                            <div>
+                                <div className="text-[10px] uppercase tracking-[.18em] text-blue-300 font-bold mb-1">Fabricación & trazabilidad</div>
+                                <h1 className="text-2xl font-bold text-white tracking-tight">Centro de Lotes</h1>
+                                <p className="text-slate-400 text-sm mt-1">Crea, revisa y prepara lotes de tarjetas con TAG únicos antes de asignar diseños o destinos.</p>
+                            </div>
+                            <div className="text-xs text-slate-500">
+                                <span className="text-white font-semibold">{batchGroups.length}</span> lotes · <span className="text-white font-semibold">{qrs.filter(q=>q.batchId).length}</span> tarjetas
+                            </div>
+                        </div>
+
+                        <div className="rounded-2xl border border-slate-800 bg-slate-900/55 overflow-hidden">
+                            <div className="studio-batch-list">
+                                {createBatchOpen&&<TqTopDialog label="Crear nuevo lote" onClose={()=>{if(!creatingBatch)setCreateBatchOpen(false)}}><section className="studio-batch-create p-4 sm:p-5">
+                                    <div className="mb-4">
+                                        <div className="studio-modal-title"><h2 className="text-lg font-bold text-white">Crear nuevo lote</h2><button type="button" aria-label="Cerrar" disabled={creatingBatch} className="tq-dialog-close" onClick={()=>setCreateBatchOpen(false)}>×</button></div>
+                                        <p className="text-[11px] text-slate-500 mt-1">Primero reserva la cantidad. Los TAG se generan al emitir las tarjetas desde el detalle.</p>
+                                    </div>
+
+                                    <form onSubmit={handleCreateBatch} className="space-y-4">
+                                        <div>
+                                            <label htmlFor="batch-name" className="block text-xs font-semibold text-slate-300 mb-1.5">Nombre del lote</label>
+                                            <input id="batch-name" type="text" maxLength="80" required value={batchName} onChange={e=>setBatchName(e.target.value)} placeholder="Ej. Pedido Restaurante Tokio" className="w-full glass-input px-3.5 py-2.5 rounded-xl text-sm" />
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-xs font-semibold text-slate-300 mb-1.5">Formato</label>
+                                            <div className="tq-choice-table ">
+                                                {Object.entries(formatMeta).map(([value,meta])=>(
+                                                    <button key={value} type="button" aria-pressed={productType===value} onClick={()=>setProductType(value)} className={`rounded-xl border px-2 py-2.5 text-center ${productType===value?'border-blue-400 bg-blue-500/15 text-white':'border-slate-700 bg-slate-950/40 text-slate-400'}`}>
+                                                        <i className={`fa-solid ${meta.icon} block mb-1 text-blue-300`}></i>
+                                                        <span className="block text-[10px] font-semibold leading-tight">{meta.label}</span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                                                <label className="text-xs font-semibold text-slate-300">Cantidad</label>
+                                                <span className="text-[10px] text-slate-500">{activeFormat.perSheet} por A4 · aprox. {estimatedSheets} hoja(s)</span>
+                                            </div>
+                                            <input type="number" min="1" max="500" value={count} onChange={e=>setCount(Math.max(1,Math.min(500,parseInt(e.target.value)||1)))} className="w-full glass-input px-3.5 py-2.5 rounded-xl font-mono text-lg font-bold" required />
+                                            <div className="flex flex-wrap gap-1.5 mt-2">
+                                                {[2,5,10,20,50,100,200].map(val=>(
+                                                    <button key={val} type="button" onClick={()=>setCount(val)} className={`min-w-10 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border ${count===val?'border-blue-400 bg-blue-500/20 text-blue-200':'border-slate-700 text-slate-400'}`}>{val}</button>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        <div className="rounded-xl bg-slate-950/45 border border-slate-800 px-3 py-2.5 flex items-center justify-between gap-3">
+                                            <div>
+                                                <div className="text-[10px] uppercase tracking-wider text-slate-500">Resumen</div>
+                                                <div className="text-xs text-slate-300 mt-0.5">{count} tarjetas por emitir · {activeFormat.label}</div>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className="text-lg font-bold text-white">{estimatedSheets}</div>
+                                                <div className="text-[9px] text-slate-500">A4 aprox.</div>
+                                            </div>
+                                        </div>
+
+                                        {batchMetadataError&&<div role="alert" className="text-xs text-rose-300">No se pudo cargar la gestión de lotes: {batchMetadataError} <button type="button" onClick={()=>setBatchMetadataRetry(value=>value+1)} className="underline font-semibold">Reintentar</button></div>}
+
+                                        <button type="submit" disabled={creatingBatch||!batchMetadataReady} className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold text-sm">
+                                            {creatingBatch?<><i className="fa-solid fa-spinner fa-spin mr-2"></i>Creando reserva…</>:<><i className="fa-solid fa-layer-group mr-2"></i>Reservar lote de {count}</>}
+                                        </button>
+                                    </form>
+                                </section></TqTopDialog>}
+
+                                <section className="min-w-0">
+                                    <div className="px-4 sm:px-5 py-3 border-b border-slate-800 flex items-center justify-between">
+                                        <div>
+                                            <h2 className="text-sm font-bold text-white">Lotes recientes</h2>
+                                            <p className="text-[11px] text-slate-500">Pulsa un lote para ver su detalle.</p>
+                                        </div><button type="button" className="studio-primary" onClick={()=>setCreateBatchOpen(true)}><i className="fa-solid fa-plus"/> Nuevo lote</button>
+                                    </div>
+
+                                    <div className="premium-toolbar">
+                                        <input aria-label="Buscar lotes" placeholder="Buscar por nombre o ID" value={batchQuery} onChange={event=>setBatchQuery(event.target.value)} className="glass-input"/>
+                                        <InternalSelect label="Estado del lote" value={batchProgress} onChange={setBatchProgress} options={[["all","Todos los estados"],["pending","Sin activaciones"],["partial","En progreso"],["active","Completos"]]} />
+                                        <InternalSelect label="Archivo del lote" value={batchArchiveFilter} onChange={setBatchArchiveFilter} options={[["active","Lotes vigentes"],["archived","Archivados"],["all","Todos los lotes"]]} />
+                                        <InternalSelect label="Filtrar lotes por producto" value={batchProductFilter} onChange={setBatchProductFilter} options={[["all","Todos los productos"],...Object.entries(formatMeta).map(([id,meta])=>[id,meta.label])]} />
+                                        <input type="date" aria-label="Filtrar lotes desde fecha" value={batchDateFilter} onChange={event=>setBatchDateFilter(event.target.value)} className="glass-input" />
+                                        <button type="button" className="premium-toggle" aria-pressed={batchLayout==='grid'} onClick={()=>setBatchLayout(value=>value==='grid'?'list':'grid')}>Vista de tarjetas</button>
+                                    </div>
+                                    {visibleBatches.length ? (
+                                        <div className={batchLayout==='grid'?'premium-batch-grid':'divide-y divide-slate-800'}>
+                                            {visibleBatches.map(batch=>{
+                                                const meta=formatMeta[batch.productType]||formatMeta['pvc-vertical'];
+                                                const active=batch.cards.filter(card=>card.status==='active').length;
+                                                const pending=batch.cards.length-active;
+                                                return (
+                                                    <button type="button" key={batch.id} onClick={()=>setSelectedBatchId(batch.id)} className="w-full px-4 sm:px-5 py-3.5 text-left hover:bg-slate-800/35 transition-colors">
+                                                        <div className="grid grid-cols-[1fr_auto] gap-3 items-center">
+                                                            <div className="min-w-0">
+                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                    <span className="text-sm font-semibold text-white truncate">{batch.name}</span>
+                                                                    <span className="text-[9px] rounded-full border border-slate-700 px-2 py-0.5 text-slate-400">{meta.label}</span>
+                                                                </div>
+                                                                <div className="text-[10px] text-slate-500 font-mono mt-1 truncate">{batch.id}</div>
+                                                                <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] mt-1.5">
+                                                                    <span className="text-slate-300">{batch.reserved?batch.quantity:batch.cards.length} tarjetas{batch.reserved?' · Reserva':''}</span>
+                                                                    <span className="text-emerald-300">{active} activas</span>
+                                                                    <span className="text-amber-300">{pending} pendientes</span>
+                                                                    <span className="text-slate-500">{batch.createdAt?new Date(batch.createdAt).toLocaleDateString('es-CL'):'Sin fecha'}</span>
+                                                                </div>
+                                                            </div>
+                                                            <i className="fa-solid fa-chevron-right text-slate-600"></i>
+                                                        </div>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    ) : (
+                                        <div className="p-8 text-center text-sm text-slate-500">{batchGroups.length?"No hay lotes con estos filtros.":"Aún no hay lotes creados."}</div>
+                                    )}
+                                </section>
+                            </div>
+                        </div>
+
+                        
+
+                        {selectedBatch && (
+                            <div className="fixed inset-0 z-[90] bg-black/65 backdrop-blur-sm no-print" onClick={()=>setSelectedBatchId('')}>
+                                <aside role="dialog" aria-modal="true" aria-label="Detalle del lote" className="absolute inset-0 w-full bg-slate-950 overflow-y-auto overscroll-contain" onClick={e=>e.stopPropagation()}>
+                                    <div className="sticky top-0 z-20 bg-slate-950/95 backdrop-blur border-b border-slate-800">
+                                        <div className="px-4 sm:px-5 py-4 flex items-center justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <div className="text-[10px] uppercase tracking-[.18em] text-blue-300 font-bold">Centro operativo del lote</div>
+                                                <h3 className="text-lg font-bold text-white truncate mt-0.5">{selectedBatch.name}</h3>
+                                                <div className="text-[10px] font-mono text-slate-500 truncate mt-0.5">{selectedBatch.id}</div>
+                                            </div>
+                                            <button type="button" autoFocus aria-label="Cerrar detalle del lote" onClick={()=>setSelectedBatchId('')} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300"><i className="fa-solid fa-xmark"></i></button>
+                                        </div>
+                                        <div className="px-3 sm:px-5 overflow-x-auto">
+                                            <div className="flex min-w-max gap-1 pb-2">
+                                                {[
+                                                    ['summary','Resumen','fa-list-check'],
+                                                    ['edit','Editar','fa-pen'],
+                                                    ['history','Historial','fa-clock-rotate-left'],
+                                                    ['distribution','Distribución','fa-swatchbook'],
+                                                    ['activation','Activación','fa-bolt'],
+                                                    ['print','Impresión','fa-print'],
+                                                    ['verification','Verificación','fa-shield-halved']
+                                                ].filter(tab=>!selectedBatch.reserved||['summary','edit','history'].includes(tab[0])).map(tab=>(
+                                                    <button key={tab[0]} type="button" onClick={()=>setSelectedBatchTab(tab[0])}
+                                                        className={selectedBatchTab===tab[0]?'px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold':'px-3 py-2 rounded-lg text-slate-400 hover:bg-slate-800 text-xs font-semibold'}>
+                                                        <i className={'fa-solid '+tab[2]+' mr-1.5'}></i>{tab[1]}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {(()=>{
+                                        const meta=formatMeta[selectedBatch.productType]||formatMeta['pvc-vertical'];
+                                        const total=selectedBatch.reserved?selectedBatch.quantity:selectedBatch.cards.length;
+                                        const active=selectedBatch.cards.filter(card=>card.status==='active').length;
+                                        const pending=total-active;
+                                        const clientCount=new Set(selectedBatch.cards.map(card=>card.clientId).filter(Boolean)).size;
+                                        const uniqueTags=new Set(selectedBatch.cards.map(card=>card.trackingCode||card.id)).size;
+                                        const duplicateTags=selectedBatch.reserved?0:Math.max(0,total-uniqueTags);
+                                        const distributionPercent=total?Math.round(distributedCards.length/total*100):0;
+                                        return (
+                                            <div className="p-4 sm:p-5">
+                                                {selectedBatchTab==='summary'&&(
+                                                    <div className="space-y-5">
+                                                        {selectedBatch.reserved&&<p className="rounded-xl border border-cyan-500/30 p-3 text-sm text-cyan-200">Reserva sin TAG emitidos. Puedes cambiar la cantidad o eliminarla antes de generar las tarjetas.</p>}
+                                                        <div className="grid grid-cols-4 gap-3 border-b border-slate-800 pb-5">
+                                                            <div><div className="text-2xl font-bold text-white">{total}</div><div className="text-[10px] text-slate-500">Tarjetas</div></div>
+                                                            <div><div className="text-2xl font-bold text-emerald-300">{active}</div><div className="text-[10px] text-slate-500">Activas</div></div>
+                                                            <div><div className="text-2xl font-bold text-amber-300">{pending}</div><div className="text-[10px] text-slate-500">Pendientes</div></div>
+                                                            <div><div className="text-2xl font-bold text-cyan-300">{distributedCards.length}</div><div className="text-[10px] text-slate-500">Con diseño</div></div>
+                                                        </div>
+
+                                                        <div className="divide-y divide-slate-800 text-sm">
+                                                            <div className="py-3 flex justify-between gap-3"><span className="text-slate-500">Formato</span><span className="text-slate-200 font-semibold">{meta.label}</span></div>
+                                                            <div className="py-3 flex justify-between gap-3"><span className="text-slate-500">Hojas A4 estimadas</span><span className="text-slate-200">{Math.ceil(total/meta.perSheet)}</span></div>
+                                                            <div className="py-3 flex justify-between gap-3"><span className="text-slate-500">Creado</span><span className="text-slate-200">{selectedBatch.createdAt?new Date(selectedBatch.createdAt).toLocaleString('es-CL'):'Sin fecha'}</span></div>
+                                                            <div className="py-3 flex justify-between gap-3"><span className="text-slate-500">Clientes asociados</span><span className="text-slate-200">{clientCount}</span></div>
+                                                            <div className="py-3 flex justify-between gap-3"><span className="text-slate-500">Identidades TAG</span><span className={duplicateTags?'text-rose-300 font-semibold':'text-emerald-300 font-semibold'}>{selectedBatch.reserved?'Aún no emitidas':duplicateTags?duplicateTags+' duplicado(s)':'Todos únicos'}</span></div>
+                                                        </div>
+
+                                                        <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                                                            <button type="button" onClick={()=>setSelectedBatchTab('edit')} className="flex-1 rounded-xl border border-blue-500/40 px-4 py-3 text-sm font-bold text-blue-200 tq-action-edit"><i className="fa-solid fa-pen mr-2"></i>Editar lote</button>
+                                                            {!selectedBatch.reserved&&<button type="button" onClick={()=>setSelectedBatchTab('distribution')} className="flex-1 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-4 py-3 text-sm font-bold text-white">Distribuir diseños</button>}
+                                                            {!selectedBatch.reserved&&<button type="button" onClick={()=>setSelectedBatchTab('activation')} className="flex-1 rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-3 text-sm font-bold text-white">Activar tarjetas</button>}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {selectedBatchTab==='edit'&&(
+                                                    <div className="space-y-4">
+                                                        <div><h4 className="text-base font-bold text-white">Editar lote</h4><p className="text-xs text-slate-400 mt-1">Los identificadores, números y enlaces de las tarjetas se conservan.</p></div>
+                                                        {batchMetadataError&&<p role="alert" className="text-rose-300 text-sm">No está disponible la gestión de lotes: {batchMetadataError}</p>}
+                                                        <label className="block text-xs text-slate-300">Nombre<input className="glass-input w-full mt-1" maxLength="80" value={batchEditName} onChange={e=>setBatchEditName(e.target.value)}/></label>
+                                                        <label className="block text-xs text-slate-300">Descripción<textarea className="glass-input w-full mt-1" maxLength="1000" value={batchDescription} onChange={e=>setBatchDescription(e.target.value)}/></label>
+                                                        <label className="block text-xs text-slate-300">Observaciones<textarea className="glass-input w-full mt-1" maxLength="2000" value={batchNotes} onChange={e=>setBatchNotes(e.target.value)}/></label>
+                                                        <button type="button" disabled={!batchMetadataReady||batchManageBusy||!batchEditName.trim()||(selectedBatch.reserved&&selectedBatch.archived)} onClick={()=>manageBatch('edit',{name:batchEditName.trim(),description:batchDescription,notes:batchNotes})} className="w-full rounded-xl bg-blue-600 disabled:opacity-40 px-4 py-3 text-sm font-bold text-white">{batchManageBusy?'Guardando…':'Guardar cambios'}</button>
+                                                        <div className="border-t border-slate-800 pt-4 space-y-2"><label className="block text-xs text-slate-300">Cantidad total de tarjetas<input type="number" min={selectedBatch.reserved?1:selectedBatch.cards.length} max="500" step="1" className="glass-input w-full mt-1" value={batchTargetQuantity} onChange={e=>setBatchTargetQuantity(Number(e.target.value))}/></label><p className="text-xs text-slate-400">{selectedBatch.reserved?'Puedes aumentar o reducir la reserva antes de emitir las tarjetas.':'Solo se permite aumentar la cantidad. Las tarjetas existentes conservan sus identificadores y enlaces.'}</p><button type="button" disabled={!batchMetadataReady||batchManageBusy||selectedBatch.archived||!Number.isInteger(batchTargetQuantity)||batchTargetQuantity<1||batchTargetQuantity>500||(selectedBatch.reserved?batchTargetQuantity===selectedBatch.quantity:batchTargetQuantity<=selectedBatch.cards.length)} onClick={()=>manageBatch('resize',{quantity:batchTargetQuantity})} className="w-full rounded-xl border border-blue-500/40 disabled:opacity-40 px-4 py-3 text-sm font-bold text-blue-200">{selectedBatch.reserved?'Guardar cantidad':'Agregar '+Math.max(0,batchTargetQuantity-selectedBatch.cards.length)+' tarjetas'}</button></div>
+                                                        {!selectedBatch.reserved&&!batchConfirmAction&&<button type="button" disabled={!batchMetadataReady||batchManageBusy} onClick={()=>{setBatchDeleteText('');setBatchConfirmAction('delete')}} className="w-full rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm font-bold text-rose-200 tq-action-danger">Eliminar lote</button>}
+                                                        {selectedBatch.reserved&&!batchConfirmAction&&<div className="flex gap-2"><button type="button" disabled={batchManageBusy||selectedBatch.archived} onClick={()=>setBatchConfirmAction('issue')} className="flex-1 rounded-xl bg-cyan-600 disabled:opacity-40 px-4 py-3 text-sm font-bold text-white">Emitir tarjetas</button><button type="button" disabled={batchManageBusy} onClick={()=>setBatchConfirmAction('delete')} className="flex-1 rounded-xl border border-rose-500/40 px-4 py-3 text-sm text-rose-200">Eliminar reserva</button></div>}
+                                                        {!batchConfirmAction?<button type="button" disabled={!batchMetadataReady||batchManageBusy} onClick={()=>setBatchConfirmAction(selectedBatch.archived?'restore':'archive')} className="w-full rounded-xl border border-slate-700 disabled:opacity-40 px-4 py-3 text-sm text-slate-200">{selectedBatch.archived?'Restaurar lote':'Archivar lote'}</button>:<div role="alert" className="rounded-xl border border-amber-500/30 p-4 text-sm text-amber-100"><p>{batchConfirmAction==='issue'?'Al emitir se generan los TAG permanentes. La eliminación posterior requiere confirmación y tarjetas sin activar. ¿Continuar?':batchConfirmAction==='delete'?'¿Eliminar definitivamente este lote y sus tarjetas?':`¿${batchConfirmAction==='archive'?'Archivar':'Restaurar'} este lote?`}</p>{batchConfirmAction==='delete'&&<input className="glass-input w-full mt-3" autoComplete="off" placeholder="ELIMINAR LOTE" value={batchDeleteText} onChange={e=>setBatchDeleteText(e.target.value)}/>}<div className="flex gap-2 mt-3"><button type="button" disabled={batchManageBusy||(batchConfirmAction==='delete'&&batchDeleteText!=='ELIMINAR LOTE')} onClick={()=>manageBatch(batchConfirmAction,batchConfirmAction==='delete'?{confirmation:batchDeleteText}:{})} className="rounded-lg bg-blue-600 px-3 py-2">Confirmar</button><button type="button" onClick={()=>setBatchConfirmAction('')} className="rounded-lg border border-slate-600 px-3 py-2">Cancelar</button></div></div>}
+                                                    </div>
+                                                )}
+
+                                                {selectedBatchTab==='history'&&(
+                                                    <div className="space-y-4"><div><h4 className="text-base font-bold text-white">Historial del lote</h4><p className="text-xs text-slate-400 mt-1">Se muestran las modificaciones registradas desde la incorporación de esta gestión.</p></div>
+                                                        {!batchMetadataReady&&<p className="text-sm text-slate-400">La gestión de lotes no está disponible.</p>}
+                                                        {batchMetadataReady&&batchHistoryStatus==='loading'&&<p className="text-sm text-slate-400">Cargando historial…</p>}
+                                                        {batchMetadataReady&&batchHistoryStatus==='error'&&<p role="alert" className="text-sm text-rose-300">No se pudo cargar el historial. Cierra y vuelve a abrir esta pestaña para reintentar.</p>}
+                                                        {batchMetadataReady&&batchHistoryStatus==='ready'&&(batchHistory.length?<ul className="divide-y divide-slate-800">{batchHistory.map(event=><li key={event.id} className="py-3"><div className="text-sm text-slate-100">{({createReservation:'Reserva creada',edit:'Información actualizada',archive:'Lote archivado',restore:'Lote restaurado',resize:'Cantidad modificada',issue:'Tarjetas emitidas',delete:'Reserva eliminada'})[event.operation]||'Modificación del lote'}</div><div className="text-xs text-slate-500 mt-1">{event.createdAt?new Date(event.createdAt).toLocaleString('es-CL'):'Sin fecha'}</div></li>)}</ul>:<p className="text-sm text-slate-400">Aún no hay modificaciones registradas.</p>)}
+                                                    </div>
+                                                )}
+
+                                                {selectedBatchTab==='distribution'&&(
+                                                    <div className="space-y-5">
+                                                        <div className="flex items-end justify-between gap-3 border-b border-slate-800 pb-4">
+                                                            <div>
+                                                                <h4 className="text-base font-bold text-white">Distribución de diseños</h4>
+                                                                <p className="text-xs text-slate-500 mt-1">Asigna plantillas a TAG únicos sin modificar su QR ni su destino.</p>
+                                                            </div>
+                                                            <div className="text-right">
+                                                                <div className="text-xl font-bold text-cyan-300">{distributedCards.length}/{total}</div>
+                                                                <div className="text-[10px] text-slate-500">{distributionPercent}% distribuido</div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px] gap-2">
+                                                            <TocaquiPicker
+                                                                label="Plantilla"
+                                                                value={distributionTemplateId}
+                                                                onChange={setDistributionTemplateId}
+                                                                placeholder="Seleccionar plantilla"
+                                                                searchPlaceholder="Buscar plantilla…"
+                                                                tone="violet"
+                                                                icon="fa-swatchbook"
+                                                                options={[{value:'',label:'Sin plantilla seleccionada',subLabel:'Elige un diseño para distribuir',icon:'fa-ban'},...selectedBatchTemplates.map(t=>({value:t.id,label:t.name,subLabel:t.category,thumb:t.frontBg}))]}
+                                                            />
+                                                            <input type="number" min="1" max={Math.max(1,undistributedCards.length)} value={distributionQty} onChange={e=>setDistributionQty(Math.max(1,Number(e.target.value)||1))} className="glass-input rounded-xl px-3 py-3 text-center font-bold" />
+                                                        </div>
+                                                        <div className="flex flex-wrap gap-1.5">
+                                                            {[2,5,10,20,50,100,200].filter(n=>n<=Math.max(undistributedCards.length,2)).map(n=><button key={n} type="button" onClick={()=>setDistributionQty(Math.min(n,Math.max(1,undistributedCards.length)))} className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-[11px] text-slate-300">{n}</button>)}
+                                                            {undistributedCards.length>0&&<button type="button" onClick={()=>setDistributionQty(undistributedCards.length)} className="rounded-lg border border-cyan-500/30 px-2.5 py-1.5 text-[11px] text-cyan-300">Restantes {undistributedCards.length}</button>}
+                                                        </div>
+                                                        <button type="button" disabled={distributionBusy||!distributionTemplateId||!undistributedCards.length} onClick={applyDistribution} className="w-full rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 px-4 py-3 text-sm font-bold text-white">
+                                                            {distributionBusy?'Guardando…':'Asignar '+Math.min(Number(distributionQty)||1,undistributedCards.length)+' diseño(s)'}
+                                                        </button>
+
+                                                        <div className="border-t border-slate-800 pt-3">
+                                                            <div className="flex items-center justify-between mb-2">
+                                                                <span className="text-[11px] uppercase tracking-wider font-bold text-slate-500">Distribución actual</span>
+                                                                {distributionGroups.length>0&&<button type="button" onClick={clearDistribution} disabled={distributionBusy} className="text-[11px] text-rose-300">Limpiar todo</button>}
+                                                            </div>
+                                                            {distributionGroups.length ? (
+                                                                <div className="divide-y divide-slate-800">
+                                                                    {distributionGroups.map(group=>(
+                                                                        <div key={group.templateId} className="py-3 flex items-center justify-between gap-3">
+                                                                            <div className="min-w-0"><div className="text-sm font-semibold text-white truncate">{group.name}</div><div className="text-[10px] text-slate-500">{group.count} TAG asignado(s)</div></div>
+                                                                            <div className="flex items-center gap-1"><button type="button" aria-label={'Quitar una tarjeta de '+group.name} onClick={()=>changeDistributionGroup(group.templateId,-1)} disabled={distributionBusy} className="w-8 h-8 rounded-lg border border-slate-700 text-slate-200 disabled:opacity-40">−</button><span className="w-8 text-center text-lg font-bold text-cyan-300">{group.count}</span><button type="button" aria-label={'Agregar una tarjeta a '+group.name} onClick={()=>changeDistributionGroup(group.templateId,1)} disabled={distributionBusy||!undistributedCards.length} className="w-8 h-8 rounded-lg border border-slate-700 text-slate-200 disabled:opacity-40">+</button><button type="button" aria-label={'Quitar todas las tarjetas de '+group.name} onClick={()=>removeDistributionGroup(group.templateId)} disabled={distributionBusy} className="w-8 h-8 rounded-lg text-rose-300 hover:bg-rose-500/10"><i className="fa-solid fa-xmark"></i></button></div>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            ) : <div className="py-6 text-center text-xs text-slate-500">Todavía no has distribuido diseños en este lote.</div>}
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {selectedBatchTab==='activation'&&(
+                                                    <div className="space-y-5">
+                                                        <div className="border-b border-slate-800 pb-4">
+                                                            <div className="flex items-end justify-between gap-3">
+                                                                <div><h4 className="text-base font-bold text-white">Activación masiva</h4><p className="text-xs text-slate-500 mt-1">Selecciona cualquier cantidad y aplica un mismo negocio/destino sin cambiar los TAG.</p></div>
+                                                                <div className="text-right"><div className="text-xl font-bold text-blue-300">{bulkSelectedIds.length}</div><div className="text-[10px] text-slate-500">seleccionadas</div></div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div>
+                                                            <div className="text-[11px] font-semibold text-slate-400 mb-2">Cantidad rápida</div>
+                                                            <div className="flex flex-wrap gap-1.5">
+                                                                {[2,5,10,20,50,100,200].filter(n=>n<=Math.max(selectedBatch.cards.length,2)).map(n=><button key={n} type="button" onClick={()=>selectBulkCount(n)} className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-[11px] text-slate-300">{n}</button>)}
+                                                                <button type="button" onClick={()=>selectBulkCount('all')} className="rounded-lg border border-blue-500/30 px-2.5 py-1.5 text-[11px] text-blue-300">Todo pendiente</button>
+                                                                <button type="button" onClick={()=>setBulkSelectedIds(selectedBatch.cards.map(card=>card.id))} className="rounded-lg border border-violet-500/30 px-2.5 py-1.5 text-[11px] text-violet-300">Todo el lote</button>
+                                                            </div>
+                                                            <div className="grid grid-cols-[110px_1fr] gap-2 mt-2">
+                                                                <input type="number" min="1" max={selectedBatch.cards.length} value={bulkPickQty} onChange={e=>setBulkPickQty(Math.max(1,Math.min(selectedBatch.cards.length,Number(e.target.value)||1)))} className="glass-input rounded-xl px-3 py-2.5 text-center text-sm font-bold"/>
+                                                                <button type="button" onClick={()=>selectBulkCount(bulkPickQty)} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs font-semibold text-slate-200">Seleccionar cantidad</button>
+                                                            </div>
+                                                            {distributionGroups.length>0&&<div className="flex flex-wrap gap-1.5 mt-2">{distributionGroups.map(group=><button key={group.templateId} type="button" onClick={()=>selectBulkByTemplate(group.templateId)} className="rounded-lg bg-slate-800 px-2.5 py-1.5 text-[10px] text-slate-300">{group.name} · {group.count}</button>)}</div>}
+                                                            {bulkSelectedIds.length>0&&<div className="mt-2 text-[10px] text-slate-500 truncate">TAG: {bulkSelectedIds.slice(0,8).map(id=>cardNumber(selectedBatch.cards.find(c=>c.id===id)||{id})).join(', ')}{bulkSelectedIds.length>8?' …':''}</div>}
+                                                        </div>
+
+                                                        <div className="border-t border-slate-800 pt-4 space-y-3">
+                                                            <TocaquiPicker
+                                                                label="Cliente"
+                                                                value={bulkClientId}
+                                                                onChange={setBulkClientId}
+                                                                placeholder="Sin cliente / asignar después"
+                                                                searchPlaceholder="Buscar cliente o empresa…"
+                                                                tone="blue"
+                                                                icon="fa-user"
+                                                                options={[{value:'',label:'Sin cliente',subLabel:'Asignar después',icon:'fa-user-slash'},...clients.map(c=>({value:c.id,label:c.name,subLabel:c.company||c.email||c.phone,icon:'fa-user-tie'}))]}
+                                                            />
+                                                            <input value={bulkBusinessName} onChange={e=>setBulkBusinessName(e.target.value)} className="glass-input w-full rounded-xl px-3 py-3 text-sm" placeholder="Nombre del negocio"/>
+                                                            <input value={bulkBusinessAddress} onChange={e=>setBulkBusinessAddress(e.target.value)} className="glass-input w-full rounded-xl px-3 py-3 text-sm" placeholder="Dirección (opcional)"/>
+                                                        </div>
+
+                                                        <div className="border-t border-slate-800 pt-4">
+                                                            <div className="tq-choice-table ">
+                                                                {[
+                                                                    ['custom_url','URL / Menú'],
+                                                                    ['wifi_guest','Wi-Fi'],
+                                                                    ['payment','Pago'],
+                                                                    ['google_review','Google'],
+                                                                    ['review_gate','Experiencia']
+                                                                ].map(fn=><button key={fn[0]} type="button" aria-pressed={bulkFunctionType===fn[0]} onClick={()=>{if(bulkFunctionType!==fn[0]){setBulkUrl('');setBulkWifi({ssid:'',password:'',security:'WPA',confirmed:false});}setBulkFunctionType(fn[0]);}} className={bulkFunctionType===fn[0]?'rounded-xl border border-blue-400 bg-blue-500/15 px-2 py-3 text-xs font-bold text-white':'rounded-xl border border-slate-700 px-2 py-3 text-xs font-semibold text-slate-400'}>{fn[1]}</button>)}
+                                                            </div>
+                                                            {bulkFunctionType==='wifi_guest'?<WifiFields value={bulkWifi} onChange={setBulkWifi}/>:['custom_url','payment'].includes(bulkFunctionType)
+                                                                ? <input type="url" value={bulkUrl} onChange={e=>setBulkUrl(e.target.value)} className="glass-input w-full rounded-xl px-3 py-3 text-xs font-mono mt-3" placeholder={bulkFunctionType==='payment'?'https://mpago.la/…':'https://menu.negocio.cl'}/>
+                                                                : <input value={bulkPlaceId} onChange={e=>setBulkPlaceId(e.target.value)} className="glass-input w-full rounded-xl px-3 py-3 text-xs font-mono mt-3" placeholder="Google Place ID"/>
+                                                            }
+                                                        </div>
+
+                                                        <div className="border-t border-slate-800 pt-4 space-y-3">
+                                                            <input type="password" inputMode="numeric" maxLength="4" value={bulkPin} onChange={e=>setBulkPin(e.target.value.replace(/\D/g,'').slice(0,4))} className="glass-input w-full rounded-xl px-3 py-3 text-center text-xl tracking-[0.5em] font-mono font-bold" placeholder="••••"/>
+                                                            <button type="button" onClick={activateSelectedBatchCards} disabled={bulkBusy||!bulkSelectedIds.length} className="w-full rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 px-4 py-3.5 text-sm font-bold text-white">
+                                                                {bulkBusy?<><i className="fa-solid fa-spinner fa-spin mr-2"></i>Activando {bulkSelectedIds.length}…</>:<>Activar {bulkSelectedIds.length} tarjeta(s)</>}
+                                                            </button>
+                                                            <p className="text-[10px] text-slate-500 text-center">Una sola autorización · cada TAG conserva su QR fijo e identidad individual.</p>
+                                                        </div>
+
+                                                        {bulkResult&&(
+                                                            <div className="border-t border-slate-800 pt-4">
+                                                                <div className="grid grid-cols-3 gap-3 text-center">
+                                                                    <div><div className="text-lg font-bold text-white">{bulkResult.requested}</div><div className="text-[10px] text-slate-500">Solicitadas</div></div>
+                                                                    <div><div className="text-lg font-bold text-emerald-300">{bulkResult.successCount}</div><div className="text-[10px] text-slate-500">Correctas</div></div>
+                                                                    <div><div className="text-lg font-bold text-rose-300">{bulkResult.failureCount}</div><div className="text-[10px] text-slate-500">Fallidas</div></div>
+                                                                </div>
+                                                                {bulkResult.failureCount>0&&<div className="mt-3 text-[10px] text-rose-300">{(bulkResult.failures||[]).slice(0,5).map((f,i)=><div key={i}>{f.id||'Operación'} · {f.error}</div>)}</div>}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
+
+                                                {selectedBatchTab==='print'&&(
+                                                    <div className="space-y-5">
+                                                        <div className="border-b border-slate-800 pb-4">
+                                                            <h4 className="text-base font-bold text-white">Preparar impresión</h4>
+                                                            <p className="text-xs text-slate-500 mt-1">El Estudio A4 utilizará automáticamente la plantilla asignada a cada TAG. La Composición Mixta sigue disponible como ajuste manual.</p>
+                                                        </div>
+                                                        <div className="grid grid-cols-3 gap-4">
+                                                            <div><div className="text-2xl font-bold text-white">{total}</div><div className="text-[10px] text-slate-500">Total</div></div>
+                                                            <div><div className="text-2xl font-bold text-cyan-300">{distributedCards.length}</div><div className="text-[10px] text-slate-500">Con diseño</div></div>
+                                                            <div><div className="text-2xl font-bold text-amber-300">{undistributedCards.length}</div><div className="text-[10px] text-slate-500">Sin diseño</div></div>
+                                                        </div>
+                                                        {undistributedCards.length>0&&<div className="text-xs text-amber-200 border-l-2 border-amber-400 pl-3">Las tarjetas sin diseño usarán el estilo actual del Estudio A4. Puedes distribuirlas antes de imprimir.</div>}
+                                                        <button type="button" onClick={()=>openBatchInPrint(selectedBatch)} className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-3.5 text-sm font-bold text-white"><i className="fa-solid fa-print mr-2"></i>Abrir lote en Estudio A4</button>
+                                                    </div>
+                                                )}
+
+                                                {selectedBatchTab==='verification'&&(
+                                                    <div className="space-y-5">
+                                                        <div className="border-b border-slate-800 pb-4">
+                                                            <h4 className="text-base font-bold text-white">Verificación del lote</h4>
+                                                            <p className="text-xs text-slate-500 mt-1">Control automático de identidad, distribución y estado de activación.</p>
+                                                        </div>
+                                                        <div className="divide-y divide-slate-800">
+                                                            <div className="py-3 flex items-center justify-between gap-3"><span className="text-sm text-slate-300">TAG únicos</span><span className={duplicateTags?'text-rose-300 font-bold':'text-emerald-300 font-bold'}>{uniqueTags}/{total} {duplicateTags?'· '+duplicateTags+' duplicado(s)':'· OK'}</span></div>
+                                                            <div className="py-3 flex items-center justify-between gap-3"><span className="text-sm text-slate-300">Distribución visual</span><span className={undistributedCards.length?'text-amber-300 font-bold':'text-emerald-300 font-bold'}>{distributedCards.length}/{total}</span></div>
+                                                            <div className="py-3 flex items-center justify-between gap-3"><span className="text-sm text-slate-300">Activación</span><span className={pending?'text-amber-300 font-bold':'text-emerald-300 font-bold'}>{active}/{total}</span></div>
+                                                            <div className="py-3 flex items-center justify-between gap-3"><span className="text-sm text-slate-300">Pendientes</span><span className={pending?'text-amber-300 font-bold':'text-emerald-300 font-bold'}>{pending}</span></div>
+                                                        </div>
+                                                        {bulkResult&&(
+                                                            <div className="border-t border-slate-800 pt-4">
+                                                                <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500 mb-2">Última operación masiva</div>
+                                                                <div className="flex items-center justify-between text-sm"><span className="text-slate-300">{bulkResult.requested} solicitadas</span><span className={bulkResult.failureCount?'text-amber-300':'text-emerald-300'}>{bulkResult.successCount} correctas · {bulkResult.failureCount} fallidas</span></div>
+                                                            </div>
+                                                        )}
+                                                        <div className={duplicateTags||pending||undistributedCards.length?'text-xs text-amber-200 border-l-2 border-amber-400 pl-3':'text-xs text-emerald-200 border-l-2 border-emerald-400 pl-3'}>
+                                                            {duplicateTags?'Revisa identidades duplicadas antes de fabricar.':pending||undistributedCards.length?'El lote es válido, pero todavía tiene trabajo pendiente.':'Lote completo: TAG únicos, diseños distribuidos y todas las tarjetas activas.'}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
+                                </aside>
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            // Keep the batch editor mounted while App state changes, while reading the latest data.
+            const batchViewLatest=useRef(BatchView);
+            batchViewLatest.current=BatchView;
+            const StableBatchView=useMemo(()=>function StableBatchView(){return batchViewLatest.current();},[]);
+
+            // 3. QR MANAGEMENT VIEW
+            const QRManagementView = () => {
+                const [search, setSearch] = useState(inventoryRoute.search);
+                const [statusFilter, setStatusFilter] = useState(inventoryRoute.status);
+                const [activityFilter,setActivityFilter] = useState(inventoryRoute.activity);
+                const [batchFilter, setBatchFilter] = useState('all');
+                const [batchPickerOpen, setBatchPickerOpen] = useState(false);
+                const [batchSearch, setBatchSearch] = useState('');
+                const [cardPage, setCardPage] = useState(1);
+                const [nfcProgrammerOpen, setNfcProgrammerOpen] = useState(false);
+                const [nfcProgrammerBatchId, setNfcProgrammerBatchId] = useState('');
+                const [nfcProgrammerIndex, setNfcProgrammerIndex] = useState(0);
+                const [nfcProgrammerBusy, setNfcProgrammerBusy] = useState(false);
+                const pageSize = 20;
+
+                const batchOptions = useMemo(() => [...new Set(qrs.map(q => q.batchId || 'legacy'))], [qrs]);
+                const batchStats = useMemo(() => batchOptions.map(id => ({
+                    id,
+                    name: qrs.find(q => (q.batchId || 'legacy') === id)?.batchName || (id === 'legacy' ? 'Tarjetas anteriores' : id),
+                    total: qrs.filter(q => (q.batchId || 'legacy') === id).length,
+                    pending: qrs.filter(q => (q.batchId || 'legacy') === id && q.status !== 'active').length,
+                    active: qrs.filter(q => (q.batchId || 'legacy') === id && q.status === 'active').length
+                })), [batchOptions, qrs]);
+
+                const filteredBatchStats = useMemo(() => {
+                    const term=batchSearch.trim().toLowerCase();
+                    if(!term)return batchStats;
+                    return batchStats.filter(batch=>[batch.name,batch.id].some(v=>String(v||'').toLowerCase().includes(term)));
+                }, [batchStats,batchSearch]);
+
+                const filteredQrs = useMemo(() => {
+                    const term=search.trim().toLowerCase();
+                    return qrs.filter(q => {
+                        if(activityFilter==='scanned'&&getCardScans(q)===0)return false;
+                        if(activityFilter==='activated'&&!(Array.isArray(q.history)&&q.history.some(event=>event?.type==='activation')))return false;
+                        const client=clients.find(c=>c.id===q.clientId);
+                        const matchCode = !term || [q.id,q.serialNumber,q.trackingCode,q.businessName,q.batchName,q.batchId,client?.name]
+                            .some(value=>String(value||'').toLowerCase().includes(term));
+                        const matchStatus = statusFilter === 'all' || q.status === statusFilter;
+                        const matchBatch = batchFilter === 'all' || (q.batchId || 'legacy') === batchFilter;
+                        return matchCode && matchStatus && matchBatch;
+                    });
+                }, [qrs, clients, search, statusFilter, batchFilter, activityFilter, serverAnalytics.perCard]);
+
+                useEffect(()=>{setCardPage(1)},[search,statusFilter,batchFilter,activityFilter]);
+                const [folderCardId,setFolderCardId]=useState(null);
+                const cardFolders=useMemo(()=>{const groups=new Map();filteredQrs.forEach(q=>{const id=q.batchId||'legacy';if(!groups.has(id))groups.set(id,{id,name:q.batchName||'Tarjetas anteriores',cards:[]});groups.get(id).cards.push(q)});return Array.from(groups.values()).map(g=>({...g,cards:g.cards.sort((a,b)=>String(cardNumber(a)).localeCompare(String(cardNumber(b)),'es',{numeric:true}))})).sort((a,b)=>String(cardNumber(a.cards[0])).localeCompare(String(cardNumber(b.cards[0])),'es',{numeric:true}))},[filteredQrs]);
+                const pageCount=Math.max(1,Math.ceil(cardFolders.length/pageSize));
+                const safePage=Math.min(cardPage,pageCount);
+                const pagedFolders=cardFolders.slice((safePage-1)*pageSize,safePage*pageSize);
+                const selectedBatch=batchFilter==='all'?null:batchStats.find(batch=>batch.id===batchFilter);
+                const visibleActive=filteredQrs.filter(q=>q.status==='active').length;
+                const visiblePending=filteredQrs.length-visibleActive;
+                const nfcProgrammerCards=useMemo(()=>qrs
+                    .filter(q=>(q.batchId||'legacy')===nfcProgrammerBatchId)
+                    .sort((a,b)=>String(cardNumber(a)).localeCompare(String(cardNumber(b)),undefined,{numeric:true})),[qrs,nfcProgrammerBatchId]);
+                const currentNfcCard=nfcProgrammerCards[Math.min(nfcProgrammerIndex,Math.max(0,nfcProgrammerCards.length-1))]||null;
+                const nfcProgrammedCount=nfcProgrammerCards.filter(q=>['programmed','verified'].includes(q.nfcProgramming?.status)).length;
+                const nfcVerifiedCount=nfcProgrammerCards.filter(q=>q.nfcProgramming?.status==='verified').length;
+
+                useEffect(()=>{
+                    if(!nfcProgrammerCards.length){setNfcProgrammerIndex(0);return;}
+                    setNfcProgrammerIndex(i=>Math.min(i,nfcProgrammerCards.length-1));
+                },[nfcProgrammerBatchId,nfcProgrammerCards.length]);
+
+                const openNfcProgrammer=()=>{
+                    const preferred=batchFilter!=='all'?batchFilter:(batchStats.find(b=>qrs.some(q=>(q.batchId||'legacy')===b.id && q.nfcProgramming?.status!=='verified'))?.id||batchStats[0]?.id||'');
+                    setNfcProgrammerBatchId(preferred);
+                    const cards=qrs.filter(q=>(q.batchId||'legacy')===preferred).sort((a,b)=>String(cardNumber(a)).localeCompare(String(cardNumber(b)),undefined,{numeric:true}));
+                    const firstPending=Math.max(0,cards.findIndex(q=>q.nfcProgramming?.status!=='verified'));
+                    setNfcProgrammerIndex(firstPending<0?0:firstPending);
+                    setNfcProgrammerOpen(true);
+                };
+
+                const saveNfcProgramming=async(card,status)=>{
+                    if(!card||nfcProgrammerBusy)return;
+                    try{
+                        setNfcProgrammerBusy(true);
+                        if(!workshopSession)throw new Error('Se requiere una sesión autorizada.');
+                        const result=await workshopApi({action:'markNfcProgramming',session:workshopSession,cardId:card.id,status});
+                        if(!result?.card)throw new Error('No se recibió la tarjeta actualizada.');
+                        setQrs(prev=>prev.map(q=>q.id===result.card.id?result.card:q));
+                        if(status==='verified'){
+                            showToast('NFC verificado · '+cardNumber(card)+' lista para activar.','success');
+                            setTimeout(()=>setNfcProgrammerIndex(i=>Math.min(i+1,Math.max(0,nfcProgrammerCards.length-1))),180);
+                        }else if(status==='programmed'){
+                            showToast('NFC marcado como grabado · '+cardNumber(card)+'.','success');
+                        }else{
+                            showToast('Estado NFC reiniciado · vuelve a grabar y verificar esta tarjeta.','info');
+                        }
+                    }catch(error){
+                        showToast('No se pudo actualizar el NFC: '+(error.message||error),'error');
+                    }finally{setNfcProgrammerBusy(false);}
+                };
+
+                const copyProgrammerUrl=async(card)=>{
+                    if(!card)return;
+                    const url=getNfcTagUrl(card.trackingCode);
+                    try{await navigator.clipboard.writeText(url);showToast('Enlace NFC copiado · '+cardNumber(card)+'. Pégalo en NFC Tools para grabarlo.','success');}
+                    catch{showToast('Mantén pulsado el enlace para copiarlo.','info');}
+                };
+
+                const writeProgrammerWebNfc=async(card)=>{
+                    if(!card)return;
+                    if(!('NDEFReader' in window)){showToast('En iPhone usa NFC Tools. Web NFC no está disponible en Safari.','info');return;}
+                    try{
+                        setNfcProgrammerBusy(true);
+                        const ndef=new NDEFReader();
+                        await ndef.write({records:[{recordType:'url',data:getNfcTagUrl(card.trackingCode)}]});
+                        setNfcProgrammerBusy(false);
+                        await saveNfcProgramming(card,'programmed');
+                    }catch(error){showToast('No se pudo grabar el NFC: '+(error.message||error),'warning');setNfcProgrammerBusy(false);}
+                };
+
+                return (
+                    <div className="tocaqui-operation-page space-y-5">
+                        <BackToDashboardButton />
+
+                        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+                            <div>
+                                <div className="text-[10px] uppercase tracking-[.18em] text-cyan-300 font-bold">Centro operativo</div>
+                                <h1 className="text-2xl font-bold text-white tracking-tight mt-1">Gestión de Tarjetas NFC / QR</h1>
+                                <p className="text-slate-400 text-sm mt-1">Encuentra un lote o una tarjeta sin recorrer listas largas ni tablas horizontales.</p>
+                            </div>
+                            <div className="grid grid-cols-2 sm:flex gap-2 w-full lg:w-auto">
+                                <button onClick={openNfcProgrammer} className="col-span-2 sm:col-span-1 min-h-[42px] bg-violet-500/10 hover:bg-violet-500/15 border border-violet-500/30 text-violet-200 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+                                    <i className="fa-brands fa-nfc-symbol"></i> Programar NFC
+                                </button>
+                                <button onClick={exportForNFCTools} className="min-h-[42px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+                                    <i className="fa-solid fa-file-export text-blue-400"></i> Exportar CSV
+                                </button>
+                                <button onClick={() => setAdminTab('batch')} className="min-h-[42px] bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25">
+                                    <i className="fa-solid fa-plus"></i> Generar Lote
+                                </button>
+                            </div>
+                        </div>
+
+                        <section className="glass-panel p-3.5 sm:p-4 rounded-2xl border border-slate-800 space-y-3">
+                            <div className="grid lg:grid-cols-[1fr_300px] gap-3">
+                                <div className="relative">
+                                    <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-500 text-sm"></i>
+                                    <input
+                                        type="text"
+                                        placeholder="Buscar TAG, negocio, cliente o lote…"
+                                        value={search}
+                                        onChange={e => setSearch(e.target.value)}
+                                        className="w-full glass-input pl-10 pr-4 py-2.5 rounded-xl text-sm"
+                                    />
+                                </div>
+
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={()=>{setBatchPickerOpen(v=>!v);setBatchSearch('')}}
+                                        className={'w-full min-h-[44px] rounded-xl border px-3.5 text-left flex items-center gap-3 '+(batchPickerOpen?'border-blue-400 bg-blue-500/10':'border-slate-700 bg-slate-950/40')}
+                                    >
+                                        <span className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-300 flex items-center justify-center shrink-0"><i className="fa-solid fa-layer-group"></i></span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-[9px] uppercase tracking-wider text-slate-500">Lote de fabricación</span>
+                                            <span className="block truncate text-xs font-semibold text-white">{selectedBatch?.name || 'Todos los lotes'}</span>
+                                        </span>
+                                        <span className="text-[10px] text-slate-400 shrink-0">{selectedBatch?.total ?? qrs.length}</span>
+                                        <i className="fa-solid fa-chevron-down text-slate-500 text-xs"></i>
+                                    </button>
+
+                                    {batchPickerOpen && (
+                                        <>
+                                            <TqTopDialog label="Seleccionar lote de fabricación" onClose={()=>setBatchPickerOpen(false)}><div className="flex items-center justify-between px-3 py-2 border-b border-slate-800"><strong>Seleccionar lote</strong><button type="button" aria-label="Cerrar" onClick={()=>setBatchPickerOpen(false)} className="w-9 h-9 rounded-lg bg-slate-800"><i className="fa-solid fa-xmark"/></button></div><div className="p-2.5 border-b border-slate-800">
+                                                    <div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3">
+                                                        <i className="fa-solid fa-magnifying-glass text-slate-500 text-xs"></i>
+                                                        <input value={batchSearch} onChange={e=>setBatchSearch(e.target.value)} placeholder="Buscar lote…" className="w-full bg-transparent py-2.5 text-sm text-white outline-none placeholder:text-slate-600"/>
+                                                    </div>
+                                                </div>
+                                                <div className="max-h-72 overflow-y-auto p-2 space-y-1">
+                                                    <button type="button" onClick={()=>{setBatchFilter('all');setBatchPickerOpen(false)}} className={'w-full rounded-xl px-3 py-2.5 text-left flex items-center justify-between gap-3 '+(batchFilter==='all'?'bg-blue-500/15 text-white':'hover:bg-slate-900 text-slate-300')}>
+                                                        <span><strong className="block text-xs">Todos los lotes</strong><span className="text-[10px] text-slate-500">Inventario completo</span></span>
+                                                        <span className="text-[10px] rounded-full border border-slate-700 px-2 py-1">{qrs.length}</span>
+                                                    </button>
+                                                    {filteredBatchStats.map(batch=>(
+                                                        <button type="button" key={batch.id} onClick={()=>{setBatchFilter(batch.id);setBatchPickerOpen(false)}} className={'w-full rounded-xl px-3 py-2.5 text-left flex items-center justify-between gap-3 '+(batchFilter===batch.id?'bg-blue-500/15 text-white':'hover:bg-slate-900 text-slate-300')}>
+                                                            <span className="min-w-0"><strong className="block truncate text-xs">{batch.id==='legacy'?'Sin lote (anteriores)':batch.name}</strong><span className="block truncate text-[10px] text-slate-500">{batch.id} · {batch.pending} pendientes</span></span>
+                                                            <span className="text-[10px] rounded-full border border-slate-700 px-2 py-1 shrink-0">{batch.total}</span>
+                                                        </button>
+                                                    ))}
+                                                    {!filteredBatchStats.length && <div className="p-4 text-center text-xs text-slate-500">No se encontraron lotes.</div>}
+                                                </div>
+                                            </TqTopDialog>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                                {['all','pending','active'].map(st=>(
+                                    <button
+                                        key={st}
+                                        type="button"
+                                        aria-pressed={statusFilter===st} onClick={()=>setStatusFilter(st)}
+                                        className={'min-h-[36px] px-3 rounded-xl text-xs font-semibold border '+(statusFilter===st?'bg-blue-600/25 text-blue-200 border-blue-500/60':'bg-slate-900/50 text-slate-400 border-slate-700/70')}
+                                    >
+                                        {st==='all'?'Todos':st==='pending'?'Por activar':'Activos'}
+                                    </button>
+                                ))}
+                                {activityFilter!=='all' && <span className="text-xs text-blue-200">{activityFilter==='scanned'?'Con escaneos':'Con activación en el historial'}</span>}
+                                {(search||statusFilter!=='all'||batchFilter!=='all'||activityFilter!=='all') && <button type="button" onClick={()=>{setSearch('');setStatusFilter('all');setBatchFilter('all');setActivityFilter('all')}} className="min-h-[36px] px-3 rounded-xl text-[11px] text-slate-400 hover:text-white">Limpiar filtros</button>}
+                            </div>
+                        </section>
+
+                        <div className="tq-inventory-counts"><button type="button" onClick={()=>setStatusFilter('all')}><i className="fa-solid fa-layer-group text-blue-400"/> {filteredQrs.length} resultados</button><button type="button" onClick={()=>setStatusFilter('active')} className="text-emerald-300">{visibleActive} activas</button><button type="button" onClick={()=>setStatusFilter('pending')} className="text-amber-300">{visiblePending} pendientes</button></div>
+                        <section className="space-y-2">
+                            {pagedFolders.map(folder=><details key={folder.id} className="tq-card-folder glass-panel rounded-xl border border-slate-800" open={search.trim()?true:undefined}><summary><i className="fa-solid fa-folder text-amber-300"/><span className="min-w-0 flex-1"><strong className="block truncate">{folder.name}</strong><small className="text-slate-400">{cardNumber(folder.cards[0])} – {cardNumber(folder.cards[folder.cards.length-1])}</small></span><span className="text-emerald-300 text-xs">{folder.cards.filter(q=>q.status==='active').length} activas</span><span className="text-amber-300 text-xs">{folder.cards.filter(q=>q.status!=='active').length} pendientes</span><i className="fa-solid fa-chevron-down tq-folder-arrow"/></summary><div className="tq-folder-content">{folder.cards.map(qr=><div key={qr.id} className="tq-folder-card"><button type="button" className="tq-folder-card-row" aria-expanded={folderCardId===qr.id} onClick={()=>setFolderCardId(v=>v===qr.id?null:qr.id)}><i className="fa-solid fa-credit-card text-violet-300"/><span className="min-w-0 flex-1"><strong>{cardNumber(qr)}</strong><small>{qr.businessName||'Sin asignar'}</small></span><span className={qr.status==='active'?'text-emerald-300':'text-amber-300'}>{qr.status==='active'?'Activa':'Por activar'}</span><i className={'fa-solid '+(folderCardId===qr.id?'fa-chevron-up':'fa-chevron-right')}/></button>{folderCardId===qr.id&&<div className="tq-folder-actions"><button type="button" className="tq-row-edit" onClick={()=>setIndividualQr(qr)}><i className="fa-solid fa-pen-to-square"/> Editar / QR</button><button type="button" className="tq-row-activate" onClick={()=>setActivateModal({open:true,qr})}><i className="fa-solid fa-bolt"/> {qr.status==='active'?'Editar destino':'Activar'}</button><button type="button" className="tq-row-nfc" onClick={()=>writeWebNFC(qr.trackingCode)}><i className="fa-brands fa-nfc-symbol"/> NFC</button>{qr.status==='active'&&<button type="button" className="tq-row-danger" onClick={()=>requestReleaseCard(qr)}><i className="fa-solid fa-arrow-rotate-left"/> Liberar</button>}{getCardScans(qr)>0&&<button type="button" className="tq-row-danger" onClick={()=>requestResetCardScans(qr)}><i className="fa-solid fa-chart-simple"/> Reiniciar scans</button>}</div>}</div>)}</div></details>)}
+                            {!pagedFolders.length && <div className="glass-panel rounded-2xl border border-slate-800 p-8 text-center text-sm text-slate-500">No hay tarjetas con estos filtros.</div>}
+                        </section>
+
+                        {pageCount>1 && (
+                            <div className="glass-panel rounded-2xl border border-slate-800 p-3 flex items-center justify-between gap-3">
+                                <button type="button" disabled={safePage<=1} onClick={()=>setCardPage(p=>Math.max(1,p-1))} className="min-h-[38px] px-3 rounded-xl border border-slate-700 text-xs text-slate-300 disabled:opacity-40"><i className="fa-solid fa-chevron-left mr-1"></i>Anterior</button>
+                                <div className="text-xs text-slate-400">Lotes {(safePage-1)*pageSize+1}–{Math.min(safePage*pageSize,cardFolders.length)} de {cardFolders.length}</div>
+                                <button type="button" disabled={safePage>=pageCount} onClick={()=>setCardPage(p=>Math.min(pageCount,p+1))} className="min-h-[38px] px-3 rounded-xl border border-slate-700 text-xs text-slate-300 disabled:opacity-40">Siguiente<i className="fa-solid fa-chevron-right ml-1"></i></button>
+                            </div>
+                        )}
+
+                        {nfcProgrammerOpen && (
+                            <div className="fixed inset-0 z-[95] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-label="Programador NFC por lote">
+                                <div className="tq-nfc-workspace w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-3xl border border-slate-700 bg-slate-950 shadow-2xl">
+                                    <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
+                                        <div className="min-w-0">
+                                            <div className="text-[9px] uppercase tracking-[.18em] text-violet-300 font-bold">Fabricación</div>
+                                            <h2 className="text-base font-bold text-white"><i className="fa-brands fa-nfc-symbol text-violet-300 mr-2"/>Programador NFC por lote</h2>
+                                            <p className="text-[10px] text-slate-500">URL maestra: https://go.tocaqui.store/t/</p>
+                                        </div>
+                                        <button type="button" onClick={()=>setNfcProgrammerOpen(false)} className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 text-slate-300"><i className="fa-solid fa-xmark"></i></button>
+                                    </div>
+
+                                    <div className="p-3 space-y-2">
+                                        <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-3">
+                                            <div className="text-[9px] uppercase tracking-wider text-slate-500 mb-2">Lote</div>
+                                            <InternalSelect label="Seleccionar lote NFC" value={nfcProgrammerBatchId} options={batchStats.map(batch=>[batch.id,batch.name+' · '+batch.total+' tarjetas'])} onChange={id=>{setNfcProgrammerBatchId(id);const cards=qrs.filter(q=>(q.batchId||'legacy')===id).sort((a,b)=>String(cardNumber(a)).localeCompare(String(cardNumber(b)),undefined,{numeric:true}));const first=cards.findIndex(q=>q.nfcProgramming?.status!=='verified');setNfcProgrammerIndex(first<0?0:first);}} />
+                                        </div>
+
+                                        {currentNfcCard ? <><details className="tq-fold"><summary>Seleccionar tarjeta · {cardNumber(currentNfcCard)}</summary><div className="tq-choice-table tq-nfc-card-list">{nfcProgrammerCards.map((card,index)=><button type="button" key={card.id} aria-pressed={index===nfcProgrammerIndex} onClick={()=>setNfcProgrammerIndex(index)}><i className="fa-solid fa-credit-card text-violet-300"/><span className="min-w-0 flex-1">{cardNumber(card)} · {card.businessName||"Sin asignar"}</span><span className="text-xs text-slate-400">{card.nfcProgramming?.status==="verified"?"Verificada":card.nfcProgramming?.status==="programmed"?"Grabada":"Pendiente"}</span></button>)}</div></details>
+                                            <div className="grid grid-cols-3 gap-2">
+                                                <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-3 text-center"><div className="text-[9px] uppercase text-slate-500">Progreso</div><div className="text-xl font-black text-white mt-1">{Math.min(nfcProgrammerIndex+1,nfcProgrammerCards.length)}/{nfcProgrammerCards.length}</div></div>
+                                                <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-3 text-center"><div className="text-[9px] uppercase text-slate-500">Grabadas</div><div className="text-xl font-black text-violet-300 mt-1">{nfcProgrammedCount}</div></div>
+                                                <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-3 text-center"><div className="text-[9px] uppercase text-slate-500">Verificadas</div><div className="text-xl font-black text-emerald-300 mt-1">{nfcVerifiedCount}</div></div>
+                                            </div>
+                                            <div className="h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800"><div className="h-full bg-emerald-500 transition-all" style={{width:(nfcProgrammerCards.length?Math.round((nfcVerifiedCount/nfcProgrammerCards.length)*100):0)+'%'}}></div></div>
+
+                                            <div className="tq-nfc-current rounded-xl border border-violet-500/25 bg-gradient-to-b from-violet-500/[0.08] to-slate-950 p-3 text-center">
+                                                <div className="text-[9px] uppercase tracking-[.18em] text-violet-300">Tarjeta actual</div>
+                                                <div className="font-mono text-2xl sm:text-3xl font-black text-white mt-2">{cardNumber(currentNfcCard)}</div>
+                                                <div className="text-[10px] text-slate-500 mt-1 break-all">{currentNfcCard.trackingCode}</div>
+                                                <span className={'inline-flex mt-3 rounded-full border px-3 py-1 text-[10px] font-bold '+(currentNfcCard.nfcProgramming?.status==='verified'?'border-emerald-500/25 bg-emerald-500/10 text-emerald-300':currentNfcCard.nfcProgramming?.status==='programmed'?'border-violet-500/25 bg-violet-500/10 text-violet-300':'border-amber-500/25 bg-amber-500/10 text-amber-300')}>{currentNfcCard.nfcProgramming?.status==='verified'?'NFC VERIFICADO':currentNfcCard.nfcProgramming?.status==='programmed'?'NFC GRABADO':'PENDIENTE'}</span>
+                                            </div>
+
+                                            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-3 space-y-2">
+                                                <div className="text-[9px] uppercase tracking-wider text-slate-500">URL canónica a grabar</div>
+                                                <input readOnly value={getNfcTagUrl(currentNfcCard.trackingCode)} onFocus={e=>e.target.select()} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-xs font-mono text-cyan-200 outline-none"/>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <button type="button" onClick={()=>copyProgrammerUrl(currentNfcCard)} className="min-h-[44px] rounded-xl bg-blue-600 text-white text-xs font-bold"><i className="fa-solid fa-copy mr-2"></i>Copiar URL</button>
+                                                    <button type="button" onClick={()=>writeProgrammerWebNfc(currentNfcCard)} className="min-h-[44px] rounded-xl border border-violet-500/30 bg-violet-500/10 text-violet-200 text-xs font-bold"><i className="fa-brands fa-nfc-symbol mr-2"></i>Grabar NFC</button>
+                                                </div>
+                                            </div>
+
+                                            <details className="tq-fold rounded-xl border border-cyan-500/15 bg-cyan-500/[0.05] p-2 text-[11px] text-slate-300 leading-relaxed"><summary>Instrucciones para iPhone</summary>
+                                                <b className="text-cyan-200">iPhone:</b> Copiar URL → NFC Tools → Escribir → URL/URI → pegar → Escribir → acercar esta tarjeta. Luego vuelve aquí y marca <b>Grabada</b>. Después prueba físicamente el NFC y marca <b>Verificada</b>.
+                                            </details>
+
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <button type="button" disabled={nfcProgrammerBusy} onClick={()=>saveNfcProgramming(currentNfcCard,'programmed')} className="min-h-[46px] rounded-xl border border-violet-500/30 bg-violet-500/10 text-violet-200 text-xs font-bold disabled:opacity-50"><i className="fa-solid fa-pen-to-square mr-2"></i>Marcar grabada</button>
+                                                <button type="button" disabled={nfcProgrammerBusy} onClick={()=>saveNfcProgramming(currentNfcCard,'verified')} className="min-h-[46px] rounded-xl bg-emerald-600 text-white text-xs font-bold disabled:opacity-50"><i className="fa-solid fa-circle-check mr-2"></i>Verificada · Siguiente</button>
+                                            </div>
+
+                                            <button type="button" disabled={nfcProgrammerBusy || !currentNfcCard.nfcProgramming?.status || currentNfcCard.nfcProgramming.status==='pending'} onClick={()=>saveNfcProgramming(currentNfcCard,'pending')} className="w-full min-h-[44px] rounded-xl border border-amber-500/30 bg-amber-500/[0.08] text-amber-200 text-xs font-bold disabled:opacity-40 disabled:text-slate-500 disabled:border-slate-700 disabled:bg-slate-900"><i className="fa-solid fa-arrow-rotate-left mr-2"></i>{currentNfcCard.nfcProgramming?.status && currentNfcCard.nfcProgramming.status!=='pending'?'Reiniciar estado NFC':'Estado NFC · Pendiente'}</button>
+                                            <div className="grid grid-cols-2 items-center gap-2">
+                                                <button type="button" disabled={nfcProgrammerIndex<=0} onClick={()=>setNfcProgrammerIndex(i=>Math.max(0,i-1))} className="min-h-[42px] rounded-xl border border-slate-700 text-slate-300 text-xs disabled:opacity-30"><i className="fa-solid fa-chevron-left mr-1"></i>Anterior</button>
+                                                <button type="button" disabled={nfcProgrammerIndex>=nfcProgrammerCards.length-1} onClick={()=>setNfcProgrammerIndex(i=>Math.min(nfcProgrammerCards.length-1,i+1))} className="min-h-[42px] rounded-xl border border-slate-700 text-slate-300 text-xs disabled:opacity-30">Siguiente<i className="fa-solid fa-chevron-right ml-1"></i></button>
+                                            </div>
+                                        </> : <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-8 text-center text-sm text-slate-500">Selecciona un lote con tarjetas para comenzar.</div>}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            const qrManagementLatest=useRef(QRManagementView);
+            qrManagementLatest.current=QRManagementView;
+            const StableQRManagementView=useMemo(()=>function StableQRManagementView(){return qrManagementLatest.current();},[]);
+
+            // 4. CLIENT DIRECTORY & DETAILED expediente VIEW
+            const ClientView = () => {
+                const [showAddModal, setShowAddModal] = useState(false);
+                const [form, setForm] = useState({ name: '', company: '', email: '', phone: '' });
+                const [clientSearch, setClientSearch] = useState('');
+                const filteredClients = clients.filter(c => [c.name,c.company,c.email,c.phone].some(v=>String(v||'').toLowerCase().includes(clientSearch.toLowerCase())));
+
+                if (adminTab === 'client-detail' && selectedClientDetailId) {
+                    const client = clients.find(c => c.id === selectedClientDetailId);
+                    const clientQrs = qrs.filter(q => q.clientId === selectedClientDetailId);
+                    const totalScans = clientQrs.reduce((acc, curr) => acc + getCardScans(curr), 0);
+                    const activeCount = clientQrs.filter(q => q.status === 'active').length;
+
+                    return (
+                        <div className="tocaqui-operation-page space-y-4">
+                            <BackToDashboardButton label="Volver al Directorio de Clientes" targetTab="clients" />
+
+                            <section className="glass-panel rounded-2xl border border-slate-800 p-3.5 sm:p-4">
+                                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className="w-10 h-10 shrink-0 bg-indigo-500/10 border border-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-300">
+                                            <i className="fa-solid fa-user-tie"></i>
+                                        </div>
+                                        <div className="min-w-0">
+                                            <div className="text-[9px] uppercase tracking-[.16em] text-indigo-300 font-bold">Expediente del cliente</div>
+                                            <h1 className="text-lg sm:text-xl font-bold text-white truncate mt-0.5">{client?.name || 'Cliente'}</h1>
+                                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400 mt-1">
+                                                <span className="truncate">{client?.company || 'Sin empresa'}</span>
+                                                <span className="text-slate-700">•</span>
+                                                <span className="truncate">{client?.email || 'Sin correo'}</span>
+                                                {client?.phone && <><span className="text-slate-700">•</span><span>{client.phone}</span></>}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button onClick={() => window.print()} className="min-h-[40px] bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-300 border border-emerald-500/25 px-3.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
+                                        <i className="fa-solid fa-file-pdf"></i> Imprimir ficha
+                                    </button>
+                                </div>
+                            </section>
+
+                            <div className="grid grid-cols-3 gap-2">
+                                <div className="rounded-xl border border-slate-800 bg-slate-900/45 p-3"><div className="text-[9px] uppercase tracking-wider text-slate-500">Tarjetas</div><div className="text-xl sm:text-2xl font-black text-white mt-1">{clientQrs.length}</div></div>
+                                <div className="rounded-xl border border-slate-800 bg-slate-900/45 p-3"><div className="text-[9px] uppercase tracking-wider text-slate-500">Activas</div><div className="text-xl sm:text-2xl font-black text-emerald-300 mt-1">{activeCount}</div></div>
+                                <div className="rounded-xl border border-slate-800 bg-slate-900/45 p-3"><div className="text-[9px] uppercase tracking-wider text-slate-500">Escaneos</div><div className="text-xl sm:text-2xl font-black text-amber-300 mt-1">{totalScans}</div></div>
+                            </div>
+
+                            <section className="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+                                <div className="px-3.5 sm:px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-3">
+                                    <div><h2 className="font-bold text-white text-sm">Tarjetas del cliente</h2><p className="text-[10px] text-slate-500 mt-0.5">Estado, destino, escaneos y último cambio.</p></div>
+                                    <span className="text-[10px] rounded-full border border-slate-700 px-2 py-1 text-slate-400">{clientQrs.length}</span>
+                                </div>
+                                <div className="divide-y divide-slate-800/80">
+                                    {clientQrs.map(qr => (
+                                        <article key={qr.id} className="p-3.5 sm:p-4 hover:bg-slate-900/35 transition-colors">
+                                            <div className="grid grid-cols-1 lg:grid-cols-[minmax(150px,.8fr)_minmax(240px,1.5fr)_110px_150px] gap-3 lg:items-center">
+                                                <div className="min-w-0">
+                                                    <button type="button" onClick={()=>setIndividualQr(qr)} className="premium-record-link font-mono font-bold text-white text-sm truncate max-w-full">{cardNumber(qr)}</button>
+                                                    <span className={'inline-flex mt-1 rounded-full border px-2 py-0.5 text-[9px] font-semibold '+(qr.status==='active'?'border-emerald-500/20 bg-emerald-500/10 text-emerald-300':'border-amber-500/20 bg-amber-500/10 text-amber-300')}>{qr.status==='active'?'Activa':'Por activar'}</span>
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <div className="text-xs font-semibold text-slate-200 truncate">{qr.businessName || 'Tarjeta sin nombre'}</div>
+                                                    <div className="text-[10px] font-mono text-blue-400 truncate mt-1" title={qr.dynamicUrl || ''}>{qr.dynamicUrl || 'Sin enlace de destino'}</div>
+                                                    {qr.history && qr.history.length > 0 && <div className="text-[9px] text-slate-500 truncate mt-1">Último cambio: {new Date(qr.history[qr.history.length-1].timestamp).toLocaleDateString()} · {qr.history[qr.history.length-1].description}</div>}
+                                                </div>
+                                                <div><div className="text-[9px] uppercase text-slate-500">Escaneos</div><div className="font-mono font-bold text-slate-200 text-base mt-0.5">{getCardScans(qr)}</div></div>
+                                                <button onClick={() => setActivateModal({ open: true, qr })} className="min-h-[38px] rounded-xl border border-indigo-500/25 bg-indigo-500/10 hover:bg-indigo-500/15 text-indigo-200 text-[10px] font-semibold px-3">
+                                                    <i className="fa-solid fa-pen-to-square mr-1.5"></i>Reprogramar
+                                                </button>
+                                            </div>
+                                        </article>
+                                    ))}
+                                    {clientQrs.length===0 && <div className="p-8 text-center text-sm text-slate-500">Este cliente todavía no tiene tarjetas asignadas.</div>}
+                                </div>
+                            </section>
+                        </div>
+                    );
+                }
+
+                return (
+                    <div className="tocaqui-operation-page space-y-4">
+                        <BackToDashboardButton />
+
+                        <section className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+                            <div>
+                                <div className="text-[10px] uppercase tracking-[.18em] text-indigo-300 font-bold">Clientes vinculados</div>
+                                <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-1">Directorio de Clientes</h1>
+                                <p className="text-slate-400 text-xs sm:text-sm mt-1">Busca un cliente, revisa sus tarjetas y entra a su expediente sin tarjetas gigantes.</p>
+                            </div>
+                            <button onClick={() => setShowAddModal(true)} className="min-h-[42px] bg-blue-600 hover:bg-blue-500 text-white px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20">
+                                <i className="fa-solid fa-user-plus"></i> Registrar cliente
+                            </button>
+                        </section>
+
+                        <section className="glass-panel p-3 rounded-2xl border border-slate-800">
+                            <div className="relative"><i className="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-500 text-xs"></i><input value={clientSearch} onChange={e=>setClientSearch(e.target.value)} placeholder="Buscar cliente, local, correo o teléfono…" className="glass-input w-full rounded-xl py-2.5 pl-9 pr-3 text-sm"/></div>
+                            <div className="flex flex-wrap gap-2 mt-2">
+                                <span className="text-[10px] rounded-full border border-slate-700 px-2.5 py-1 text-slate-400">{filteredClients.length} clientes</span>
+                                <span className="text-[10px] rounded-full border border-slate-700 px-2.5 py-1 text-slate-400">{qrs.filter(q=>q.clientId).length} tarjetas asignadas</span>
+                            </div>
+                        </section>
+
+                        <section className="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+                            <div className="hidden md:grid grid-cols-[1.1fr_1fr_1.2fr_90px_140px] gap-3 px-4 py-2.5 bg-slate-900/70 border-b border-slate-800 text-[9px] uppercase tracking-wider text-slate-500 font-semibold">
+                                <span>Cliente</span><span>Local / Empresa</span><span>Contacto</span><span>Tarjetas</span><span></span>
+                            </div>
+                            <div className="divide-y divide-slate-800/80">
+                                {filteredClients.map(client => {
+                                    const assigned = qrs.filter(q => q.clientId === client.id);
+                                    const active = assigned.filter(q=>q.status==='active').length;
+                                    return (
+                                        <article key={client.id} className="p-3.5 md:px-4 md:py-3 hover:bg-slate-900/35 transition-colors">
+                                            <div className="grid grid-cols-1 md:grid-cols-[1.1fr_1fr_1.2fr_90px_140px] gap-2 md:gap-3 md:items-center">
+                                                <div className="min-w-0"><div className="font-semibold text-white text-sm truncate">{client.name}</div><div className="md:hidden text-[10px] text-indigo-300 mt-0.5 truncate">{client.company || 'Sin empresa'}</div></div>
+                                                <div className="hidden md:block min-w-0 text-xs text-indigo-300 truncate">{client.company || 'Sin empresa'}</div>
+                                                <div className="min-w-0 text-[11px] text-slate-400">
+                                                    <div className="truncate"><i className="fa-solid fa-envelope w-4 text-slate-600"></i>{client.email || 'Sin correo'}</div>
+                                                    {client.phone && <div className="truncate mt-0.5"><i className="fa-solid fa-phone w-4 text-slate-600"></i>{client.phone}</div>}
+                                                </div>
+                                                <div className="flex md:block items-center gap-2"><div className="font-mono font-bold text-white text-sm">{assigned.length}</div><div className="text-[9px] text-emerald-300">{active} activas</div></div>
+                                                <button onClick={() => { setSelectedClientDetailId(client.id); setAdminTab('client-detail'); }} className="min-h-[38px] rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold px-3">
+                                                    <i className="fa-solid fa-folder-open text-indigo-300 mr-1.5"></i>Ver expediente
+                                                </button>
+                                            </div>
+                                        </article>
+                                    );
+                                })}
+                                {filteredClients.length===0 && <div className="p-8 text-center text-sm text-slate-500">No se encontraron clientes.</div>}
+                            </div>
+                        </section>
+
+                        {showAddModal && (
+                            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Nuevo cliente">
+                                <div className="glass-panel w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-4 sm:p-5 border border-slate-700 space-y-4">
+                                    <div className="flex justify-between items-center gap-3">
+                                        <div><h3 className="font-bold text-white">Nuevo Cliente</h3><p className="text-[10px] text-slate-500 mt-0.5">Datos para vincular tarjetas y mantener el expediente.</p></div>
+                                        <button aria-label="Cerrar" type="button" onClick={() => setShowAddModal(false)} className="w-9 h-9 rounded-lg bg-slate-800 text-slate-400"><i className="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                    <form onSubmit={async (e) => { e.preventDefault(); if(await addClient(form))setShowAddModal(false); }} className="space-y-3">
+                                        <input type="text" placeholder="Nombre completo" required value={form.name} onChange={e => setForm(prev=>({...prev, name:e.target.value}))} className="w-full glass-input px-3 py-2.5 rounded-xl text-sm" />
+                                        <input type="text" placeholder="Empresa / Local" required value={form.company} onChange={e => setForm({...form, company: e.target.value})} className="w-full glass-input px-3 py-2.5 rounded-xl text-sm" />
+                                        <input type="email" placeholder="Correo electrónico" required value={form.email} onChange={e => setForm({...form, email:e.target.value})} className="w-full glass-input px-3 py-2.5 rounded-xl text-sm" />
+                                        <input type="tel" placeholder="Teléfono" value={form.phone} onChange={e => setForm({...form, phone:e.target.value})} className="w-full glass-input px-3 py-2.5 rounded-xl text-sm" />
+                                        <button type="submit" disabled={clientSaveBusy} className="w-full min-h-[44px] bg-blue-600 text-white font-bold rounded-xl">Guardar cliente</button>
+                                    </form>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            const clientViewLatest = useRef(ClientView);
+            clientViewLatest.current = ClientView;
+            const StableClientView = useMemo(()=>function StableClientView(){return clientViewLatest.current();},[]);
+
+            // 5. TEMPLATES LIBRARY VIEW (DUPLEX ANVERSO / REVERSO)
+            const TemplatesView = () => {
+                const visibleTemplates=templates.filter(tpl=>(templateCategory==='all'||tpl.category===templateCategory)
+                    &&String(tpl.name||'').toLowerCase().includes(templateSearch.trim().toLowerCase()));
+                const form = templateDraft;
+                const setForm = setTemplateDraft;
+                const templateImageSize =
+                    form.category === '10x15' ? [1200,1800] :
+                    form.category === 'pvc-horizontal' ? [1712,1080] :
+                    form.category === 'magnet-horizontal' ? [1500,1000] :
+                    form.category === 'magnet-square' ? [1200,1200] :
+                    [1080,1712];
+
+                const handleSaveTemplate = async (e) => {
+                    e.preventDefault();
+                    const editing = !!templateModal.isEditing && !!templateModal.data?.id;
+                    if (!workshopSession || !cloudReady || templateSaveLock.current) return;
+                    const existing = editing ? templates.find(t=>t.id===templateModal.data.id) : null;
+                    if(editing&&!existing){showToast('La plantilla ya no está disponible.','error');return;}
+                    const source = existing || templateModal.data;
+                    const nextTpl = {
+                        ...(existing || {}),
+                        ...(source?.printQrLayout ? {printQrLayout:source.printQrLayout} : {}),
+                        id: editing ? templateModal.data.id : 'TPL-' + crypto.randomUUID().toUpperCase(),
+                        name: form.name.trim(),
+                        category: form.category,
+                        frontBg: form.frontBg,
+                        backBg: form.backBg,
+                        defaultTheme: source?.defaultTheme || 'custom',
+                        qrBgStyle: source?.qrBgStyle || 'white-box',
+                        qrSizePx: source?.qrSizePx || 55,
+                        qrPosY: source?.qrPosY || 'center',
+                        qrPosX: source?.qrPosX || 'center',
+                        updatedAt:Date.now()
+                    };
+                    if (!nextTpl.name) return;
+                    templateSaveLock.current=true;
+                    setTemplateSaving(true);
+                    try {
+                        const result=await workshopApi({action:'saveOne',session:workshopSession,kind:'templates',item:nextTpl});
+                        let saved=result.item;
+                        if(saved?.id!==nextTpl.id){
+                            const verified=await workshopApi({action:'listTemplates',session:workshopSession});
+                            saved=verified.templates?.find(item=>item.id===nextTpl.id);
+                        }
+                        if(!saved)throw new Error('No se pudo recuperar la plantilla guardada.');
+                        const current=last.current.templates;
+                        const confirmed=current.some(item=>item.id===saved.id)
+                            ? current.map(item=>item.id===saved.id?saved:item)
+                            : [...current,saved];
+                        last.current={...last.current,templates:confirmed};
+                        setTemplates(confirmed);
+                        setTemplateDraft({name:'',category:'pvc-horizontal',frontBg:'',backBg:'',frontName:'',backName:''});
+                        setTemplateModal({open:false,isEditing:false,data:null});
+                        showToast(editing?'Plantilla actualizada.':'Plantilla guardada.','success');
+                    } catch(error) {
+                        showToast('No se confirmó la plantilla: '+error.message,'error');
+                    } finally {
+                        templateSaveLock.current=false;
+                        setTemplateSaving(false);
+                    }
+                };
+
+                const openTemplateEditor = (tpl,duplicate=false) => {
+                    setTemplateDraft({
+                        name:duplicate?'Copia de '+(tpl.name||'plantilla'):tpl.name||'',
+                        category:tpl.category||'pvc-horizontal',
+                        frontBg:tpl.frontBg||'',
+                        backBg:tpl.backBg||'',
+                        frontName:tpl.frontBg?'Imagen actual':'',
+                        backName:tpl.backBg?'Imagen actual':''
+                    });
+                    setTemplateModal({open:true,isEditing:!duplicate,data:tpl});
+                };
+
+                const deleteTemplate = (tpl) => {
+                    const affected=qrs.filter(card=>card.designTemplateId===tpl.id);
+                    if(affected.length){
+                        showToast('La plantilla está asignada a '+affected.length+' tarjeta(s). Retira sus asignaciones antes de eliminarla.','warning');
+                        return;
+                    }
+                    setConfirmModal({
+                        open:true,
+                        title:'Eliminar plantilla',
+                        message:'¿Deseas eliminar permanentemente la plantilla “'+tpl.name+'” de la biblioteca?',
+                        onConfirm:async()=>{
+                            try{
+                                if(workshopSession){
+                                    await workshopApi({action:'delete',session:workshopSession,kind:'templates',ids:[tpl.id]});
+                                }
+                                if(workshopSession){
+                                    const verify=await workshopApi({action:'list',session:workshopSession});
+                                    if(verify.templates?.some(t=>t.id===tpl.id)) throw new Error('El servidor todavía conserva la plantilla.');
+                                }
+                                const nextTemplates=templates.filter(t=>t.id!==tpl.id);
+                                last.current={...last.current,templates:nextTemplates};
+                                setTemplates(nextTemplates);
+                                setPrintComposition(prev=>prev.filter(entry=>entry.templateId!==tpl.id));
+                                if(printMixTemplateId===tpl.id)setPrintMixTemplateId('');
+                                setPrintConfig(prev=>prev.selectedTemplateId===tpl.id?{...prev,selectedTemplateId:null,customFrontBg:'',customBackBg:''}:prev);
+                                setConfirmModal({open:false,title:'',message:'',onConfirm:null});
+                                showToast('Plantilla eliminada de la nube.','warning');
+                            }catch(error){
+                                setConfirmModal({open:false,title:'',message:'',onConfirm:null});
+                                showToast('No se pudo eliminar: '+(error.message||error),'error');
+                            }
+                        }
+                    });
+                };
+
+                return (
+                    <div className="space-y-6">
+                        <BackToDashboardButton />
+
+                        <div className="flex justify-between items-center tq-library-heading">
+                            <div>
+                                <h1 className="text-2xl font-bold text-white tracking-tight">Biblioteca de Plantillas Guardadas</h1>
+                                <p className="text-slate-400 text-sm mt-1">Catálogo de diseños reutilizables para imprimir nuevos lotes sin volver a cargar fotografías. Cada plantilla conserva anverso, reverso y formato.</p>
+                            </div>
+                            <button onClick={() => { setTemplateDraft({name:'',category:'pvc-horizontal',frontBg:'',backBg:'',frontName:'',backName:''}); setTemplateModal({ open:true, isEditing:false, data:null }); }} className="bg-purple-600 hover:bg-purple-500 text-white px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-lg shadow-purple-600/25">
+                                <i className="fa-solid fa-plus"></i> Nueva Plantilla
+                            </button>
+                        </div>
+
+                        <div className="premium-toolbar">
+                            <input className="glass-input" aria-label="Buscar plantillas" placeholder="Buscar plantillas" value={templateSearch} onChange={event=>setTemplateSearch(event.target.value)}/>
+                            <InternalSelect label="Categoría de plantilla" value={templateCategory} onChange={setTemplateCategory} options={[["all","Todas las categorías"],...[...new Set(templates.map(tpl=>tpl.category).filter(Boolean))].sort().map(category=>[category,category])]} />
+                        </div>
+                        <div className="tq-library-table">
+                            {!visibleTemplates.length && <p role="status" className="premium-panel text-sm text-slate-400 col-span-full">No hay plantillas con estos filtros.</p>}
+                            {visibleTemplates.map(tpl => (
+                                <div key={tpl.id} className="tq-library-row glass-panel">
+                                    <div className="flex justify-between items-start gap-2">
+                                        <button type="button" onClick={()=>setTemplatePreview(tpl)} className="font-bold text-white text-sm text-left hover:text-blue-300">{tpl.name}</button>
+                                        <div className="flex items-center gap-1.5"><span className="text-[9px] rounded-full border border-emerald-500/20 bg-emerald-500/10 text-emerald-300 px-2 py-0.5"><i className="fa-solid fa-cloud mr-1"></i>Nube</span><span className="text-[10px] font-mono bg-purple-500/10 text-purple-400 border border-purple-500/20 px-2 py-0.5 rounded">{tpl.category}</span></div>
+                                    </div>
+
+                                    {/* Preview Boxes Dual · imagen completa, sin recorte */}
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div className="h-32 rounded-lg bg-slate-950 border border-slate-800 relative overflow-hidden flex items-center justify-center p-2">
+                                            {tpl.frontBg
+                                                ? <img src={tpl.frontBg} alt={'Anverso de '+tpl.name} loading="lazy" decoding="async" className="max-w-full max-h-full w-auto h-auto object-contain" style={{imageOrientation:'from-image'}} />
+                                                : <div className="absolute inset-0 bg-gradient-to-br from-blue-900 to-slate-950"></div>}
+                                            <span className="absolute top-2 left-2 text-[8px] font-bold uppercase bg-black/70 text-white px-1.5 py-0.5 rounded">Anverso</span>
+                                        </div>
+                                        <div className="h-32 rounded-lg bg-slate-950 border border-slate-800 relative overflow-hidden flex items-center justify-center p-2">
+                                            {tpl.backBg
+                                                ? <img src={tpl.backBg} alt={'Reverso de '+tpl.name} loading="lazy" decoding="async" className="max-w-full max-h-full w-auto h-auto object-contain" style={{imageOrientation:'from-image'}} />
+                                                : <div className="absolute inset-0 bg-gradient-to-br from-slate-900 to-indigo-950"></div>}
+                                            <span className="absolute top-2 left-2 text-[8px] font-bold uppercase bg-black/70 text-white px-1.5 py-0.5 rounded">Reverso</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <button type="button" onClick={()=>setTemplatePreview(tpl)} className="premium-toggle rounded-xl py-2 text-xs font-semibold">Previsualizar</button>
+                                        <button type="button" onClick={()=>openTemplateEditor(tpl,true)} className="premium-toggle rounded-xl py-2 text-xs font-semibold">Duplicar</button>
+                                        <button type="button" onClick={()=>openTemplateEditor(tpl)} className="py-2.5 rounded-xl border border-blue-500/25 bg-blue-500/10 text-blue-200 text-xs font-semibold hover:bg-blue-500/15">
+                                            <i className="fa-solid fa-pen-to-square mr-1.5"></i>Editar
+                                        </button>
+                                        <button type="button" onClick={()=>deleteTemplate(tpl)} className="py-2.5 rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-200 text-xs font-semibold hover:bg-rose-500/15">
+                                            <i className="fa-solid fa-trash-can mr-1.5"></i>Eliminar
+                                        </button>
+                                    </div>
+
+                                    <button
+                                        onClick={() => {
+                                            setPrintConfig(prev => ({
+                                                ...prev,
+                                                selectedTemplateId: tpl.id,
+                                                templateType: tpl.category,
+                                                customFrontBg: tpl.frontBg,
+                                                customBackBg: tpl.backBg,
+                                                theme: tpl.frontBg ? 'custom' : tpl.defaultTheme
+                                            }));
+                                            setAdminTab('print');
+                                            showToast(`Plantilla "${tpl.name}" cargada en el Estudio A4.`, 'info');
+                                        }}
+                                        className="w-full py-2 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-xs font-semibold rounded-xl"
+                                    >
+                                        <i className="fa-solid fa-arrow-up-right-from-square mr-1"></i> Aplicar diseño al Estudio A4
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+
+                        {templatePreview && (
+                            <dialog ref={templatePreviewDialog} onClose={()=>setTemplatePreview(null)} aria-label={'Vista previa de '+templatePreview.name} className="premium-preview">
+                                <header className="flex justify-between items-start gap-3">
+                                    <h2 className="font-bold text-white">{templatePreview.name}</h2>
+                                    <form method="dialog"><button className="premium-toggle rounded-lg px-3 py-1 text-sm" autoFocus>Cerrar</button></form>
+                                </header>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                                    {[['Anverso',templatePreview.frontBg],['Reverso',templatePreview.backBg]].map(([label,src])=>
+                                        <figure key={label} className="min-w-0">
+                                            <figcaption className="mb-1 text-sm text-slate-300">{label}</figcaption>
+                                            {src ? <img src={src} alt={label+' de '+templatePreview.name} /> : <p className="p-4 text-sm text-slate-400">Sin imagen</p>}
+                                        </figure>
+                                    )}
+                                </div>
+                            </dialog>
+                        )}
+
+                        {templateModal.open && (
+                            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                                <div role="dialog" aria-modal="true" aria-label={templateModal.isEditing?"Editar plantilla":"Nueva plantilla"} className="tq-template-dialog glass-panel w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl p-4 sm:p-6 border border-slate-700 space-y-4">
+                                    <div className="flex justify-between items-center">
+                                        <h3 className="font-bold text-white">{templateModal.isEditing?'Editar plantilla':templateModal.data?'Duplicar plantilla':'Crear Nueva Plantilla Guardada'}</h3>
+                                        <button type="button" aria-label="Cerrar" disabled={templateSaving} onClick={() => { setTemplateModal({open:false,isEditing:false,data:null}); setTemplateDraft({name:'',category:'pvc-horizontal',frontBg:'',backBg:'',frontName:'',backName:''}); }} className="text-slate-400"><i className="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                    <form onSubmit={handleSaveTemplate} className="space-y-4">
+                                        <input type="text" placeholder="Nombre de la Plantilla (ej: Barberías Oro)" required value={form.name} onChange={e=>setForm(prev=>({...prev,name:e.target.value}))} className="w-full glass-input px-3.5 py-2.5 rounded-xl text-sm" />
+                                        
+                                        <div>
+                                            <label className="block text-xs text-slate-300 mb-1">Formato de la plantilla</label>
+                                            <div className="grid grid-cols-3 gap-2">
+                                                {[
+                                                    ['pvc-horizontal','PVC horizontal'],
+                                                    ['pvc-vertical','PVC vertical'],
+                                                    ['10x15','Letrero 10×15'],
+                                                    ['magnet-horizontal','Imán 6×4'],
+                                                    ['magnet-square','Imán 5×5']
+                                                ].map(([value,label])=>(
+                                                    <button key={value} type="button" onClick={()=>setForm(prev=>prev.category===value?prev:{...prev,category:value,frontBg:'',backBg:'',frontName:'',backName:''})} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${form.category===value?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700 bg-slate-900 text-slate-400'}`}>{label}</button>
+                                                ))}
+                                            </div>
+                                            <p className="text-[11px] text-slate-500 mt-1">Selecciona el formato antes de cargar las imágenes; se adaptan automáticamente a sus medidas.</p>
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs text-slate-300 mb-1">Anverso (Imagen Frente)</label>
+                                            <input type="file" accept="image/*" onChange={async (e) => {
+                                                const file = e.target.files[0];
+                                                if (!file) return;
+                                                setTemplateImageBusy(prev=>({...prev,front:true}));
+                                                try {
+                                                    const b64 = await compressImageToDataURL(file, ...templateImageSize, 0.92, 'cover');
+                                                    setTemplateDraft(prev => ({ ...prev, frontBg:b64, frontName:file.name }));
+                                                } catch (error) {
+                                                    showToast('No se pudo procesar la imagen del anverso.', 'error');
+                                                } finally {
+                                                    setTemplateImageBusy(prev=>({...prev,front:false}));
+                                                    e.target.value='';
+                                                }
+                                            }} className="text-xs text-slate-300 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-purple-600 file:text-white" />
+                                            {templateImageBusy.front && <div className="mt-2 rounded-xl border border-purple-500/20 bg-purple-500/10 p-3 text-xs text-purple-200"><i className="fa-solid fa-spinner fa-spin mr-2"></i>Procesando imagen…</div>}
+                                            {!templateImageBusy.front && form.frontBg && <div className="mt-2 rounded-xl border border-emerald-500/20 bg-slate-950/50 p-2.5 flex items-center gap-3">
+                                                <img src={form.frontBg} alt="Previsualización anverso" className="w-16 h-20 rounded-lg object-cover border border-slate-700" />
+                                                <div className="min-w-0"><div className="text-xs font-semibold text-emerald-300"><i className="fa-solid fa-circle-check mr-1.5"></i>Imagen cargada</div><div className="text-[10px] text-slate-500 truncate mt-1">{form.frontName||'Anverso listo'}</div></div>
+                                            </div>}
+
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-xs text-slate-300 mb-1">Reverso (Imagen Atrás)</label>
+                                            <input type="file" accept="image/*" onChange={async (e) => {
+                                                const file = e.target.files[0];
+                                                if (!file) return;
+                                                setTemplateImageBusy(prev=>({...prev,back:true}));
+                                                try {
+                                                    const b64 = await compressImageToDataURL(file, ...templateImageSize, 0.92, 'cover');
+                                                    setTemplateDraft(prev => ({ ...prev, backBg:b64, backName:file.name }));
+                                                } catch (error) {
+                                                    showToast('No se pudo procesar la imagen del reverso.', 'error');
+                                                } finally {
+                                                    setTemplateImageBusy(prev=>({...prev,back:false}));
+                                                    e.target.value='';
+                                                }
+                                            }} className="text-xs text-slate-300 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-purple-600 file:text-white" />
+                                            {templateImageBusy.back && <div className="mt-2 rounded-xl border border-purple-500/20 bg-purple-500/10 p-3 text-xs text-purple-200"><i className="fa-solid fa-spinner fa-spin mr-2"></i>Procesando imagen…</div>}
+                                            {!templateImageBusy.back && form.backBg && <div className="mt-2 rounded-xl border border-emerald-500/20 bg-slate-950/50 p-2.5 flex items-center gap-3">
+                                                <img src={form.backBg} alt="Previsualización reverso" className="w-16 h-20 rounded-lg object-cover border border-slate-700" />
+                                                <div className="min-w-0"><div className="text-xs font-semibold text-emerald-300"><i className="fa-solid fa-circle-check mr-1.5"></i>Imagen cargada</div><div className="text-[10px] text-slate-500 truncate mt-1">{form.backName||'Reverso listo'}</div></div>
+                                            </div>}
+
+                                        </div>
+
+                                        <button type="submit" disabled={templateSaving||templateImageBusy.front||templateImageBusy.back||(!form.frontBg&&!form.backBg)} className="w-full py-3 bg-purple-600 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold rounded-xl">{templateImageBusy.front||templateImageBusy.back?'Procesando imagen…':templateModal.isEditing?'Guardar cambios':'Guardar Plantilla Permanente'}</button>
+                                    </form>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            // 6. ADVANCED PRINT & MASSIVE A4 DUPLEX STUDIO
+            const PrintView = () => {
+                const singleSidePoster=printConfig.templateType==='10x15';
+                const [duplicatePosterKey,setDuplicatePosterKey]=useState('');
+                React.useLayoutEffect(()=>{
+                    if(singleSidePoster&&(printConfig.activeSide!=='front'||printConfig.idPosition==='back'))
+                        setPrintConfig(prev=>({...prev,activeSide:'front',idPosition:prev.idPosition==='back'?'bottom-right':prev.idPosition}));
+                },[singleSidePoster,printConfig.activeSide,printConfig.idPosition]);
+                const printInFlight=React.useRef(false);
+                const printSelectionRef=React.useRef([]);
+                const printA4Sheets = async () => {
+                    if(printInFlight.current)return;
+                    const root = document.getElementById('print-area-wrapper');
+                    if (!root || !root.querySelector('.print-page-a4')) {
+                        showToast('Selecciona al menos una tarjeta para imprimir.','warning');
+                        return;
+                    }
+                    printInFlight.current=true;
+                    try{
+                    const ids=[...new Set(selectedItems.map(item=>item.id))].sort();
+                    const images=Array.from(root.querySelectorAll('img')),sources=images.map(img=>img.getAttribute('src')),side=root.dataset.printSide;
+                    const intact=()=>root.isConnected&&root.dataset.printSide===side&&JSON.stringify(ids)===JSON.stringify([...new Set(printSelectionRef.current)].sort())&&images.length===root.querySelectorAll('img').length&&images.every((img,i)=>img.isConnected&&img.getAttribute('src')===sources[i]&&img.complete&&img.naturalWidth>0);
+                    await window.TocaquiPrintReadiness.waitForPrintImages(images);
+                    await window.TocaquiIdentifierContrast.waitForLabels(root);
+                    if(!intact())throw new Error('La selección o el diseño cambió; vuelve a iniciar la impresión.');
+                    await markCardsExposed(ids,'print');
+                    await window.TocaquiIdentifierContrast.waitForLabels(root);
+                    if(!intact())throw new Error('La selección o el diseño cambió; vuelve a iniciar la impresión.');
+                    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+                    }catch(error){showToast('No se pudo preparar la impresión: '+(error.message||error),'error');}
+                    finally{printInFlight.current=false;}
+                };
+                const [qrCodeImages, setQrCodeImages] = useState({});
+                const [printBatchFilter, setPrintBatchFilter] = useState(() => {
+                    try{
+                        const locked=sessionStorage.getItem('tocaqui_print_locked_batch_v1');
+                        if(locked)return locked;
+                    }catch{}
+                    const selected = qrs.filter(q => selectedQrIdsForSheet.includes(q.id));
+                    const ids = [...new Set(selected.map(q=>q.batchId || 'legacy'))];
+                    return selected.length && ids.length === 1 ? ids[0] : 'all';
+                });
+                const [printBatchPickerOpen, setPrintBatchPickerOpen] = useState(false);
+                const [printBatchSearch, setPrintBatchSearch] = useState('');
+                const [printDirectSearch, setPrintDirectSearch] = useState('');
+                const [printDirectPage, setPrintDirectPage] = useState(1);
+                const printDirectPageSize = 10;
+                const [previewZoom, setPreviewZoom] = useState(58);
+                const [fitPreview, setFitPreview] = useState(true);
+                const paperViewportRef=useRef(null);
+                const [paperViewportWidth,setPaperViewportWidth]=useState(0);
+                const landscapePreview=['pvc-vertical','10x15'].includes(printConfig.templateType);
+                const sheetWidthPx=(landscapePreview?297:210)*96/25.4;
+                const fittedZoom=Math.max(10,Math.min(58,Math.floor((Math.max(0,paperViewportWidth||window.innerWidth-32)-10)*100/sheetWidthPx)));
+                const effectiveZoom=fitPreview?fittedZoom:previewZoom;
+                React.useLayoutEffect(()=>{
+                    const element=paperViewportRef.current;if(!element)return;
+                    const measure=()=>setPaperViewportWidth(element.clientWidth);
+                    measure();
+                    const observer=typeof ResizeObserver==='function'?new ResizeObserver(measure):null;
+                    observer?.observe(element);window.addEventListener('resize',measure);
+                    return()=>{observer?.disconnect();window.removeEventListener('resize',measure)};
+                },[]);
+                React.useLayoutEffect(()=>{if(fitPreview&&paperViewportRef.current)paperViewportRef.current.scrollLeft=0;},[fitPreview,effectiveZoom]);
+                const [showCutGuides, setShowCutGuides] = useState(false);
+                const [artworkFitMode, setArtworkFitMode] = useState('cover');
+                const [artworkBleedMm, setArtworkBleedMm] = useState(() => {
+                    const raw=localStorage.getItem('tocaqui_print_bleed_mm_v1');
+                    const saved=Number(raw);
+                    return raw !== null && Number.isFinite(saved) && saved >= 0 && saved <= 1.5 ? saved : 1;
+                });
+                const saveArtworkBleed = value => {
+                    const next=Math.max(0,Math.min(1.5,Number(value)||0));
+                    setArtworkBleedMm(next);
+                    localStorage.setItem('tocaqui_print_bleed_mm_v1',String(next));
+                };
+                const [artworkWidthPct, setArtworkWidthPct] = useState(() => {
+                    const raw=localStorage.getItem('tocaqui_print_artwork_width_v1');
+                    const saved=Number(raw);
+                    return raw !== null && Number.isFinite(saved) && saved >= 100 && saved <= 110 ? saved : 100;
+                });
+                const saveArtworkWidth = value => {
+                    const next=Math.max(100,Math.min(110,Number(value)||100));
+                    setArtworkWidthPct(next);
+                    localStorage.setItem('tocaqui_print_artwork_width_v1',String(next));
+                };
+                const [customTemplateFileName, setCustomTemplateFileName] = useState({ front: '', back: '' });
+                const [printCardPickerOpen, setPrintCardPickerOpen] = useState(false);
+                const [printTemplatePickerOpen, setPrintTemplatePickerOpen] = useState(false);
+                const [printMixBatchPickerOpen, setPrintMixBatchPickerOpen] = useState(false);
+                const [printMixBatchSearch, setPrintMixBatchSearch] = useState('');
+                const [printCardSearch, setPrintCardSearch] = useState('');
+                const [printTemplateSearch, setPrintTemplateSearch] = useState('');
+                const [printTemplateFormatFilter, setPrintTemplateFormatFilter] = useState('all');
+                const [qrMoveEnabled, setQrMoveEnabled] = useState(true);
+                const [qrDragPosition, setQrDragPosition] = useState(() => {
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('tocaqui_print_qr_position_v1') || 'null');
+                        return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) ? saved : null;
+                    } catch { return null; }
+                });
+                const [qrDragDraft, setQrDragDraft] = useState(null);
+                // Keep independent, unsaved adjustments for each design while editing the sheet.
+                const [qrLayoutDrafts, setQrLayoutDrafts] = useState({});
+                const qrDefaultLayout = useRef({position:qrDragPosition || {x:50,y:50}, size:printConfig.qrSizePx});
+                const qrDragRef = useRef(null);
+                const activeQrPosition = qrDragDraft || qrDragPosition;
+                const clampQr = value => Math.min(90, Math.max(10, value));
+                const saveQrPosition = position => {
+                    const next = {x:clampQr(position.x), y:clampQr(position.y)};
+                    setQrDragPosition(next);
+                    if (printMixTemplateId) setQrLayoutDrafts(prev=>({...prev,[printMixTemplateId]:{...(prev[printMixTemplateId] || {}),position:next,size:printConfig.qrSizePx}}));
+                    localStorage.setItem('tocaqui_print_qr_position_v1', JSON.stringify(next));
+                    return next;
+                };
+                const nudgeQr = (dx,dy) => {
+                    const current = qrDragPosition || {x:50,y:50};
+                    saveQrPosition({x:current.x+dx,y:current.y+dy});
+                };
+                const updateQrDrag = event => {
+                    const drag = qrDragRef.current;
+                    if (!drag || event.pointerId !== drag.pointerId) return;
+                    const rect = drag.card.getBoundingClientRect();
+                    if (!rect.width || !rect.height) return;
+                    const x = clampQr(drag.start.x + (event.clientX-drag.startClientX)/rect.width*100);
+                    const y = clampQr(drag.start.y + (event.clientY-drag.startClientY)/rect.height*100);
+                    setQrDragDraft({x,y});
+                };
+                const finishQrDrag = event => {
+                    const drag=qrDragRef.current;
+                    if(!drag || event.pointerId!==drag.pointerId)return;
+                    const rect=drag.card.getBoundingClientRect();
+                    if(rect.width && rect.height) {
+                        const x=clampQr(drag.start.x+(event.clientX-drag.startClientX)/rect.width*100);
+                        const y=clampQr(drag.start.y+(event.clientY-drag.startClientY)/rect.height*100);
+                        saveQrPosition({x,y});
+                    }
+                    setQrDragDraft(null);
+                    qrDragRef.current=null;
+                };
+
+                const itemsPerPage = ({
+                    'pvc-horizontal':10,
+                    'pvc-vertical':10,
+                    '10x15':2,
+                    'magnet-horizontal':18,
+                    'magnet-square':15
+                })[printConfig.templateType] || 10;
+                const printBatches = useMemo(() => [...new Map(qrs.map(q => {
+                    const id=q.batchId || 'legacy';
+                    return [id,{id,name:q.batchName || 'Tarjetas anteriores',productType:q.productType || 'pvc-horizontal'}];
+                })).values()].map(batch=>({
+                    ...batch,
+                    total:qrs.filter(q=>(q.batchId||'legacy')===batch.id).length
+                })), [qrs]);
+                useEffect(()=>{
+                    let locked='';
+                    try{locked=sessionStorage.getItem('tocaqui_print_locked_batch_v1')||''}catch{}
+                    if(locked && printBatches.some(batch=>batch.id===locked) && printBatchFilter!==locked){
+                        setPrintBatchFilter(locked);
+                        setPrintDirectPage(1);
+                    }
+                },[adminTab,printBatches.length]);
+                useEffect(()=>{
+                    if(printBatchFilter==='all'){
+                        try{sessionStorage.removeItem('tocaqui_print_locked_batch_v1')}catch{}
+                        return;
+                    }
+                    try{sessionStorage.setItem('tocaqui_print_locked_batch_v1',printBatchFilter)}catch{}
+                    const allowed=new Set(qrs.filter(q=>(q.batchId||'legacy')===printBatchFilter).map(q=>q.id));
+                    setSelectedQrIdsForSheet(prev=>prev.filter(id=>allowed.has(id)));
+                },[printBatchFilter]);
+
+                const filteredPrintBatches = useMemo(() => {
+                    const term=printBatchSearch.trim().toLowerCase();
+                    if(!term)return printBatches;
+                    return printBatches.filter(batch=>[batch.name,batch.id].some(v=>String(v||'').toLowerCase().includes(term)));
+                }, [printBatches,printBatchSearch]);
+                const visiblePrintQrs = useMemo(() => {
+                    const term=printDirectSearch.trim().toLowerCase();
+                    return qrs.filter(q => {
+                        const matchBatch=printBatchFilter === 'all' || (q.batchId || 'legacy') === printBatchFilter;
+                        const matchTerm=!term || [cardNumber(q),q.businessName,q.batchName,q.batchId]
+                            .some(v=>String(v||'').toLowerCase().includes(term));
+                        return matchBatch && matchTerm;
+                    });
+                }, [qrs, printBatchFilter, printDirectSearch]);
+                useEffect(()=>{setPrintDirectPage(1)},[printBatchFilter,printDirectSearch]);
+                const printDirectPageCount=Math.max(1,Math.ceil(visiblePrintQrs.length/printDirectPageSize));
+                const safePrintDirectPage=Math.min(printDirectPage,printDirectPageCount);
+                const pagedPrintQrs=visiblePrintQrs.slice((safePrintDirectPage-1)*printDirectPageSize,safePrintDirectPage*printDirectPageSize);
+                const selectedPrintBatch=printBatchFilter==='all'?null:printBatches.find(batch=>batch.id===printBatchFilter);
+                const selectedMixBatch = printBatches.find(batch=>batch.id===printMixBatchId) || null;
+                const mixBatchCards = useMemo(() => {
+                    if(!selectedMixBatch) return [];
+                    return qrs.filter(card=>(card.batchId||'legacy')===selectedMixBatch.id);
+                }, [qrs, selectedMixBatch?.id]);
+                const mixAssignedCardIds = useMemo(() => new Set(printComposition.map(entry=>entry.cardId)), [printComposition]);
+                const mixAvailableCards = useMemo(() => mixBatchCards.filter(card=>!mixAssignedCardIds.has(card.id)), [mixBatchCards, mixAssignedCardIds]);
+
+                const isPrintTemplateCompatible = (format, category) => format === '10x15' || format === category;
+                const mixTemplates = useMemo(() => {
+                    const term=printTemplateSearch.trim().toLowerCase();
+                    const format=selectedMixBatch?.productType || printConfig.templateType;
+                    return templates
+                        .filter(t=>isPrintTemplateCompatible(format, t.category))
+                        .filter(t=>!term || String(t.name||'').toLowerCase().includes(term) || String(t.category||'').toLowerCase().includes(term))
+                        .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'es'));
+                }, [templates, printTemplateSearch, selectedMixBatch?.productType, printConfig.templateType]);
+
+                const selectedPrintTemplate = templates.find(t=>t.id===printMixTemplateId)||null;
+                useEffect(() => {
+                    const tpl=templates.find(t=>t.id===printMixTemplateId);
+                    if (!tpl) return;
+                    const layout=qrLayoutDrafts[tpl.id] || tpl.printQrLayout || qrDefaultLayout.current;
+                    setQrDragPosition(layout.position || qrDefaultLayout.current.position);
+                    setPrintConfig(prev=>({...prev,qrSizePx:Number.isFinite(layout.size)?layout.size:qrDefaultLayout.current.size}));
+                }, [printMixTemplateId]);
+                const selectQrTemplate = tpl => {
+                    if (!tpl || tpl.id===printMixTemplateId) return;
+                    const layout=qrLayoutDrafts[tpl.id] || tpl.printQrLayout || qrDefaultLayout.current;
+                    setQrDragPosition(layout.position || qrDefaultLayout.current.position);
+                    setPrintConfig(prev=>({...prev,qrSizePx:Number.isFinite(layout.size)?layout.size:qrDefaultLayout.current.size}));
+                    setPrintMixTemplateId(tpl.id);
+                };
+                const printFormatLabel = value =>
+                    value==='pvc-horizontal' ? 'PVC horizontal' :
+                    value==='pvc-vertical' ? 'PVC vertical' :
+                    value==='10x15' ? 'Letrero 10×15' :
+                    value==='magnet-horizontal' ? 'Imán 6×4 cm' :
+                    value==='magnet-square' ? 'Imán 5×5 cm' :
+                    'Formato';
+
+                const chooseMixBatch = batchId => {
+                    if(batchId===printMixBatchId) return;
+                    if(printComposition.length) {
+                        setPrintComposition([]);
+                        showToast('Se cambió el lote base y se limpió la composición anterior.','info');
+                    }
+                    setPrintMixBatchId(batchId);
+                    const batch=printBatches.find(item=>item.id===batchId);
+                    if(batch) setPrintConfig(prev=>({...prev,templateType:batch.productType||prev.templateType}));
+                    setPrintMixTemplateId('');
+                    setPrintMixQty(1);
+                };
+
+                const choosePrintTemplate = tpl => {
+                    if(selectedMixBatch && !isPrintTemplateCompatible(selectedMixBatch.productType, tpl.category)){
+                        showToast('La plantilla debe usar el mismo formato físico del lote.','warning');
+                        return;
+                    }
+                    setPrintConfig(prev=>({...prev,templateType:selectedMixBatch?.productType || tpl.category,selectedTemplateId:tpl.id}));
+                    selectQrTemplate(tpl);
+                    setPrintTemplatePickerOpen(false);
+                    setPrintTemplateSearch('');
+                    setPrintTemplateFormatFilter('all');
+                };
+
+                useEffect(() => {
+                    if(!printMixBatchId || !printBatches.some(batch=>batch.id===printMixBatchId)){
+                        const existingCard=qrs.find(card=>card.id===printComposition[0]?.cardId);
+                        const existingBatch=existingCard ? printBatches.find(batch=>batch.id===(existingCard.batchId||'legacy')) : null;
+                        const preferred=printBatchFilter!=='all' ? printBatches.find(batch=>batch.id===printBatchFilter) : null;
+                        const first=existingBatch || preferred || printBatches.find(batch=>batch.id!=='legacy') || printBatches[0];
+                        if(first){
+                            setPrintMixBatchId(first.id);
+                            setPrintConfig(prev=>({...prev,templateType:first.productType||prev.templateType}));
+                        }
+                    }
+                }, [printBatches, printBatchFilter, printMixBatchId, qrs, printComposition]);
+
+                useEffect(() => {
+                    setPrintComposition(prev=>{
+                        const seen=new Set();
+                        const next=prev.filter(entry=>{
+                            if(!entry?.cardId || seen.has(entry.cardId)) return false;
+                            seen.add(entry.cardId);
+                            return true;
+                        });
+                        return next.length===prev.length ? prev : next;
+                    });
+                }, []);
+
+                useEffect(() => {
+                    const format=selectedMixBatch?.productType || printConfig.templateType;
+                    const compatible=templates.find(t=>t.id===printMixTemplateId && isPrintTemplateCompatible(format, t.category));
+                    if(!compatible){
+                        const first=templates.find(t=>t.category===format)
+                            || templates.find(t=>isPrintTemplateCompatible(format, t.category));
+                        setPrintMixTemplateId(first?.id || '');
+                    }
+                }, [templates, selectedMixBatch?.productType, printConfig.templateType, printMixTemplateId]);
+
+                const compositionItems = useMemo(() => {
+                    return printComposition.map(entry => {
+                        const card = qrs.find(q => q.id === entry.cardId);
+                        const tpl = templates.find(t => t.id === entry.templateId);
+                        if (!card || !tpl || !isPrintTemplateCompatible(printConfig.templateType, tpl.category)) return null;
+                        return {...card, _printEntryId:entry.id, _printTemplate:tpl};
+                    }).filter(Boolean);
+                }, [printComposition, qrs, templates, printConfig.templateType]);
+
+                const selectedItems = useMemo(() => {
+                    if (compositionItems.length) return compositionItems;
+                    return qrs
+                        .filter(q => selectedQrIdsForSheet.includes(q.id))
+                        .filter(q => printBatchFilter==='all' || (q.batchId||'legacy')===printBatchFilter)
+                        .map(q => {
+                            const tpl = q.designTemplateId ? templates.find(t => t.id === q.designTemplateId) : null;
+                            return tpl ? { ...q, _printTemplate:tpl } : q;
+                        });
+                }, [compositionItems, qrs, selectedQrIdsForSheet, templates, printBatchFilter]);
+                printSelectionRef.current=selectedItems.map(item=>item.id);
+                const selectedPosterKey=singleSidePoster&&selectedItems.length===1?String(selectedItems[0]._printEntryId||selectedItems[0].id):'';
+                const duplicatePoster=Boolean(selectedPosterKey&&selectedPosterKey===duplicatePosterKey);
+                useEffect(()=>{if(duplicatePosterKey!==selectedPosterKey)setDuplicatePosterKey('');},[selectedPosterKey]);
+                const printItems=useMemo(()=>duplicatePoster?[selectedItems[0],{...selectedItems[0],_printEntryId:'studio-copy-'+selectedPosterKey}]:selectedItems,[selectedItems,duplicatePoster,selectedPosterKey]);
+
+                const compositionGroups = useMemo(() => {
+                    const map = new Map();
+                    printComposition.forEach(entry => {
+                        const card=qrs.find(q=>q.id===entry.cardId);
+                        const tpl=templates.find(t=>t.id===entry.templateId);
+                        if(!card || !tpl || !isPrintTemplateCompatible(printConfig.templateType, tpl.category)) return;
+                        const key=tpl.id;
+                        const prev=map.get(key) || {key,tpl,cards:[],count:0};
+                        prev.cards.push(card);
+                        prev.count++;
+                        map.set(key,prev);
+                    });
+                    return [...map.values()];
+                }, [printComposition,qrs,templates,printConfig.templateType]);
+
+                const addToPrintComposition = () => {
+                    const tpl=templates.find(t=>t.id===printMixTemplateId);
+                    if(!selectedMixBatch){showToast('Selecciona un lote base.','warning');return;}
+                    if(!tpl){showToast('Selecciona una plantilla.','warning');return;}
+                    if(!mixAvailableCards.length){showToast('Todas las tarjetas de este lote ya tienen diseño en la composición.','info');return;}
+                    const qty=Math.max(1,Math.min(Number(printMixQty)||1,mixAvailableCards.length));
+                    const stamp=Date.now().toString(36);
+                    const entries=mixAvailableCards.slice(0,qty).map((card,idx)=>({
+                        id:'PRINT-'+stamp+'-'+idx+'-'+Math.random().toString(36).slice(2,7),
+                        cardId:card.id,
+                        templateId:tpl.id
+                    }));
+                    setPrintComposition(prev=>[...prev,...entries]);
+                    setPrintMixQty(1);
+                    showToast(entries.length+' TAG único(s) asignado(s) a '+tpl.name+'.','success');
+                };
+
+                const removeOneComposition = templateId => {
+                    setPrintComposition(prev=>{
+                        const idx=[...prev].reverse().findIndex(x=>x.templateId===templateId);
+                        if(idx<0)return prev;
+                        const real=prev.length-1-idx;
+                        return prev.filter((_,i)=>i!==real);
+                    });
+                };
+
+                const addOneComposition = templateId => {
+                    const tpl=templates.find(t=>t.id===templateId);
+                    const used=new Set(printComposition.map(entry=>entry.cardId));
+                    const next=mixBatchCards.find(card=>!used.has(card.id));
+                    if(!tpl || !next){showToast('No quedan TAG libres en este lote.','info');return;}
+                    setPrintComposition(prev=>[...prev,{
+                        id:'PRINT-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),
+                        cardId:next.id,
+                        templateId:tpl.id
+                    }]);
+                };
+
+                const pages = useMemo(() => {
+                    const result = [];
+                    for (let i = 0; i < printItems.length; i += itemsPerPage) {
+                        result.push(printItems.slice(i, i + itemsPerPage));
+                    }
+                    return result;
+                }, [printItems, itemsPerPage]);
+
+                useEffect(() => {
+                    selectedItems.forEach(item => {
+                        const tagUrl = getBaseTagUrl(item.trackingCode);
+                        generateQRBase64(tagUrl, 280).then(url => {
+                            setQrCodeImages(prev => ({ ...prev, [item.id]: url }));
+                        });
+                    });
+                }, [selectedItems]);
+
+                const toggleSelectAll = () => {setSelectedQrIdsForSheet(visiblePrintQrs.map(q=>q.id));};
+                const saveTemplateQrLayout = async () => {
+                    const tpl=templates.find(t=>t.id===printMixTemplateId);
+                    if(!tpl){showToast('Selecciona primero una plantilla en composición mixta.','warning');return;}
+                    if(!qrDragPosition){showToast('Mueve o centra el QR antes de guardar su posición.','warning');return;}
+                    const updated={...tpl,printQrLayout:{position:qrDragPosition,size:printConfig.qrSizePx},updatedAt:Date.now()};
+                    const previousTemplates=templates;
+                    const next=templates.map(t=>t.id===tpl.id?updated:t);
+                    last.current={...last.current,templates:next};
+                    setTemplates(next);
+                    setQrLayoutDrafts(prev=>({...prev,[tpl.id]:updated.printQrLayout}));
+                    showToast('Posición aplicada. Guardando…','info');
+                    try {
+                        if(!workshopSession) throw new Error('Inicia sesión para guardar la plantilla.');
+                        const result=await workshopApi({action:'saveOne',session:workshopSession,kind:'templates',item:updated});
+                        const saved=result.item||updated;
+                        const confirmed=next.map(t=>t.id===saved.id?saved:t);
+                        last.current={...last.current,templates:confirmed};
+                        setTemplates(confirmed);
+                        showToast('QR guardado · posición y tamaño confirmados en '+tpl.name+'.','success');
+                    } catch(e){
+                        last.current={...last.current,templates:previousTemplates};
+                        setTemplates(previousTemplates);
+                        showToast('No se pudo confirmar el QR; se restauró la posición anterior: '+(e.message||e),'error');
+                    }
+                };
+
+                const renderCutGuides = () => {
+                    if(!showCutGuides) return null;
+                    const g=getCutGuideGeometry(printConfig.templateType);
+                    const lines=[...g.xs.map((x,i)=><line key={'x'+i} x1={x} y1="0" x2={x} y2={g.h}/>),...g.ys.map((y,i)=><line key={'y'+i} x1="0" y1={y} x2={g.w} y2={y}/>)];
+                    return <svg aria-hidden="true" className="sheet-cut-guides" viewBox={`0 0 ${g.w} ${g.h}`} preserveAspectRatio="none"><g fill="none" stroke="white" strokeWidth="0.35">{lines}</g><g fill="none" stroke="#111827" strokeWidth="0.12">{lines}</g></svg>;
+                };
+
+                const renderCardContent = (item, side = printConfig.activeSide) => {
+                    const qrImg = qrCodeImages[item.id] || '';
+                    const itemTemplate = item._printTemplate || null;
+                    const editingTemplate = itemTemplate && itemTemplate.id===printMixTemplateId;
+                    const otherLayout = itemTemplate ? (qrLayoutDrafts[itemTemplate.id] || itemTemplate.printQrLayout || qrDefaultLayout.current) : null;
+                    const itemQrPosition = editingTemplate || !itemTemplate ? activeQrPosition : (otherLayout.position || qrDefaultLayout.current.position);
+                    const itemQrSize = editingTemplate || !itemTemplate ? printConfig.qrSizePx : (otherLayout.size ?? qrDefaultLayout.current.size);
+                    const effectiveTheme = itemTemplate?.defaultTheme || printConfig.theme;
+
+                    const alignY = printConfig.qrPosY === 'top' ? 'items-start pt-2' : printConfig.qrPosY === 'bottom' ? 'items-end pb-2' : 'items-center';
+                    const alignX = printConfig.qrPosX === 'left' ? 'justify-start pl-2' : printConfig.qrPosX === 'right' ? 'justify-end pr-2' : 'justify-center';
+
+                    const cardClass =
+                        printConfig.templateType === 'pvc-vertical' ? "card-pvc-vertical p-3 flex flex-col justify-between mx-auto" :
+                        printConfig.templateType === 'pvc-horizontal' ? "card-pvc-horizontal p-3 flex flex-col justify-between mx-auto" :
+                        printConfig.templateType === 'magnet-horizontal' ? "card-magnet-horizontal p-2 flex flex-col justify-between mx-auto" :
+                        printConfig.templateType === 'magnet-square' ? "card-magnet-square p-2 flex flex-col justify-between mx-auto" :
+                        "card-poster-10x15 p-5 flex flex-col justify-between mx-auto";
+
+                    const bgToUse = itemTemplate
+                        ? (side === 'front' ? itemTemplate.frontBg : itemTemplate.backBg)
+                        : (side === 'front' ? printConfig.customFrontBg : printConfig.customBackBg);
+
+                    return (
+                        <div
+                            key={item._printEntryId || item.id}
+                            className={cardClass}
+                            style={{
+                                background: bgToUse
+                                    ? '#ffffff'
+                                    : effectiveTheme === 'gold-luxury'
+                                    ? 'linear-gradient(135deg, #0f172a 0%, #312e81 100%)'
+                                    : effectiveTheme === 'clean-white'
+                                    ? '#ffffff'
+                                    : 'linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%)',
+                                color: effectiveTheme === 'clean-white' ? '#0f172a' : '#ffffff'
+                            }}
+                        >
+                            {bgToUse && <div aria-hidden="true" className="print-artwork-img pointer-events-none" style={{'--artwork-bleed': artworkBleedMm+'mm','--artwork-width-scale': artworkWidthPct/100}}><img src={bgToUse} alt="" /></div>}
+                            {side === 'back' && <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-wider">
+                                <span className="truncate max-w-[120px]">{item.businessName || 'NFC CARD'}</span>
+                                <i className="fa-brands fa-nfc-symbol text-xs text-blue-400"></i>
+                            </div>}
+
+                            {/* Only show QR Code on Front side */}
+                            {side === 'front' && (
+                                <div className={itemQrPosition ? 'absolute inset-0 pointer-events-none' : `flex-1 flex ${alignY} ${alignX} my-1`}>
+                                    <div
+                                        onPointerDown={event => {
+                                            if (!qrMoveEnabled || !event.currentTarget.closest('.a4-sheet-preview')) return;
+                                            event.preventDefault();
+                                            const card = event.currentTarget.closest('.card-pvc-vertical, .card-pvc-horizontal, .card-poster-10x15, .card-magnet-horizontal, .card-magnet-square');
+                                            if (!card) return;
+                                            const rect = card.getBoundingClientRect();
+                                            const elementRect = event.currentTarget.getBoundingClientRect();
+                                            if(itemTemplate && !editingTemplate) selectQrTemplate(itemTemplate);
+                                            const start = itemQrPosition || {x: ((elementRect.left+elementRect.width/2-rect.left)/rect.width)*100, y: ((elementRect.top+elementRect.height/2-rect.top)/rect.height)*100};
+                                            qrDragRef.current = {card, pointerId:event.pointerId, start, startClientX:event.clientX, startClientY:event.clientY};
+                                            event.currentTarget.setPointerCapture(event.pointerId);
+                                        }}
+                                        onPointerMove={event => { if (qrDragRef.current) { event.preventDefault(); updateQrDrag(event); } }}
+                                        onPointerUp={finishQrDrag}
+                                        onPointerCancel={() => { qrDragRef.current = null; setQrDragDraft(null); }}
+                                        style={itemQrPosition ? { position: 'absolute', left: itemQrPosition.x + '%', top: itemQrPosition.y + '%', transform: 'translate(-50%, -50%)', pointerEvents: qrMoveEnabled ? 'auto' : 'none', touchAction: qrMoveEnabled ? 'none' : 'auto', cursor: qrMoveEnabled ? 'grab' : 'default', zIndex: 5 } : { pointerEvents: qrMoveEnabled ? 'auto' : 'none', touchAction: qrMoveEnabled ? 'none' : 'auto', cursor: qrMoveEnabled ? 'grab' : 'default' }}
+                                        className={`transition-all ${
+                                            printConfig.qrBgStyle === 'white-box' ? 'bg-white rounded-xl shadow-md p-1.5' :
+                                            printConfig.qrBgStyle === 'glass' ? 'bg-white/25 backdrop-blur-md border border-white/30 rounded-xl p-1.5 shadow-lg' :
+                                            printConfig.qrBgStyle === 'dark-box' ? 'bg-slate-900/90 text-white border border-slate-700 rounded-xl p-1.5 shadow-md' :
+                                            'bg-transparent p-0'
+                                        }`}
+                                    >
+                                        <img
+                                            src={qrImg}
+                                            alt="QR Code"
+                                            style={{ width: `${itemQrSize}px`, height: `${itemQrSize}px` }}
+                                            className="object-contain block"
+                                        />
+                                    </div>
+                                </div>
+                            )}
+
+                            {side === 'back' && (
+                                <div className="flex-1 flex items-center justify-center text-center p-2">
+                                    <span className="text-[10px] font-semibold opacity-70 break-words">{item.businessName || 'TOCAQUI · Tarjeta NFC / QR'}</span>
+                                </div>
+                            )}
+
+                            {side === 'back' && <div className="flex justify-between items-end text-[8px] font-mono">
+                                <span className="text-[7px] truncate max-w-[90px]">{item.businessAddress || 'TOCAQUI'}</span>
+                            </div>}
+                            {(printConfig.idPosition === 'back' ? side === 'back' : side === 'front') && printConfig.idPosition !== 'hidden' && (
+                                <StudioIdentifier value={cardNumber(item)} source={bgToUse} format={printConfig.templateType}
+                                    position={printConfig.idPosition} theme={effectiveTheme} widthPct={artworkWidthPct}
+                                    bleedMm={artworkBleedMm} fontClass={printConfig.idFontSize}/>
+                            )}
+                        </div>
+                    );
+                };
+
+                return (
+                    <div className="space-y-6">
+                        <BackToDashboardButton />
+
+                        <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div>
+                                <h1 className="text-2xl font-bold text-white tracking-tight">Estudio de Impresión Masiva en Hoja A4</h1>
+                                <p className="text-slate-400 text-sm mt-1">{singleSidePoster?"Letreros de 10 × 15 cm: una sola cara, dos espacios por hoja.":"Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado."}</p>
+                            </div>
+                            <div className="studio-print-actions"><button type="button" className="studio-back" onClick={()=>document.getElementById("studio-print-preview")?.scrollIntoView({block:"start",inline:"nearest",behavior:"smooth"})}><i className="fa-solid fa-eye"/> Ver vista previa</button><button
+                                onClick={printA4Sheets} disabled={!pages.length}
+                                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 rounded-xl text-xs shadow-lg shadow-emerald-600/25 flex items-center gap-2"
+                            >
+                                <i className="fa-solid fa-print text-sm"></i> Imprimir {printConfig.activeSide==='front'?'ANVERSO':'REVERSO'} · {pages.length} hoja{pages.length===1?'':'s'}
+                            </button>{selectedPosterKey&&<button type="button" aria-pressed={duplicatePoster} className="studio-paper-fit studio-duplicate-poster" onClick={()=>setDuplicatePosterKey(duplicatePoster?'':selectedPosterKey)}><i className="fa-solid fa-copy" aria-hidden="true"/> {duplicatePoster?'Quitar copia':'Duplicar letrero'}</button>}</div>
+                        </div>
+                        {singleSidePoster&&selectedItems.length>0&&<div className="studio-poster-count" role="status"><strong>{selectedItems.length} TAG · {printItems.length} {printItems.length===1?'copia':'copias'} · {pages.length} {pages.length===1?'hoja':'hojas'}</strong>{duplicatePoster&&<span>Mismo identificador y QR en ambas piezas.</span>}</div>}
+
+                        <div className="tq-print-controls grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+                            {/* Controls */}
+                            <div className="lg:col-span-5 space-y-5">
+                                {/* Side Selector (Anverso / Reverso) */}
+                                {singleSidePoster?<div className="studio-poster-side"><i className="fa-solid fa-image"/><span><strong>Anverso</strong><small>Letrero de una sola cara</small></span></div>:<div className="glass-panel p-4 rounded-2xl flex items-center justify-between border border-blue-500/30">
+                                    <span className="text-xs font-bold uppercase text-slate-300">Vista de Impresión:</span>
+                                    <div className="bg-slate-900 p-1 rounded-xl flex items-center border border-slate-800">
+                                        <button
+                                            onClick={() => setPrintConfig(prev => ({ ...prev, activeSide: 'front' }))}
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${printConfig.activeSide === 'front' ? 'bg-blue-600 text-white' : 'text-slate-400'}`}
+                                        >
+                                            ANVERSO (Frente)
+                                        </button>
+                                        <button
+                                            onClick={() => setPrintConfig(prev => ({ ...prev, activeSide: 'back' }))}
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${printConfig.activeSide === 'back' ? 'bg-purple-600 text-white' : 'text-slate-400'}`}
+                                        >
+                                            REVERSO (Atrás)
+                                        </button>
+                                    </div>
+                                </div>}
+
+                                <div className="glass-panel p-5 rounded-2xl space-y-4">
+                                    <h3 className="text-xs font-bold text-amber-400 uppercase tracking-wider">Control & Estilo del Código QR</h3>
+                                    <div className="space-y-2 border-b border-slate-800 pb-3">
+                                        <label htmlFor="print-format" className="block text-xs font-semibold text-slate-300">Formato de impresión</label>
+                                        <div className="tq-choice-table ">
+                                            {[
+                                                {id:'pvc-horizontal',icon:'fa-address-card',title:'PVC horizontal',desc:'85.6×54 mm · 10/A4'},
+                                                {id:'pvc-vertical',icon:'fa-id-card',title:'PVC vertical',desc:'54×85.6 mm · 10/A4'},
+                                                {id:'10x15',icon:'fa-image',title:'Letrero 10 × 15',desc:'100×150 mm · 2/A4'},
+                                                {id:'magnet-horizontal',icon:'fa-magnet',title:'Imán horizontal',desc:'60×40 mm · 18/A4'},
+                                                {id:'magnet-square',icon:'fa-square',title:'Imán cuadrado',desc:'50×50 mm · 15/A4'}
+                                            ].map(format => (
+                                                <button key={format.id} type="button" aria-pressed={printConfig.templateType===format.id}
+                                                    onClick={() => { if (format.id!==printConfig.templateType && printComposition.length) setPrintComposition([]); setPrintConfig(prev => ({...prev,templateType:format.id})); }}
+                                                    className={`min-w-0 rounded-xl border p-3 text-left transition-colors ${printConfig.templateType===format.id?'bg-blue-600/20 border-blue-400 text-white':'bg-slate-900/70 border-slate-700 text-slate-300 hover:border-slate-500'}`}>
+                                                    <i className={`fa-solid ${format.icon} text-blue-400 mr-2`}></i><span className="text-xs font-bold">{format.title}</span>
+                                                    <span className="block text-[10px] text-slate-400 mt-1">{format.desc}</span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2 border-b border-slate-800 pb-3">
+                                        <label className="block text-xs font-semibold text-slate-300">Posición del identificador de tarjeta (TAG)</label>
+                                        <div className="tq-tag-grid">
+                                            {[
+                                                ['top-left','Arriba izquierda'],['top-center','Arriba centro'],['top-right','Arriba derecha'],
+                                                ['bottom-left','Abajo izquierda'],['bottom-center','Abajo centro'],['bottom-right','Abajo derecha'],
+                                                ['back','Solo reverso'],['hidden','Ocultar']
+                                            ].filter(([value])=>!singleSidePoster||value!=='back').map(([value,label]) => <button key={value} type="button" aria-pressed={printConfig.idPosition===value}
+                                                onClick={() => setPrintConfig(prev=>({...prev,idPosition:value}))}
+                                                className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${printConfig.idPosition===value?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 bg-slate-900 text-slate-400'}`}>{label}</button>)}
+                                        </div>
+                                        <p className="text-[10px] text-slate-500">El identificador usa negro o blanco automáticamente según el fondo del diseño, sin cambiar de posición.</p>
+                                    </div>
+                                    <div className="pt-4 border-t border-slate-800">
+                                        <label className="block text-xs font-semibold text-slate-300 mb-2">
+                                            Plantilla o Imagen Personalizada
+                                        </label>
+
+                                        <div className="flex items-center gap-3">
+                                            <label className="flex-1 min-w-0 bg-slate-800/80 border border-slate-700 hover:border-indigo-500 rounded-xl px-3 py-2 text-xs text-slate-300 cursor-pointer flex items-center justify-between gap-3 transition-colors">
+                                                <span className="truncate">
+                                                    {customTemplateFileName[printConfig.activeSide] || 'Seleccionar archivo o foto...'}
+                                                </span>
+                                                <span className="bg-indigo-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-semibold flex-shrink-0">
+                                                    Examinar
+                                                </span>
+                                                <input
+                                                    type="file"
+                                                    accept="image/png,image/jpeg,image/webp"
+                                                    className="hidden"
+                                                    onChange={async (e) => {
+                                                        const file = e.target.files?.[0];
+                                                        if (!file) return;
+
+                                                        const side = printConfig.activeSide;
+                                                        const targetSize = {
+                                                            'pvc-horizontal':[1712,1080],
+                                                            'pvc-vertical':[1080,1712],
+                                                            '10x15':[1200,1800],
+                                                            'magnet-horizontal':[1500,1000],
+                                                            'magnet-square':[1200,1200]
+                                                        }[printConfig.templateType] || [1712,1080];
+                                                        const [targetWidth,targetHeight] = targetSize;
+
+                                                        try {
+                                                            const adaptedImage = await compressImageToDataURL(file, targetWidth, targetHeight, 0.92, artworkFitMode);
+                                                            setPrintConfig(prev => ({
+                                                                ...prev,
+                                                                theme: 'custom',
+                                                                ...(side === 'front'
+                                                                    ? { customFrontBg: adaptedImage }
+                                                                    : { customBackBg: adaptedImage })
+                                                            }));
+                                                            setCustomTemplateFileName(prev => ({ ...prev, [side]: file.name }));
+                                                            showToast(`Imagen aplicada al ${side === 'front' ? 'Anverso' : 'Reverso'}.`, 'success');
+                                                        } catch (err) {
+                                                            console.error('Error adapting custom print template', err);
+                                                            showToast('No se pudo procesar la imagen seleccionada.', 'warning');
+                                                        } finally {
+                                                            e.target.value = '';
+                                                        }
+                                                    }}
+                                                />
+                                            </label>
+
+                                            {(printConfig.activeSide === 'front' ? printConfig.customFrontBg : printConfig.customBackBg) && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const side = printConfig.activeSide;
+                                                        setPrintConfig(prev => side === 'front'
+                                                            ? { ...prev, customFrontBg: '' }
+                                                            : { ...prev, customBackBg: '' });
+                                                        setCustomTemplateFileName(prev => ({ ...prev, [side]: '' }));
+                                                        showToast('Imagen personalizada quitada.', 'info');
+                                                    }}
+                                                    className="bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 px-3 py-2 rounded-xl text-xs font-semibold transition-colors flex-shrink-0"
+                                                >
+                                                    Quitar
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        <p className="text-[10px] text-slate-500 mt-2 leading-relaxed">
+                                            La imagen se adapta al fondo de las tarjetas del {printConfig.activeSide === 'front' ? 'Anverso' : 'Reverso'} sin modificar QR, IDs ni configuración de impresión.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="glass-panel p-3.5 sm:p-4 rounded-2xl space-y-3 border border-cyan-500/20 relative">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <h3 className="text-xs font-bold text-cyan-300 uppercase"><i className="fa-solid fa-layer-group mr-2"></i>Distribuir lote por diseños</h3>
+                                            <p className="text-[10px] text-slate-500 mt-1">Asigna plantillas distintas a TAG únicos del mismo lote: Google, Catálogo, WiFi, redes u otros.</p>
+                                        </div>
+                                        <div className="shrink-0 text-right">
+                                            <div className="text-lg font-bold text-white">{compositionItems.length}<span className="text-xs text-slate-500">/{mixBatchCards.length||0}</span></div>
+                                            <div className="text-[9px] text-slate-500">{compositionItems.length ? Math.ceil(compositionItems.length/itemsPerPage) : 0} hoja(s)</div>
+                                        </div>
+                                    </div>
+
+                                    <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                                        <div className="h-full bg-cyan-500 transition-all" style={{width:(mixBatchCards.length?Math.min(100,(compositionItems.length/mixBatchCards.length)*100):0)+'%'}}></div>
+                                    </div>
+
+                                    <div className="grid sm:grid-cols-[1fr_1.25fr] gap-2">
+                                        <div className="block">
+                                            <span className="block text-[9px] uppercase tracking-wider text-slate-500 mb-1">1 · Lote base</span>
+                                            <button type="button" onClick={()=>{setPrintMixBatchPickerOpen(v=>!v);setPrintTemplatePickerOpen(false);setPrintMixBatchSearch('')}} className={'w-full min-h-[42px] rounded-xl border px-3 py-2 text-left flex items-center gap-2 '+(printMixBatchPickerOpen?'border-cyan-400 bg-cyan-500/10':'border-slate-700 bg-slate-950/45')}>
+                                                <i className="fa-solid fa-layer-group text-cyan-300 text-xs"></i>
+                                                <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-white truncate">{selectedMixBatch?.name||'Seleccionar lote'}</span><span className="block text-[9px] text-slate-500 truncate">{selectedMixBatch?selectedMixBatch.total+' TAG · '+printFormatLabel(selectedMixBatch.productType):'Abre el selector interno'}</span></span>
+                                                <i className="fa-solid fa-chevron-down text-slate-500 text-[9px]"></i>
+                                            </button>
+                                            {printMixBatchPickerOpen&&<div className="mt-2 rounded-xl border border-cyan-500/20 bg-slate-950 overflow-hidden">
+                                                <div className="p-2 border-b border-slate-800 sticky top-0 bg-slate-950 z-[1]"><div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3"><i className="fa-solid fa-magnifying-glass text-slate-500 text-[10px]"></i><input autoFocus value={printMixBatchSearch} onChange={e=>setPrintMixBatchSearch(e.target.value)} placeholder="Buscar lote…" className="w-full bg-transparent py-2.5 text-xs text-white outline-none"/></div></div>
+                                                <div className="max-h-52 overflow-y-auto p-1.5 space-y-1">
+                                                    {printBatches.filter(batch=>batch.id!=='legacy').filter(batch=>!printMixBatchSearch.trim()||[batch.name,batch.id,printFormatLabel(batch.productType)].some(v=>String(v||'').toLowerCase().includes(printMixBatchSearch.trim().toLowerCase()))).map(batch=><button type="button" key={batch.id} onClick={()=>{chooseMixBatch(batch.id);setPrintMixBatchPickerOpen(false)}} className={'w-full rounded-lg p-2.5 text-left flex items-center justify-between gap-3 '+(printMixBatchId===batch.id?'bg-cyan-500/15 border border-cyan-500/20':'hover:bg-slate-900')}>
+                                                        <span className="min-w-0"><strong className="block text-[11px] text-white truncate">{batch.name}</strong><span className="block text-[9px] text-slate-500 truncate">{batch.total} TAG · {printFormatLabel(batch.productType)}</span></span><i className="fa-solid fa-chevron-right text-slate-600 text-[9px]"></i>
+                                                    </button>)}
+                                                </div>
+                                            </div>}
+                                        </div>
+
+                                        <div>
+                                            <span className="block text-[9px] uppercase tracking-wider text-slate-500 mb-1">2 · Diseño / plantilla</span>
+                                            <button type="button" onClick={()=>{setPrintTemplatePickerOpen(v=>!v);setPrintMixBatchPickerOpen(false);setPrintBatchPickerOpen(false);setPrintCardPickerOpen(false)}} className={'w-full min-h-[42px] rounded-xl border px-2.5 py-2 text-left flex items-center gap-2 '+(printTemplatePickerOpen?'border-violet-400 bg-violet-500/10':'border-slate-700 bg-slate-950/45')}>
+                                                {selectedPrintTemplate?.frontBg
+                                                    ? <img src={selectedPrintTemplate.frontBg} alt="" className="w-14 h-14 shrink-0 rounded-lg object-contain bg-slate-950 border border-slate-700"/>
+                                                    : <span className="w-8 h-8 shrink-0 rounded-lg bg-violet-500/10 text-violet-300 flex items-center justify-center"><i className="fa-solid fa-swatchbook"></i></span>}
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block text-xs font-semibold text-white truncate">{selectedPrintTemplate?.name||'Elegir plantilla'}</span>
+                                                    <span className="block text-[9px] text-slate-500 truncate">{selectedMixBatch?printFormatLabel(selectedMixBatch.productType):'Primero elige un lote'}</span>
+                                                </span>
+                                                <i className="fa-solid fa-chevron-down text-slate-500 text-[10px]"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-[120px_1fr] gap-2 items-end">
+                                        <div>
+                                            <span className="block text-[9px] uppercase tracking-wider text-slate-500 mb-1">3 · Cantidad</span>
+                                            <div className="flex items-center rounded-xl border border-slate-700 bg-slate-950/45 overflow-hidden h-10">
+                                                <button type="button" onClick={()=>setPrintMixQty(q=>Math.max(1,Number(q||1)-1))} className="w-8 h-full text-slate-300">−</button>
+                                                <input type="number" min="1" max={Math.max(1,mixAvailableCards.length)} value={printMixQty} onChange={e=>setPrintMixQty(Math.max(1,Math.min(Math.max(1,mixAvailableCards.length),Number(e.target.value)||1)))} className="w-10 flex-1 bg-transparent text-center text-sm font-bold text-white outline-none"/>
+                                                <button type="button" onClick={()=>setPrintMixQty(q=>Math.min(Math.max(1,mixAvailableCards.length),Number(q||1)+1))} className="w-8 h-full text-slate-300">+</button>
+                                            </div>
+                                        </div>
+                                        <button type="button" onClick={addToPrintComposition} disabled={!selectedMixBatch||!printMixTemplateId||!mixAvailableCards.length} className="h-10 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-xs font-bold text-white">
+                                            <i className="fa-solid fa-plus mr-1.5"></i>Asignar a {Math.min(Number(printMixQty)||1,mixAvailableCards.length||0)} TAG
+                                        </button>
+                                    </div>
+
+                                    <div className="flex items-center justify-between gap-2 text-[10px]">
+                                        <span className="text-slate-500">{mixAvailableCards.length} TAG sin diseño en la composición</span>
+                                        {compositionItems.length>0&&<button type="button" onClick={()=>setPrintComposition([])} className="text-rose-300">Vaciar composición</button>}
+                                    </div>
+
+                                    {compositionGroups.length>0&&(
+                                        <div className="space-y-1.5 border-t border-slate-800 pt-2.5">
+                                            {compositionGroups.map(group=>(
+                                                <div key={group.key} className="rounded-xl border border-slate-800 bg-slate-950/40 px-2.5 py-2 flex items-center gap-2">
+                                                    {group.tpl.frontBg?<img src={group.tpl.frontBg} alt="" className="w-9 h-9 rounded-lg object-cover border border-slate-700 shrink-0"/>:<span className="w-9 h-9 rounded-lg bg-slate-900 shrink-0"></span>}
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="text-xs font-semibold text-white truncate">{group.tpl.name}</div>
+                                                        <div className="text-[9px] text-slate-500 truncate">{group.count} TAG únicos · {group.cards.slice(0,3).map(card=>cardNumber(card)).join(' · ')}{group.cards.length>3?' …':''}</div>
+                                                    </div>
+                                                    <div className="flex items-center gap-1 shrink-0">
+                                                        <button type="button" onClick={()=>removeOneComposition(group.tpl.id)} className="w-7 h-7 rounded-lg bg-slate-800 text-slate-300">−</button>
+                                                        <span className="w-6 text-center text-xs font-bold text-cyan-200">{group.count}</span>
+                                                        <button type="button" onClick={()=>addOneComposition(group.tpl.id)} className="w-7 h-7 rounded-lg bg-slate-800 text-slate-300">+</button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                            <div className="rounded-xl border border-blue-500/15 bg-blue-500/5 px-2.5 py-2 text-[10px] text-slate-400">
+                                                <i className="fa-solid fa-circle-info text-blue-300 mr-1.5"></i>
+                                                {compositionItems.length} asignadas · {mixAvailableCards.length} pendientes · capacidad {itemsPerPage} por A4.
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {printTemplatePickerOpen&&(
+                                        <section aria-label="Biblioteca de diseños" className="rounded-xl border border-violet-500/30 bg-slate-950 p-3 space-y-3">
+                                            <div className="flex items-center justify-between gap-2"><div><div className="text-sm font-bold text-white">Elegir diseño</div><div className="text-[10px] text-slate-400">{mixTemplates.length} diseños · toca una imagen para seleccionarla</div></div><button type="button" onClick={()=>setPrintTemplatePickerOpen(false)} className="w-9 h-9 rounded-lg bg-slate-800 text-slate-300" aria-label="Cerrar selector de diseños"><i className="fa-solid fa-xmark"></i></button></div>
+                                            <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3"><i className="fa-solid fa-magnifying-glass text-slate-500 text-xs"></i><input value={printTemplateSearch} onChange={e=>setPrintTemplateSearch(e.target.value)} placeholder="Buscar Google, WiFi, Catálogo…" className="w-full bg-transparent py-2.5 text-sm text-white outline-none placeholder:text-slate-600"/></div>
+                                            {selectedMixBatch?.productType==='10x15' && <p className="text-[10px] text-amber-300">Puedes usar diseños de otros formatos. La imagen se adapta a 10 × 15 cm y puede recortarse; revisa la vista previa y la posición del QR antes de imprimir.</p>}
+                                            <div className="tq-choice-table max-h-[26rem] overflow-y-auto overscroll-contain">
+                                                {mixTemplates.length?mixTemplates.map(tpl=><button key={tpl.id} type="button" onClick={()=>choosePrintTemplate(tpl)} aria-pressed={tpl.id===printMixTemplateId} className={'min-w-0 rounded-xl border p-2 text-left '+(tpl.id===printMixTemplateId?'border-violet-400 bg-violet-500/15':'border-slate-700 bg-slate-900/70')}>
+                                                    <span className="h-28 sm:h-32 w-full rounded-lg bg-slate-950 flex items-center justify-center overflow-hidden">{tpl.frontBg?<img src={tpl.frontBg} alt="" loading="lazy" decoding="async" className="max-w-full max-h-full object-contain"/>:<i className="fa-solid fa-image text-slate-500"></i>}</span>
+                                                    <span className="block text-xs font-semibold text-white mt-2 truncate">{tpl.name}</span><span className="block text-[10px] text-slate-400 mt-0.5">{printFormatLabel(tpl.category)} {tpl.id===printMixTemplateId?'· Seleccionada':''}</span>
+                                                </button>):<p className="col-span-2 text-xs text-slate-400 p-4">No hay plantillas compatibles con este lote.</p>}
+                                            </div>
+                                        </section>
+                                    )}
+                                </div>
+
+                                <div className="glass-panel p-3 rounded-2xl space-y-2.5 border border-slate-800">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div>
+                                            <h3 className="text-[11px] font-bold text-slate-300 uppercase">Selección directa</h3>
+                                            <p className="text-[9px] text-slate-500 mt-0.5">{printComposition.length ? 'En pausa mientras exista una composición mixta.' : selectedItems.length + ' tarjeta(s) seleccionada(s).'}</p>
+                                            {!printComposition.length&&selectedPrintBatch&&<p className="text-[9px] text-cyan-300 mt-1"><i className="fa-solid fa-lock mr-1"></i>Lote bloqueado: {selectedPrintBatch.name}. No se imprimirán tarjetas de otros lotes.</p>}
+                                        </div>
+                                        {printComposition.length
+                                            ? <button type="button" onClick={()=>setPrintComposition([])} className="min-h-[32px] px-2.5 rounded-lg border border-slate-700 text-[9px] text-slate-300">Usar selección directa</button>
+                                            : <button onClick={toggleSelectAll} className="min-h-[32px] px-2.5 rounded-lg border border-blue-500/25 bg-blue-500/10 text-[9px] text-blue-300 font-semibold">Seleccionar todas ({visiblePrintQrs.length})</button>}
+                                        {!printComposition.length&&<button type="button" onClick={()=>setSelectedQrIdsForSheet([])} className="min-h-[32px] px-2 rounded-lg border border-slate-700 text-[10px] text-slate-300">Desmarcar todo</button>}
+                                    </div>
+
+                                    {!printComposition.length&&(
+                                        <>
+                                            <div className="grid sm:grid-cols-2 gap-2">
+                                                <div className="relative">
+                                                    <button type="button" onClick={()=>{setPrintBatchPickerOpen(v=>!v);setPrintTemplatePickerOpen(false);setPrintBatchSearch('')}} className={'w-full min-h-[40px] rounded-xl border px-2.5 text-left flex items-center gap-2 '+(printBatchPickerOpen?'border-blue-400 bg-blue-500/10':'border-slate-700 bg-slate-950/45')}>
+                                                        <i className="fa-solid fa-layer-group text-blue-300 text-xs"></i>
+                                                        <span className="min-w-0 flex-1"><span className="block text-[8px] uppercase text-slate-500">Lote</span><span className="block truncate text-[11px] font-semibold text-white">{selectedPrintBatch?.name || 'Todos los lotes'}</span></span>
+                                                        <span className="text-[9px] text-slate-500">{selectedPrintBatch?.total ?? qrs.length}</span>
+                                                        <i className="fa-solid fa-chevron-down text-slate-500 text-[9px]"></i>
+                                                    </button>
+                                                    {printBatchPickerOpen&&(<>
+                                                        <div className="mt-2 rounded-xl border border-slate-700 bg-slate-950 overflow-hidden">
+                                                            <div className="p-2 border-b border-slate-800"><div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3"><i className="fa-solid fa-magnifying-glass text-slate-500 text-[10px]"></i><input value={printBatchSearch} onChange={e=>setPrintBatchSearch(e.target.value)} placeholder="Buscar lote…" className="w-full bg-transparent py-2 text-xs text-white outline-none placeholder:text-slate-600"/></div></div>
+                                                            <div className="max-h-56 overflow-y-auto p-1.5 space-y-1">
+                                                                <button type="button" onClick={()=>{setSelectedQrIdsForSheet([]);setPrintBatchFilter('all');setPrintDirectPage(1);setPrintBatchPickerOpen(false);try{sessionStorage.removeItem('tocaqui_print_locked_batch_v1')}catch{}}} className={'w-full rounded-lg p-2 text-left flex justify-between gap-2 '+(printBatchFilter==='all'?'bg-blue-500/15 text-white':'text-slate-300 hover:bg-slate-900')}><span className="text-[11px] font-semibold">Todos los lotes</span><span className="text-[9px]">{qrs.length}</span></button>
+                                                                {filteredPrintBatches.map(batch=><button type="button" key={batch.id} onClick={()=>{const allowed=qrs.filter(q=>(q.batchId||'legacy')===batch.id);const allowedIds=new Set(allowed.map(q=>q.id));setSelectedQrIdsForSheet([]);setPrintBatchFilter(batch.id);setPrintDirectPage(1);setPrintBatchPickerOpen(false);try{sessionStorage.setItem('tocaqui_print_locked_batch_v1',batch.id)}catch{}const first=allowed[0];if(first)setPrintConfig(prev=>({...prev,templateType:first.productType||prev.templateType}));}} className={'w-full rounded-lg p-2 text-left flex justify-between gap-2 '+(printBatchFilter===batch.id?'bg-blue-500/15 text-white':'text-slate-300 hover:bg-slate-900')}><span className="min-w-0"><strong className="block truncate text-[11px]">{batch.name}</strong><span className="block truncate text-[9px] text-slate-500">{batch.id}</span></span><span className="text-[9px] shrink-0">{batch.total}</span></button>)}
+                                                            </div>
+                                                        </div>
+                                                    </>)}
+                                                </div>
+                                                <div className="relative"><i className="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-500 text-[10px]"></i><input value={printDirectSearch} onChange={e=>setPrintDirectSearch(e.target.value)} placeholder="Buscar TAG o negocio…" className="w-full min-h-[40px] rounded-xl border border-slate-700 bg-slate-950/45 pl-8 pr-3 text-xs text-white outline-none placeholder:text-slate-600"/></div>
+                                            </div>
+
+                                            <details className="tq-fold"><summary>Tarjetas del lote · {selectedItems.length} seleccionadas</summary><div className="space-y-1">
+                                                {pagedPrintQrs.map(q=>(
+                                                    <label key={q.id} className="grid grid-cols-[20px_1fr_auto] items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/20 px-2.5 py-2 cursor-pointer">
+                                                        <input type="checkbox" checked={selectedQrIdsForSheet.includes(q.id)} onChange={e=>{if(e.target.checked)setSelectedQrIdsForSheet(prev=>[...new Set([...prev,q.id])]);else setSelectedQrIdsForSheet(prev=>prev.filter(i=>i!==q.id));}} className="accent-blue-500"/>
+                                                        <span className="min-w-0"><span className="block font-mono font-semibold text-white text-[10px] truncate">{cardNumber(q)}</span><span className="block truncate text-[9px] text-slate-500">{q.businessName||'Virgen'}</span></span>
+                                                        <span className={'text-[8px] rounded-full border px-1.5 py-0.5 '+(q.status==='active'?'border-emerald-500/20 text-emerald-300':'border-amber-500/20 text-amber-300')}>{q.status==='active'?'Activo':'Pendiente'}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+
+                                            {printDirectPageCount>1&&<div className="flex items-center justify-between gap-2"><button type="button" disabled={safePrintDirectPage<=1} onClick={()=>setPrintDirectPage(p=>Math.max(1,p-1))} className="min-h-[30px] px-2.5 rounded-lg border border-slate-700 text-[9px] text-slate-300 disabled:opacity-40">Anterior</button><span className="text-[9px] text-slate-500">{safePrintDirectPage}/{printDirectPageCount}</span><button type="button" disabled={safePrintDirectPage>=printDirectPageCount} onClick={()=>setPrintDirectPage(p=>Math.min(printDirectPageCount,p+1))} className="min-h-[30px] px-2.5 rounded-lg border border-slate-700 text-[9px] text-slate-300 disabled:opacity-40">Siguiente</button></div>}</details>
+                                        </>
+                                    )}
+                                </div>
+
+                            </div>
+
+                            {/* Live Screen Preview */}
+                            <div id="studio-print-preview" className="lg:col-span-7 flex flex-col items-stretch justify-start space-y-4">
+                                <span className="text-xs font-mono uppercase text-slate-400 tracking-widest flex items-center gap-2">
+                                    <i className="fa-solid fa-eye text-emerald-400"></i> Previsualización A4 ({printConfig.activeSide.toUpperCase()})
+                                    {printBatchFilter !== 'all' && <span className="normal-case tracking-normal text-blue-300 font-semibold">· {printBatches.find(b=>b.id===printBatchFilter)?.name}</span>}
+                                </span>
+
+                                <details className="w-full max-w-[780px] rounded-2xl border border-slate-700 bg-slate-900/75 p-3 no-print">
+                                    <summary className="cursor-pointer text-xs font-bold text-white">Ajustes de imagen y papel <span className="text-slate-400 font-normal">· sangrado, ancho y recorte</span></summary>
+                                    <div className="space-y-3 mt-3">
+                                <div className="flex flex-wrap items-center gap-2 no-print text-xs text-slate-400">
+                                    <span>Ajuste de imagen:</span>
+                                    <button type="button" onClick={()=>setArtworkFitMode('contain')} className={`rounded-lg border px-2 py-1 ${artworkFitMode==='contain'?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700'}`}>Diseño completo (sin recorte)</button>
+                                    <button type="button" onClick={()=>setArtworkFitMode('cover')} className={`rounded-lg border px-2 py-1 ${artworkFitMode==='cover'?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700'}`}>Sin deformar (recorta)</button>
+                                    <span className="text-[10px]">Vuelve a cargar la imagen para aplicar el ajuste.</span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2 no-print text-xs text-slate-400">
+                                    <span>Sangrado del fondo:</span>
+                                    {[0,0.5,1,1.5].map(mm=>(
+                                        <button key={mm} type="button" onClick={()=>saveArtworkBleed(mm)} className={`rounded-lg border px-2 py-1 ${artworkBleedMm===mm?'border-emerald-400 bg-emerald-500/20 text-emerald-100':'border-slate-700'}`}>
+                                            {mm===0?'Sin sangrado':mm+' mm'}
+                                        </button>
+                                    ))}
+                                    <span className="text-[10px] text-emerald-300">1 mm recomendado · cubre pequeñas diferencias de borde.</span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2 no-print text-xs text-slate-400">
+                                    <span>Ancho de imagen:</span>
+                                    {[100,102,104,106,110].map(pct=>(
+                                        <button key={pct} type="button" onClick={()=>saveArtworkWidth(pct)} className={`rounded-lg border px-2 py-1 ${artworkWidthPct===pct?'border-cyan-400 bg-cyan-500/20 text-white':'border-slate-700'}`}>{pct}%</button>
+                                    ))}
+                                    <span className="text-[10px]">Amplía solo a los lados; puede recortar los bordes. QR y tamaño de tarjeta no cambian.</span>
+                                </div>
+                                    </div>
+                                </details>
+                                <details className="tq-fold w-full max-w-[780px] rounded-xl border border-slate-700 bg-slate-900/75 p-3 no-print"><summary><i className="fa-solid fa-qrcode text-cyan-400 mr-2"/>Ajustes del QR · {printConfig.qrSizePx}px</summary><div className="space-y-3 mt-3">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div>
+                                            <span className="block text-xs font-bold text-white"><i className="fa-solid fa-qrcode text-cyan-400 mr-2"></i>Ajustes rápidos del QR</span>
+                                            <span className="block text-[10px] text-slate-400 mt-0.5">Tamaño, fondo y posición junto al preview.</span>
+                                        </div>
+                                        <span className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-2 py-1 text-[10px] font-mono text-blue-300">{printConfig.qrSizePx}px</span>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {[
+                                            { id: 'transparent', label: 'Transparente' },
+                                            { id: 'glass', label: 'Cristal Glass' },
+                                            { id: 'white-box', label: 'Caja Blanca' },
+                                            { id: 'dark-box', label: 'Modo Noche' }
+                                        ].map(st => (
+                                            <button
+                                                key={st.id}
+                                                onClick={() => setPrintConfig(prev => ({ ...prev, qrBgStyle: st.id }))}
+                                                className={`py-1.5 px-2 rounded-lg text-xs font-semibold border ${printConfig.qrBgStyle === st.id ? 'bg-amber-600/30 text-amber-300 border-amber-500' : 'bg-slate-800/40 text-slate-400 border-slate-700/50'}`}
+                                            >
+                                                {st.label}
+                                            </button>
+                                        ))}
+                                    </div>
+
+                                    <div className="border-t border-slate-800 pt-3 space-y-2">
+                                        <button type="button" onClick={() => setQrMoveEnabled(v => !v)} className={`w-full rounded-xl border py-3 text-xs font-bold ${qrMoveEnabled ? 'bg-cyan-600/25 border-cyan-400 text-cyan-200' : 'bg-slate-800 border-slate-600 text-slate-200'}`}>
+                                            <i className="fa-solid fa-up-down-left-right mr-2"></i>{qrMoveEnabled ? 'Mover QR activo · Ajuste continuo' : 'Activar movimiento del QR'}
+                                        </button>
+                                        <button type="button" onClick={saveTemplateQrLayout} className="w-full rounded-xl border border-violet-500/40 bg-violet-600/20 py-2 text-xs font-bold text-violet-200">Guardar QR para {selectedPrintTemplate?.name || 'la plantilla elegida'}</button>
+                                        <p className="text-[10px] text-slate-400">Toca y arrastra el QR de cualquier tarjeta para seleccionar su diseño. Cambia el tamaño y guarda el ajuste; se aplica a todas las tarjetas de esa plantilla.</p>
+                                        <p className="text-[11px] text-slate-400">El QR permanece movible después de soltarlo. Arrastra desde su posición actual sin saltos; usa las flechas para calibrar con precisión. Se guarda automáticamente para la impresión.</p>
+                                        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-900/60 p-2">
+                                            <span className="text-[11px] text-slate-400">Calibración fina · 1%</span>
+                                            <div className="grid grid-cols-3 gap-1">
+                                                <span></span><button type="button" aria-label="Subir QR" onClick={()=>nudgeQr(0,-1)} className="min-w-[40px] min-h-[40px] rounded-lg bg-slate-700 text-cyan-200"><i className="fa-solid fa-chevron-up"></i></button><span></span>
+                                                <button type="button" aria-label="Mover QR a la izquierda" onClick={()=>nudgeQr(-1,0)} className="min-w-[40px] min-h-[40px] rounded-lg bg-slate-700 text-cyan-200"><i className="fa-solid fa-chevron-left"></i></button>
+                                                <button type="button" aria-label="Centrar QR" onClick={()=>saveQrPosition({x:50,y:50})} className="min-w-[40px] min-h-[40px] rounded-lg bg-blue-600/30 text-blue-200" title="Centrar"><i className="fa-solid fa-crosshairs"></i></button>
+                                                <button type="button" aria-label="Mover QR a la derecha" onClick={()=>nudgeQr(1,0)} className="min-w-[40px] min-h-[40px] rounded-lg bg-slate-700 text-cyan-200"><i className="fa-solid fa-chevron-right"></i></button>
+                                                <span></span><button type="button" aria-label="Bajar QR" onClick={()=>nudgeQr(0,1)} className="min-w-[40px] min-h-[40px] rounded-lg bg-slate-700 text-cyan-200"><i className="fa-solid fa-chevron-down"></i></button><span></span>
+                                            </div>
+                                        </div>
+                                        {qrDragPosition && <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[11px] text-emerald-400">Posición guardada: {Math.round(qrDragPosition.x)}% · {Math.round(qrDragPosition.y)}%</span>
+                                            <button type="button" onClick={() => { setQrDragPosition(null); setQrDragDraft(null); localStorage.removeItem('tocaqui_print_qr_position_v1'); showToast('Posición del QR restablecida.', 'info'); }} className="text-xs text-cyan-300 underline">Restablecer</button>
+                                        </div>}
+                                        <div className="pt-2 border-t border-slate-800">
+                                            <div className="flex justify-between text-xs text-slate-300 mb-1">
+                                                <span>Tamaño del QR {selectedPrintTemplate ? '· '+selectedPrintTemplate.name : ''}:</span>
+                                                <span className="font-mono font-bold text-blue-400">{printConfig.qrSizePx} px</span>
+                                            </div>
+                                            <input
+                                                type="range"
+                                                min="35"
+                                                max="130"
+                                                value={printConfig.qrSizePx}
+                                                onChange={e => { const size=Number(e.target.value); setPrintConfig(prev => ({ ...prev, qrSizePx:size })); if(printMixTemplateId) setQrLayoutDrafts(prev=>({...prev,[printMixTemplateId]:{...(prev[printMixTemplateId] || {}),position:qrDragPosition || {x:50,y:50},size}})); }}
+                                                className="w-full accent-blue-500 h-2 bg-slate-800 rounded-lg cursor-pointer"
+                                            />
+                                        </div>
+                                    </div>
+
+                                </div></details>
+<label className="w-full max-w-[780px] flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/75 p-3 text-xs text-slate-200 no-print cursor-pointer">
+                                    <input type="checkbox" checked={showCutGuides} onChange={e=>setShowCutGuides(e.target.checked)} className="h-4 w-4 accent-cyan-500" />
+                                    <span><strong className="block text-white">Guías de corte</strong><span className="text-slate-400">Dibuja líneas por toda la hoja en los bordes de corte. Imprime al 100% y comprueba las medidas.</span></span>
+                                </label>
+                                <div className="studio-paper-toolbar no-print">
+                                    <div className="studio-paper-scale"><span>Vista previa</span><strong>{effectiveZoom}%</strong><button type="button" aria-pressed={fitPreview} className="studio-paper-fit" onClick={()=>setFitPreview(true)}>Ajustar a pantalla</button></div>
+                                    <input aria-label="Escala de previsualización" type="range" min="10" max="85" step="1" value={effectiveZoom} onChange={e=>{setFitPreview(false);setPreviewZoom(Number(e.target.value))}} className="accent-blue-500"/>
+                                    <span className="studio-paper-note">Impresión: 100% · el zoom no modifica el tamaño real.</span>
+                                </div>
+                                <div className="studio-paper-scroll" ref={paperViewportRef} role="region" aria-label="Hojas A4 de vista previa" tabIndex={0}>
+                                <div className="studio-paper-stack">
+                                {pages.length===0&&<p className="studio-paper-empty">Selecciona tarjetas para visualizar la hoja A4.</p>}
+                                {pages.map((pageItems, pageIdx) => (
+                                    <div key={pageIdx} className={'a4-sheet-preview preview-compact rounded-lg'+(showCutGuides ? ' cut-guides' : '')} style={{zoom: effectiveZoom + '%'}}>
+                                        <div className="absolute top-2 right-3 text-[10px] font-mono font-bold text-slate-400 no-print">
+                                            Hoja A4 #{pageIdx + 1} - Cara: {printConfig.activeSide.toUpperCase()}
+                                        </div>
+
+                                        <div className={
+                                            printConfig.templateType === 'pvc-vertical' ? "sheet-preview-grid sheet-preview-pvc-vertical" :
+                                            printConfig.templateType === 'pvc-horizontal' ? "sheet-preview-grid sheet-preview-pvc-horizontal" :
+                                            printConfig.templateType === 'magnet-horizontal' ? "sheet-preview-grid sheet-preview-magnet-horizontal" :
+                                            printConfig.templateType === 'magnet-square' ? "sheet-preview-grid sheet-preview-magnet-square" :
+                                            "sheet-preview-grid sheet-preview-posters"
+                                        }>
+                                            {pageItems.map(item => renderCardContent(item, printConfig.activeSide))}
+                                        </div>
+                                        {renderCutGuides()}
+                                    </div>
+                                ))}
+                                </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* A4 orientation follows the selected product, never rotates the artwork. */}
+                        <style>{`@media print { @page { size: A4 ${['pvc-horizontal','magnet-horizontal','magnet-square'].includes(printConfig.templateType) ? 'portrait' : 'landscape'}; margin: 0; } }`}</style>
+                        {/* Printable wrapper: exactly one physical A4 per logical page, for the selected side only. */}
+                        <div id="print-area-wrapper" className="hidden" data-print-side={printConfig.activeSide}>
+                            {pages.map((pageItems, pageIdx) => (
+                                <div className={'print-page-a4'+(showCutGuides ? ' cut-guides' : '')} key={pageIdx}>
+                                    <div className={printConfig.templateType === '10x15' ? 'print-grid-posters' : printConfig.templateType === 'pvc-horizontal' ? 'print-grid-pvc-horizontal' : printConfig.templateType === 'magnet-horizontal' ? 'print-grid-magnet-horizontal' : printConfig.templateType === 'magnet-square' ? 'print-grid-magnet-square' : 'print-grid-pvc-vertical'}>
+                                        {pageItems.map(item => renderCardContent(item, printConfig.activeSide))}
+                                    </div>
+                                    {renderCutGuides()}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                );
+            };
+
+            // 7. CLIENT PORTAL VIEW
+            // Preserve the print editor and its draft layouts when App state changes.
+            const printViewLatest=useRef(PrintView);
+            printViewLatest.current=PrintView;
+            const StablePrintView=useMemo(()=>function StablePrintView(){return printViewLatest.current();},[]);
+
+            const ClientPortalView = () => {
+                const [portalClientId,setPortalClientId]=useState('');
+                const [portalSearch,setPortalSearch]=useState('');
+                const currentClient = clients.find(c=>c.id===portalClientId);
+                const clientQrs = currentClient ? qrs.filter(q => q.clientId === currentClient.id) : [];
+                const [editingQr, setEditingQr] = useState(null);
+                const [newUrl, setNewUrl] = useState('');
+                const activeCards = clientQrs.filter(q=>q.status==='active').length;
+                const totalScans = serverAnalytics.scans===null ? "—" : clientQrs.reduce((sum,q)=>sum+getCardScans(q),0);
+                const back=()=>{setRoleMode("admin");setAdminTab("dashboard")};
+                const matchingClients=clients.filter(c=>[c.name,c.company].some(v=>String(v||"").toLowerCase().includes(portalSearch.trim().toLowerCase())));
+                if(!currentClient)return <div className="studio-portal max-w-3xl mx-auto space-y-4"><button type="button" className="studio-back" onClick={back}><i className="fa-solid fa-arrow-left"/> Volver al taller</button><header className="studio-portal-head"><div className="studio-eyebrow">VISTA DEL PROPIETARIO</div><h1>Selecciona un cliente</h1><p>Consulta las tarjetas y destinos vinculados a un negocio. Solo desde tu sesión privada.</p></header><input className="glass-input w-full px-4 py-3 rounded-xl text-sm" placeholder="Buscar cliente o negocio" aria-label="Buscar cliente o negocio" value={portalSearch} onChange={e=>setPortalSearch(e.target.value)}/><div className="studio-portal-list">{matchingClients.map(c=><button type="button" key={c.id} onClick={()=>{setPortalClientId(c.id);setEditingQr(null)}}><span className="studio-portal-icon"><i className="fa-solid fa-building"/></span><span><strong>{c.company||c.name||"Cliente"}</strong><small>{c.name||"Sin nombre de contacto"}</small></span><i className="fa-solid fa-chevron-right"/></button>)}{!matchingClients.length&&<p className="p-4 text-sm text-slate-400">{clients.length?"No hay coincidencias.":"Aún no hay clientes registrados."}</p>}</div></div>;
+
+                return (
+                    <div className="studio-portal max-w-5xl mx-auto space-y-4"><div className="studio-portal-nav"><button type="button" className="studio-back" onClick={back}><i className="fa-solid fa-arrow-left"/> Volver al taller</button><button type="button" className="studio-back" onClick={()=>{setEditingQr(null);setPortalClientId("");setPortalSearch("")}}>Cambiar cliente <i className="fa-solid fa-chevron-right"/></button></div>
+
+                        <section className="rounded-2xl border border-indigo-500/20 bg-gradient-to-r from-indigo-600/10 via-slate-900/80 to-blue-500/5 p-4 sm:p-5">
+                            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                                <div className="flex items-start gap-3 min-w-0">
+                                    <div className="w-11 h-11 shrink-0 rounded-xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 flex items-center justify-center">
+                                        <i className="fa-solid fa-id-card text-lg"></i>
+                                    </div>
+                                    <div className="min-w-0">
+                                        <div className="text-[10px] uppercase tracking-[.18em] text-indigo-300 font-bold">Portal Cliente TOCAQUI</div>
+                                        <h1 className="text-xl sm:text-2xl font-bold text-white mt-1 truncate">{currentClient?.company || 'Mi negocio'}</h1>
+                                        <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl">Este portal permite administrar el destino de las tarjetas NFC/QR del negocio, comprobar su estado y revisar cuántas veces han sido escaneadas.</p>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2 shrink-0">
+                                    <div className="rounded-xl border border-slate-800 bg-slate-950/35 px-3 py-2 text-center"><div className="text-lg font-black text-white">{clientQrs.length}</div><div className="text-[9px] text-slate-500">Tarjetas</div></div>
+                                    <div className="rounded-xl border border-slate-800 bg-slate-950/35 px-3 py-2 text-center"><div className="text-lg font-black text-emerald-300">{activeCards}</div><div className="text-[9px] text-slate-500">Activas</div></div>
+                                    <div className="rounded-xl border border-slate-800 bg-slate-950/35 px-3 py-2 text-center"><div className="text-lg font-black text-amber-300">{totalScans}</div><div className="text-[9px] text-slate-500">Escaneos</div></div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section className="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+                            <div className="px-3.5 sm:px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-3">
+                                <div><h2 className="font-bold text-white text-sm">Mis tarjetas y destinos</h2><p className="text-[10px] text-slate-500 mt-0.5">El QR/NFC conserva su identidad; aquí solo cambias el destino dinámico.</p></div>
+                                <span className="text-[10px] rounded-full border border-slate-700 px-2 py-1 text-slate-400">{clientQrs.length}</span>
+                            </div>
+                            <div className="divide-y divide-slate-800/80">
+                                {clientQrs.map(qr => (
+                                    <article key={qr.id} className="p-3.5 sm:p-4 hover:bg-slate-900/35 transition-colors">
+                                        <div className="grid grid-cols-1 lg:grid-cols-[minmax(160px,.8fr)_minmax(260px,1.6fr)_100px_165px] gap-3 lg:items-center">
+                                            <div className="min-w-0"><div className="font-mono font-bold text-white text-sm truncate">{cardNumber(qr)}</div><span className={'inline-flex mt-1 rounded-full border px-2 py-0.5 text-[9px] font-semibold '+(qr.status==='active'?'border-emerald-500/20 bg-emerald-500/10 text-emerald-300':'border-amber-500/20 bg-amber-500/10 text-amber-300')}>{qr.status==='active'?'Activa':'Pendiente'}</span></div>
+                                            <div className="min-w-0"><div className="text-xs font-semibold text-slate-200 truncate">{qr.businessName || 'Mi tarjeta'}</div><div className="mt-1 rounded-lg border border-slate-800 bg-slate-950/60 px-2.5 py-2 text-[10px] font-mono text-blue-400 truncate" title={qr.dynamicUrl || ''}>{qr.dynamicUrl || 'Sin enlace configurado'}</div></div>
+                                            <div><div className="text-[9px] uppercase tracking-wider text-slate-500">Lecturas</div><div className="font-mono text-lg font-bold text-slate-200 mt-0.5">{getCardScans(qr)}</div></div>
+                                            <button onClick={() => { setEditingQr(qr); setNewUrl(qr.dynamicUrl || ''); }} className="min-h-[40px] rounded-xl border border-indigo-500/25 bg-indigo-500/10 hover:bg-indigo-500/15 text-indigo-200 px-3 text-[10px] font-semibold">
+                                                <i className="fa-solid fa-link mr-1.5"></i>Cambiar destino
+                                            </button>
+                                        </div>
+                                    </article>
+                                ))}
+                                {clientQrs.length===0 && <div className="p-8 text-center text-sm text-slate-500">Aún no hay tarjetas vinculadas a este cliente.</div>}
+                            </div>
+                        </section>
+
+                        <section className="grid sm:grid-cols-3 gap-2.5">
+                            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3"><div className="text-[9px] uppercase text-slate-500">1 · Tarjeta física</div><p className="text-[11px] text-slate-300 mt-1">El QR y NFC mantienen siempre la misma identidad.</p></div>
+                            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3"><div className="text-[9px] uppercase text-slate-500">2 · Destino dinámico</div><p className="text-[11px] text-slate-300 mt-1">La URL puede cambiar sin volver a imprimir ni grabar.</p></div>
+                            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3"><div className="text-[9px] uppercase text-slate-500">3 · Seguimiento</div><p className="text-[11px] text-slate-300 mt-1">Las lecturas quedan contabilizadas por tarjeta.</p></div>
+                        </section>
+
+                        {editingQr && (
+                            <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Cambiar destino">
+                                <div className="glass-panel w-full max-w-md rounded-2xl p-4 sm:p-5 border border-slate-700 space-y-4">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div><h3 className="font-bold text-white">Cambiar destino</h3><p className="text-[10px] text-slate-500 mt-1">El QR/NFC no cambia; solo se actualiza la URL.</p></div>
+                                        <button type="button" aria-label="Cerrar" onClick={()=>setEditingQr(null)} className="w-9 h-9 rounded-lg bg-slate-800 text-slate-400"><i className="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                    <form onSubmit={(e) => { e.preventDefault(); updateQR(editingQr.id, { dynamicUrl: sanitizeUrl(newUrl) }); setEditingQr(null); }} className="space-y-3">
+                                        <label className="block text-[10px] uppercase tracking-wider text-slate-500">Nuevo enlace</label>
+                                        <input type="url" required value={newUrl} onChange={e => setNewUrl(e.target.value)} className="w-full glass-input px-3 py-2.5 rounded-xl text-sm font-mono" placeholder="https://..." />
+                                        <button type="submit" className="w-full min-h-[44px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl">Guardar destino</button>
+                                    </form>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            const portalLatest=useRef(ClientPortalView);
+            portalLatest.current=ClientPortalView;
+            const StableClientPortalView=useMemo(()=>function StableClientPortalView(){return portalLatest.current();},[]);
+            // Local, approximate Places usage: counts requests made by this browser only.
+            const PLACES_USAGE_STORAGE = 'tocaqui_places_usage_v1';
+            const currentPlacesMonth = () => new Date().toISOString().slice(0, 7);
+            const readPlacesUsage = () => {
+                const month = currentPlacesMonth();
+                try {
+                    const stored = JSON.parse(localStorage.getItem(PLACES_USAGE_STORAGE) || '{}');
+                    if (stored.month === month) return { month, requests: Number(stored.requests) || 0, successes: Number(stored.successes) || 0, errors: Number(stored.errors) || 0, selections: Number(stored.selections) || 0 };
+                } catch (e) {}
+                return { month, requests: 0, successes: 0, errors: 0, selections: 0 };
+            };
+            const recordPlacesUsage = (type) => {
+                try {
+                    const next = readPlacesUsage();
+                    if (type === 'request') next.requests++;
+                    if (type === 'success') next.successes++;
+                    if (type === 'error') next.errors++;
+                    if (type === 'selection') next.selections++;
+                    localStorage.setItem(PLACES_USAGE_STORAGE, JSON.stringify(next));
+                    window.dispatchEvent(new Event('tocaqui-places-usage-updated'));
+                } catch (e) {}
+            };
+
+            // 8. SETTINGS VIEW
+            const SettingsView = () => {
+                const [pinInput, setPinInput] = useState('');
+                const [oldPinInput,setOldPinInput]=useState('');
+                const [placesUsage, setPlacesUsage] = useState(readPlacesUsage);
+                const [authorizedDevices, setAuthorizedDevices] = useState([]);
+                const [currentDeviceId, setCurrentDeviceId] = useState('');
+                const [devicesLoading, setDevicesLoading] = useState(false);
+                const [deviceActionBusy, setDeviceActionBusy] = useState(false);
+                const [pairingInfo, setPairingInfo] = useState(null);
+                const [showRevokedDevices, setShowRevokedDevices] = useState(false);
+                const [googleCloudBusy, setGoogleCloudBusy] = useState(false);
+                const [googleCloudMessage, setGoogleCloudMessage] = useState('');
+                const [cloudProjectInput, setCloudProjectInput] = useState(googleCloudConfig.projectId || '');
+                const [cloudOAuthInput, setCloudOAuthInput] = useState(googleCloudConfig.oauthClientId || driveConfig.clientId || '');
+                useEffect(()=>{
+                    if(googleCloudConfig.projectId)setCloudProjectInput(googleCloudConfig.projectId);
+                    if(googleCloudConfig.oauthClientId)setCloudOAuthInput(googleCloudConfig.oauthClientId);
+                },[googleCloudConfig.projectId,googleCloudConfig.oauthClientId]);
+                useEffect(() => {
+                    const refresh = () => setPlacesUsage(readPlacesUsage());
+                    window.addEventListener('tocaqui-places-usage-updated', refresh);
+                    return () => window.removeEventListener('tocaqui-places-usage-updated', refresh);
+                }, []);
+
+
+                const saveSettings = async () => {
+ try{
+ if(pinInput||oldPinInput){
+ if(!/^[0-9]{4}$/.test(pinInput)||!/^[0-9]{4}$/.test(oldPinInput))throw new Error('Ingresa PIN actual y nuevo PIN de cuatro dígitos');
+ await workshopApi({action:'changePin',session:workshopSession,currentPin:oldPinInput,newPin:pinInput});
+ setMasterPin(pinInput);localStorage.removeItem('nfc_master_pin_v6');setPinInput('');setOldPinInput('');
+ showToast('PIN actualizado en Supabase.','success');
+ }
+ }catch(e){showToast(e.message,'error')}
+ };
+
+                const loadAuthorizedDevices = async () => {
+                    if (!workshopSession) return;
+                    setDevicesLoading(true);
+                    try {
+                        const result = await workshopApi({ action:'devices', session:workshopSession });
+                        setAuthorizedDevices(Array.isArray(result.devices) ? result.devices : []);
+                        setCurrentDeviceId(result.currentDeviceId || '');
+                    } catch (e) {
+                        showToast(e.message || 'No se pudieron cargar los equipos.', 'error');
+                    } finally {
+                        setDevicesLoading(false);
+                    }
+                };
+
+                useEffect(() => {
+                    if (cloudReady && workshopSession) void loadAuthorizedDevices();
+                }, [cloudReady, workshopSession]);
+
+                const generateDevicePairing = async () => {
+                    if (deviceActionBusy) return;
+                    setDeviceActionBusy(true);
+                    try {
+                        const result = await workshopApi({ action:'createPairing', session:workshopSession });
+                        if (!result.code || !result.pairingUrl) throw new Error('El servidor no devolvió la clave de vinculación.');
+                        const qrImage = await generateQRBase64(result.pairingUrl, 360);
+                        setPairingInfo({ code:result.code, url:result.pairingUrl, expiresAt:result.expiresAt, qrImage });
+                    } catch (e) {
+                        showToast(e.message || 'No se pudo generar el acceso.', 'error');
+                    } finally {
+                        setDeviceActionBusy(false);
+                    }
+                };
+
+                const revokeAuthorizedDevice = async (deviceId) => {
+                    if (deviceActionBusy || deviceId === currentDeviceId) return;
+                    setDeviceActionBusy(true);
+                    try {
+                        await workshopApi({ action:'revokeDevice', session:workshopSession, deviceId });
+                        await loadAuthorizedDevices();
+                        showToast('Equipo revocado. Sus sesiones quedaron cerradas.', 'success');
+                    } catch (e) {
+                        showToast(e.message || 'No se pudo revocar el equipo.', 'error');
+                    } finally {
+                        setDeviceActionBusy(false);
+                    }
+                };
+
+                const copyDeviceAccess = async (value, label) => {
+                    try {
+                        await navigator.clipboard.writeText(value);
+                        showToast(label + ' copiado.', 'success');
+                    } catch {
+                        showToast('No se pudo copiar automáticamente.', 'info');
+                    }
+                };
+
+                const shareDeviceAccess = async () => {
+                    if (!pairingInfo?.url) return;
+                    const text = 'Acceso temporal TOCAQUI. Abre este enlace para vincular tu navegador. Luego ingresa el PIN de 4 dígitos.';
+                    try {
+                        if (navigator.share) await navigator.share({ title:'Vincular equipo TOCAQUI', text, url:pairingInfo.url });
+                        else await copyDeviceAccess(pairingInfo.url, 'Enlace de vinculación');
+                    } catch (e) {
+                        if (e?.name !== 'AbortError') showToast('No se pudo compartir el acceso.', 'error');
+                    }
+                };
+
+                const activeDevices = authorizedDevices.filter(device => !device.revoked_at);
+                const revokedDevices = authorizedDevices.filter(device => !!device.revoked_at);
+                const visibleDevices = showRevokedDevices ? revokedDevices : activeDevices;
+
+                const saveGoogleCloudBootstrap = async () => {
+                    const projectId = cloudProjectInput.trim();
+                    const oauthClientId = cloudOAuthInput.trim();
+                    if (!projectId || !oauthClientId) {
+                        setGoogleCloudMessage('Completa Project ID y OAuth Client ID.');
+                        return false;
+                    }
+                    setGoogleCloudBusy(true);
+                    try{
+                        await workshopApi({action:'googleCloudConfigSet',session:workshopSession,projectId,oauthClientId});
+                        setGoogleCloudConfig(prev => ({ ...prev, projectId, oauthClientId, configured:true }));
+                        setGoogleCloudMessage('Configuración central guardada. Este proyecto ya queda disponible en todos tus equipos autorizados.');
+                        return true;
+                    }catch(e){
+                        setGoogleCloudMessage(e.message||'No se pudo guardar la configuración central.');
+                        return false;
+                    }finally{
+                        setGoogleCloudBusy(false);
+                    }
+                };
+
+                const getGoogleCloudToken = async () => {
+                    const projectId = cloudProjectInput.trim() || googleCloudConfig.projectId;
+                    const oauthClientId = cloudOAuthInput.trim() || googleCloudConfig.oauthClientId;
+                    if (!projectId || !oauthClientId) throw new Error('Guarda Project ID y OAuth Client ID primero.');
+                    const cached = window.__tocaquiGoogleCloudToken;
+                    if (cached?.accessToken && cached.expiresAt > Date.now() + 60000) return cached.accessToken;
+                    if (!window.google?.accounts?.oauth2) throw new Error('Google Identity Services todavía no está disponible. Recarga la página.');
+                    const token = await new Promise((resolve,reject)=>{
+                        const client = window.google.accounts.oauth2.initTokenClient({
+                            client_id: oauthClientId,
+                            scope: 'https://www.googleapis.com/auth/cloud-platform',
+                            callback: response => {
+                                if (response?.error || !response?.access_token) reject(new Error(response?.error_description || response?.error || 'Google no entregó autorización.'));
+                                else resolve(response);
+                            }
+                        });
+                        client.requestAccessToken({ prompt:'consent' });
+                    });
+                    window.__tocaquiGoogleCloudToken = {
+                        accessToken: token.access_token,
+                        expiresAt: Date.now() + Math.max(300, Number(token.expires_in || 3600)) * 1000
+                    };
+                    return token.access_token;
+                };
+
+                const googleCloudFetch = async (url, token, options={}) => {
+                    const response = await fetch(url, {
+                        ...options,
+                        headers: {
+                            ...(options.body ? {'Content-Type':'application/json'} : {}),
+                            ...(options.headers || {}),
+                            Authorization: 'Bearer ' + token
+                        }
+                    });
+                    const text = await response.text();
+                    let data = {};
+                    try { data = text ? JSON.parse(text) : {}; } catch { data = { raw:text }; }
+                    if (!response.ok) throw new Error(data?.error?.message || data?.message || ('Google Cloud respondió ' + response.status));
+                    return data;
+                };
+
+                const waitGoogleOperation = async (baseUrl, operationName, token) => {
+                    if (!operationName) return {};
+                    for (let attempt=0; attempt<30; attempt++) {
+                        const result = await googleCloudFetch(baseUrl + '/' + operationName, token);
+                        if (result.done) {
+                            if (result.error) throw new Error(result.error.message || 'La operación de Google Cloud falló.');
+                            return result.response || result;
+                        }
+                        await new Promise(resolve => setTimeout(resolve, 700));
+                    }
+                    throw new Error('Google Cloud aún está procesando la operación. Intenta actualizar en unos segundos.');
+                };
+
+                const enableGoogleService = async (projectId, service, token) => {
+                    const result = await googleCloudFetch(
+                        'https://serviceusage.googleapis.com/v1/projects/' + encodeURIComponent(projectId) + '/services/' + encodeURIComponent(service) + ':enable',
+                        token,
+                        { method:'POST', body:'{}' }
+                    );
+                    if (result.name) await waitGoogleOperation('https://serviceusage.googleapis.com/v1', result.name, token);
+                };
+
+                const refreshGoogleCloudKeys = async () => {
+                    if (googleCloudBusy) return;
+                    setGoogleCloudBusy(true);
+                    setGoogleCloudMessage('Consultando claves de Google Cloud…');
+                    try {
+                        const projectId = cloudProjectInput.trim() || googleCloudConfig.projectId;
+                        const token = await getGoogleCloudToken();
+                        const result = await workshopApi({action:'googleCloudListKeys',session:workshopSession,accessToken:token,projectId});
+                        setGoogleCloudKeys(Array.isArray(result.keys) ? result.keys : []);
+                        setGoogleCloudMessage('Claves sincronizadas con Google Cloud.');
+                    } catch (e) {
+                        setGoogleCloudMessage(e.message || 'No se pudieron cargar las claves.');
+                    } finally {
+                        setGoogleCloudBusy(false);
+                    }
+                };
+
+                const createGoogleCloudKey = async () => {
+                    if (googleCloudBusy) return;
+                    setGoogleCloudBusy(true);
+                    setGoogleCloudMessage('Preparando Google Cloud…');
+                    try {
+                        const projectId = cloudProjectInput.trim() || googleCloudConfig.projectId;
+                        const oauthClientId = cloudOAuthInput.trim() || googleCloudConfig.oauthClientId;
+                        if (!projectId || !oauthClientId) throw new Error('Completa y guarda Project ID y OAuth Client ID primero.');
+                        const token = await getGoogleCloudToken();
+                        setGoogleCloudMessage('Habilitando APIs y creando clave restringida…');
+                        const result = await workshopApi({action:'googleCloudCreateKey',session:workshopSession,accessToken:token,projectId});
+                        if (!result.configured || !result.keyName) throw new Error('Google no confirmó la nueva clave.');
+                        setGoogleCloudKeys(Array.isArray(result.keys) ? result.keys : []);
+                        setPlacesBackendStatus({configured:true,loading:false,updatedAt:new Date().toISOString()});
+                        setGoogleCloudConfig(prev => ({...prev, projectId, oauthClientId, configured:true, activeKeyName:result.keyName, lastCreatedAt:new Date().toISOString()}));
+                        setGoogleCloudMessage('Google Places quedó conectado al backend de TOCAQUI.');
+                    } catch (e) {
+                        setGoogleCloudMessage(e.message || 'No se pudo crear la clave.');
+                        setGoogleCloudBusy(false);
+                    }
+                };
+
+                const useGoogleCloudKey = async key => {
+                    if (googleCloudBusy || !key?.name) return;
+                    setGoogleCloudBusy(true);
+                    setGoogleCloudMessage('Aplicando clave seleccionada…');
+                    try {
+                        const token = await getGoogleCloudToken();
+                        const result = await workshopApi({action:'googleCloudKeyString',session:workshopSession,accessToken:token,keyName:key.name});
+                        if (!result.configured) throw new Error('Google no confirmó la clave.');
+                        setPlacesBackendStatus({configured:true,loading:false,updatedAt:new Date().toISOString()});
+                        setGoogleCloudConfig(prev => ({...prev, activeKeyName:key.name}));
+                        setGoogleCloudMessage('Clave aplicada al backend de TOCAQUI.');
+                    } catch (e) {
+                        setGoogleCloudMessage(e.message || 'No se pudo aplicar la clave.');
+                        setGoogleCloudBusy(false);
+                    }
+                };
+
+
+                return (
+                    <div className="tq-settings max-w-3xl mx-auto space-y-6">
+                        {pairingInfo && (
+                            <div className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+                                <div className="w-full max-w-lg rounded-3xl border border-cyan-500/30 bg-slate-950 p-5 sm:p-6 shadow-2xl">
+                                    <div className="flex items-start justify-between gap-4">
+                                        <div className="flex items-start gap-3">
+                                            <div className="w-12 h-12 shrink-0 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 flex items-center justify-center">
+                                                <i className="fa-solid fa-laptop text-xl"></i>
+                                            </div>
+                                            <div>
+                                                <h3 className="text-lg font-bold text-white">Clave de vinculación generada</h3>
+                                                <p className="text-xs text-amber-300 mt-1">Un solo uso · vence en 15 minutos · después se requiere el PIN de 4 dígitos.</p>
+                                            </div>
+                                        </div>
+                                        <button type="button" onClick={()=>setPairingInfo(null)} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 hover:text-white" aria-label="Cerrar">
+                                            <i className="fa-solid fa-xmark"></i>
+                                        </button>
+                                    </div>
+
+                                    {pairingInfo.qrImage && (
+                                        <div className="mt-5 flex flex-col items-center gap-2 rounded-2xl border border-cyan-500/25 bg-white p-4">
+                                            <img src={pairingInfo.qrImage} alt="QR para vincular equipo TOCAQUI" className="w-48 h-48 object-contain" />
+                                            <div className="text-[11px] font-semibold text-slate-700 text-center">Escanea con Safari u otro teléfono para vincular el equipo</div>
+                                        </div>
+                                    )}
+
+                                    <div className="mt-3 rounded-2xl border border-slate-700 bg-slate-900 p-4">
+                                        <div className="text-[10px] uppercase tracking-[0.18em] text-slate-500 mb-2">Clave temporal</div>
+                                        <div className="font-mono text-sm sm:text-base leading-7 text-cyan-200 break-all select-all">{pairingInfo.code}</div>
+                                    </div>
+
+                                    <div className="mt-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-3">
+                                        <div className="text-[10px] uppercase tracking-[0.18em] text-slate-500 mb-1">Enlace directo recomendado</div>
+                                        <div className="font-mono text-[11px] leading-5 text-slate-300 break-all select-all">{pairingInfo.url}</div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4">
+                                        <button type="button" onClick={()=>copyDeviceAccess(pairingInfo.code,'Clave')} className="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-3 text-xs font-semibold text-white">
+                                            <i className="fa-solid fa-copy mr-2 text-cyan-300"></i>Copiar clave
+                                        </button>
+                                        <button type="button" onClick={()=>copyDeviceAccess(pairingInfo.url,'Enlace')} className="rounded-xl border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 px-3 py-3 text-xs font-semibold text-blue-100">
+                                            <i className="fa-solid fa-link mr-2"></i>Copiar enlace
+                                        </button>
+                                        <button type="button" onClick={shareDeviceAccess} className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-3 text-xs font-semibold text-emerald-100">
+                                            <i className="fa-solid fa-share-nodes mr-2"></i>Enviar
+                                        </button>
+                                    </div>
+
+                                    <p className="text-[11px] text-slate-500 mt-4 text-center">Para Safari u otro navegador, lo más simple es enviar el enlace directo.</p>
+                                </div>
+                            </div>
+                        )}
+                        <BackToDashboardButton />
+
+                        <div>
+                            <h1 className="text-2xl font-bold text-white tracking-tight">Configuración & APIs Cloud</h1>
+                            <p className="text-slate-400 text-sm mt-1">Configura el PIN de 4 dígitos y conectores con Google Cloud APIs.</p>
+                        </div>
+
+                        <div className="glass-panel p-6 rounded-2xl space-y-4">
+                            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                <i className="fa-solid fa-lock text-amber-400"></i> PIN Maestro de Activación (4 dígitos)
+                            </h2>
+                            <div className="flex gap-2 max-w-xs">
+                                <input type="password" inputMode="numeric" maxLength="4" value={oldPinInput} onChange={e=>setOldPinInput(e.target.value.replace(/\D/g,''))} placeholder="PIN actual" className="glass-input px-2 py-2 rounded-xl w-28" />
+                                <input
+                                    type="password"
+                                    inputMode="numeric"
+                                    maxLength="4"
+                                    placeholder="Nuevo PIN"
+                                    value={pinInput}
+                                    onChange={e => setPinInput(e.target.value.replace(/\D/g, ''))}
+                                    className="glass-input px-4 py-2 rounded-xl font-mono text-center font-bold text-lg tracking-widest w-32"
+                                />
+                                <button onClick={saveSettings} className="bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-2 rounded-xl text-xs">
+                                    Guardar PIN
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="glass-panel p-6 rounded-2xl space-y-4 border border-cyan-500/20">
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div>
+                                    <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                        <i className="fa-solid fa-laptop text-cyan-400"></i> Equipos autorizados
+                                    </h2>
+                                    <p className="text-xs text-slate-400 mt-1">Cada navegador se autoriza por separado. Genera un acceso temporal para Safari, otro computador o un teléfono.</p>
+                                </div>
+                                <button type="button" disabled={deviceActionBusy} onClick={generateDevicePairing} className="shrink-0 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
+                                    <i className="fa-solid fa-key mr-2"></i>{deviceActionBusy ? 'Generando…' : 'Generar acceso'}
+                                </button>
+                            </div>
+
+                            {pairingInfo && (
+                                <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/5 p-4 space-y-3">
+                                    <div className="flex items-start gap-3">
+                                        <div className="w-10 h-10 shrink-0 rounded-xl bg-cyan-500/10 text-cyan-300 flex items-center justify-center"><i className="fa-solid fa-link"></i></div>
+                                        <div className="min-w-0">
+                                            <div className="text-sm font-bold text-white">Acceso temporal listo</div>
+                                            <div className="text-[11px] text-amber-300 mt-0.5">Un solo uso · vence en 15 minutos · el PIN sigue siendo obligatorio</div>
+                                        </div>
+                                    </div>
+                                    {pairingInfo.qrImage && (
+                                        <div className="flex justify-center rounded-xl bg-white p-3">
+                                            <img src={pairingInfo.qrImage} alt="QR de acceso temporal" className="w-40 h-40 object-contain" />
+                                        </div>
+                                    )}
+                                    <div className="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+                                        <div className="text-[10px] uppercase tracking-wider text-slate-500 mb-1">Código</div>
+                                        <div className="font-mono text-xs text-slate-200 break-all">{pairingInfo.code}</div>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        <button type="button" onClick={()=>copyDeviceAccess(pairingInfo.code,'Código')} className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-xs font-semibold text-slate-200"><i className="fa-solid fa-copy mr-2"></i>Copiar código</button>
+                                        <button type="button" onClick={()=>copyDeviceAccess(pairingInfo.url,'Enlace')} className="rounded-xl border border-blue-500/30 bg-blue-500/10 px-3 py-2.5 text-xs font-semibold text-blue-200"><i className="fa-solid fa-link mr-2"></i>Copiar enlace</button>
+                                        <button type="button" onClick={shareDeviceAccess} className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs font-semibold text-emerald-200"><i className="fa-solid fa-share-nodes mr-2"></i>Enviar</button>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="space-y-3">
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button type="button" onClick={()=>setShowRevokedDevices(false)} className={showRevokedDevices?'rounded-xl border border-slate-800 bg-slate-950/40 p-3 text-left':'rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-left'}>
+                                        <div className="text-2xl font-bold text-white">{activeDevices.length}</div>
+                                        <div className="text-[11px] text-slate-400 mt-1">Equipos activos</div>
+                                    </button>
+                                    <button type="button" onClick={()=>setShowRevokedDevices(true)} className={showRevokedDevices?'rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-left':'rounded-xl border border-slate-800 bg-slate-950/40 p-3 text-left'}>
+                                        <div className="text-2xl font-bold text-white">{revokedDevices.length}</div>
+                                        <div className="text-[11px] text-slate-400 mt-1">Historial revocado</div>
+                                    </button>
+                                </div>
+
+                                <div className="flex items-center justify-between gap-3">
+                                    <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{showRevokedDevices?'Historial de equipos':'Equipos con acceso'}</span>
+                                    <button type="button" onClick={loadAuthorizedDevices} disabled={devicesLoading} className="text-xs text-cyan-300 disabled:opacity-50"><i className="fa-solid fa-rotate mr-1"></i>Actualizar</button>
+                                </div>
+
+                                {devicesLoading ? (
+                                    <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4 text-xs text-slate-400"><i className="fa-solid fa-spinner fa-spin mr-2"></i>Cargando equipos…</div>
+                                ) : visibleDevices.length ? visibleDevices.map(device => {
+                                    const current = device.id === currentDeviceId;
+                                    const revoked = !!device.revoked_at;
+                                    const created = device.created_at ? new Date(device.created_at).toLocaleString('es-CL') : 'Sin registro';
+                                    const lastUsed = device.last_used_at ? new Date(device.last_used_at).toLocaleString('es-CL') : 'Aún sin uso';
+                                    const revokedAt = device.revoked_at ? new Date(device.revoked_at).toLocaleString('es-CL') : '';
+                                    const isPhone = /iphone|ipad|android|mobile/i.test(device.device_label||'');
+                                    return (
+                                        <div key={device.id} className="rounded-2xl border border-slate-800 bg-slate-950/45 p-3.5">
+                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div className={revoked?'w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-rose-500/10 text-rose-300':'w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-300'}>
+                                                        <i className={isPhone?'fa-solid fa-mobile-screen-button':'fa-solid fa-laptop'}></i>
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <div className="flex flex-wrap items-center gap-1.5">
+                                                            <span className="text-sm font-semibold text-white truncate">{device.device_label || 'Equipo TOCAQUI'}</span>
+                                                            {current && !revoked && <span className="text-[9px] rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/20 px-2 py-0.5">Este equipo</span>}
+                                                            {revoked && <span className="text-[9px] rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20 px-2 py-0.5">Revocado</span>}
+                                                        </div>
+                                                        <div className="text-[11px] text-slate-400 mt-1"><i className="fa-regular fa-clock mr-1"></i>Última actividad: {lastUsed}</div>
+                                                        <div className="text-[10px] text-slate-600 mt-0.5">Registrado: {created}{revokedAt?' · Revocado: '+revokedAt:''}</div>
+                                                    </div>
+                                                </div>
+                                                {!revoked && !current && <button type="button" disabled={deviceActionBusy} onClick={()=>revokeAuthorizedDevice(device.id)} className="shrink-0 rounded-xl border border-rose-500/25 bg-rose-500/5 hover:bg-rose-500/10 px-3 py-2.5 text-xs font-semibold text-rose-300 disabled:opacity-50"><i className="fa-solid fa-ban mr-1.5"></i>Revocar acceso</button>}
+                                            </div>
+                                        </div>
+                                    );
+                                }) : (
+                                    <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4 text-xs text-slate-400">{showRevokedDevices?'No hay equipos revocados.':'No hay equipos activos.'}</div>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="glass-panel p-6 rounded-2xl space-y-4 border border-blue-500/20">
+                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                                <div>
+                                    <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                        <i className="fa-brands fa-google text-blue-400"></i> Google Places · Conexión central
+                                    </h2>
+                                    <p className="text-xs text-slate-400 mt-1">Configura Google una sola vez. La credencial queda protegida en backend y todos tus equipos autorizados usan la misma conexión.</p>
+                                </div>
+                                <span className={placesBackendStatus.configured?'shrink-0 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-[10px] font-bold text-emerald-300':'shrink-0 rounded-full border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-[10px] font-bold text-amber-300'}>
+                                    <i className={placesBackendStatus.configured?'fa-solid fa-circle-check mr-1':'fa-solid fa-triangle-exclamation mr-1'}></i>{placesBackendStatus.configured?'Conectado al backend':'Pendiente de configurar'}
+                                </span>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-800 bg-slate-950/45 p-4 space-y-3">
+                                <div className="flex items-center gap-2">
+                                    <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-300 flex items-center justify-center text-xs font-bold">1</span>
+                                    <div><div className="text-sm font-semibold text-white">Configuración inicial</div><div className="text-[11px] text-slate-500">Se guarda una sola vez en TOCAQUI y se comparte con todos tus equipos autorizados.</div></div>
+                                </div>
+                                <input type="text" value={cloudProjectInput} onChange={e=>setCloudProjectInput(e.target.value)} placeholder="Google Cloud Project ID" className="w-full glass-input px-3.5 py-2.5 rounded-xl text-xs font-mono"/>
+                                <input type="text" value={cloudOAuthInput} onChange={e=>setCloudOAuthInput(e.target.value)} placeholder="OAuth Client ID ...apps.googleusercontent.com" className="w-full glass-input px-3.5 py-2.5 rounded-xl text-xs font-mono"/>
+                                <button type="button" onClick={saveGoogleCloudBootstrap} className="w-full rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 py-2.5 text-xs font-semibold text-white">
+                                    <i className="fa-solid fa-floppy-disk mr-2"></i>Guardar configuración base
+                                </button>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-800 bg-slate-950/45 p-4 space-y-3">
+                                <div className="flex items-center gap-2">
+                                    <span className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-300 flex items-center justify-center text-xs font-bold">2</span>
+                                    <div><div className="text-sm font-semibold text-white">Conectar servicio</div><div className="text-[11px] text-slate-500">Solo esta autorización inicial abre Google; la API key queda guardada de forma privada en el backend.</div></div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <button type="button" disabled={googleCloudBusy} onClick={createGoogleCloudKey} className="rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 py-3 px-3 text-xs font-bold text-white">
+                                        <i className="fa-solid fa-key mr-2"></i>{googleCloudBusy?'Procesando…':(placesBackendStatus.configured?'Reconectar Google Places':'Conectar Google Places')}
+                                    </button>
+                                    <button type="button" disabled={googleCloudBusy} onClick={refreshGoogleCloudKeys} className="rounded-xl border border-cyan-500/25 bg-cyan-500/10 hover:bg-cyan-500/15 disabled:opacity-50 py-3 px-3 text-xs font-bold text-cyan-200">
+                                        <i className="fa-solid fa-rotate mr-2"></i>Sincronizar claves
+                                    </button>
+                                </div>
+                                {googleCloudMessage&&<div className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-[11px] text-slate-300">{googleCloudBusy&&<i className="fa-solid fa-spinner fa-spin mr-2 text-blue-300"></i>}{googleCloudMessage}</div>}
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-800 bg-slate-950/45 p-4 space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                    <div>
+                                        <div className="text-sm font-semibold text-white">Administración avanzada</div>
+                                        <div className="text-[11px] text-slate-500">{googleCloudKeys.length ? googleCloudKeys.length + ' encontrada(s)' : 'Opcional: sincroniza las credenciales disponibles de tu proyecto Google Cloud.'}</div>
+                                    </div>
+                                </div>
+                                {googleCloudKeys.length>0&&(
+                                    <div className="space-y-2 max-h-72 overflow-y-auto">
+                                        {googleCloudKeys.map(key=>{
+                                            const inUse = googleCloudConfig.activeKeyName===key.name;
+                                            return (
+                                                <div key={key.name} className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                                    <div className="min-w-0">
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <span className="text-sm font-semibold text-white truncate">{key.displayName||'Clave Google Cloud'}</span>
+                                                            {inUse&&<span className="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[9px] font-bold text-emerald-300">EN USO</span>}
+                                                        </div>
+                                                        <div className="text-[10px] text-slate-500 mt-1">Creada: {key.createTime?new Date(key.createTime).toLocaleString('es-CL'):'Sin fecha'} · Places API (New) · uso interno TOCAQUI</div>
+                                                    </div>
+                                                    {!inUse&&<button type="button" disabled={googleCloudBusy} onClick={()=>useGoogleCloudKey(key)} className="shrink-0 rounded-lg border border-blue-500/25 bg-blue-500/10 px-3 py-2 text-xs font-semibold text-blue-200 disabled:opacity-50">Aplicar a TOCAQUI</button>}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.04] p-4">
+                                <div className="flex items-start gap-3">
+                                    <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-300 flex items-center justify-center shrink-0"><i className="fa-solid fa-shield-halved"></i></div>
+                                    <div><div className="text-sm font-semibold text-white">Credencial protegida en TOCAQUI</div><p className="text-[11px] text-slate-400 mt-1">La API key no se guarda en Safari, PWA ni localStorage. Una vez conectada, web, iPhone y computador consultan Google Places mediante Supabase.</p></div>
+                                </div>
+                            </div>
+
+                            <p className="text-[10px] leading-4 text-slate-500">Las nuevas claves se crean con restricción de navegador para <span className="font-mono text-slate-400">go.tocaqui.store</span> y restricciones para Maps JavaScript API y Places API. Generar otra clave no reinicia cuotas ni facturación del proyecto.</p>
+                        </div>
+
+                        <div className="glass-panel p-6 rounded-2xl space-y-3">
+                            <h2 className="text-lg font-bold text-white"><i className="fa-solid fa-chart-simple text-cyan-400 mr-2"></i>Consultas Google Places</h2>
+                            <p className="text-xs text-slate-400">Contador local del mes {placesUsage.month}. Solo registra la actividad de este navegador desde que se activó el contador; no representa el consumo total de Google Cloud ni el saldo gratuito restante.</p>
+                            <div className="grid grid-cols-2 gap-2">
+                                <div className="rounded-xl bg-slate-800/70 p-3"><div className="text-xl font-bold text-cyan-300">{placesUsage.selections}</div><div className="text-xs text-slate-400">Negocios seleccionados</div></div>
+                                <div className="rounded-xl bg-slate-800/70 p-3"><div className="text-xl font-bold text-white">{placesUsage.requests}</div><div className="text-xs text-slate-400">Solicitudes automáticas</div></div>
+                                <div className="rounded-xl bg-slate-800/70 p-3"><div className="text-xl font-bold text-emerald-300">{placesUsage.successes}</div><div className="text-xs text-slate-400">Correctas</div></div>
+                                <div className="rounded-xl bg-slate-800/70 p-3"><div className="text-xl font-bold text-rose-300">{placesUsage.errors}</div><div className="text-xs text-slate-400">Errores</div></div>
+                            </div>
+                            <p className="text-xs text-amber-200/80">Una búsqueda escrita puede generar varias solicitudes automáticas. Las selecciones se cuentan al elegir un negocio de Google. Google factura según SKU y sesiones; estas cifras no son el saldo oficial.</p>
+                        </div>
+
+                        <div className="glass-panel p-6 rounded-2xl space-y-4">
+                            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                                <i className="fa-brands fa-google-drive text-emerald-400"></i> Google Drive API v3 (Conector OAuth 2.0)
+                            </h2>
+                            <div className="space-y-3">
+                                <input type="text" placeholder="Google OAuth Client ID" value={driveConfig.clientId} onChange={e => setDriveConfig({...driveConfig, clientId: e.target.value})} className="w-full glass-input px-3.5 py-2.5 rounded-xl text-xs font-mono" />
+                                <input type="text" placeholder="Folder ID de Google Drive" value={driveConfig.folderId} onChange={e => setDriveConfig({...driveConfig, folderId: e.target.value})} className="w-full glass-input px-3.5 py-2.5 rounded-xl text-xs font-mono" />
+                                <button onClick={() => showToast('Conexión con Google Drive guardada.', 'success')} className="py-2.5 px-4 bg-emerald-600 text-white font-bold rounded-xl text-xs">Conectar con Google Drive</button>
+                            </div>
+                        </div>
+<details className="studio-danger-zone"><summary>Administración avanzada · reinicio de datos</summary><section className="rounded-2xl border border-rose-500/15 bg-rose-500/[0.025] p-3.5 sm:p-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div className="flex items-start gap-3">
+                                    <div className="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 flex items-center justify-center shrink-0"><i className="fa-solid fa-rotate-left"></i></div>
+                                    <div>
+                                        <div className="text-xs font-bold text-rose-200">Reinicio de datos operativos</div>
+                                        <p className="text-[10px] text-slate-500 mt-1 max-w-2xl">Selecciona exactamente qué datos eliminar. El PIN, los equipos autorizados y la configuración se conservan.</p>
+                                    </div>
+                                </div>
+                                <button type="button" onClick={()=>{setResetConfirmText('');setResetChoices({cards:false,clients:false,templates:false,events:false,feedback:false});setResetOpen(true)}} className="min-h-[40px] rounded-xl border border-rose-500/25 bg-rose-500/10 hover:bg-rose-500/15 text-rose-200 px-4 text-xs font-semibold shrink-0">
+                                    <i className="fa-solid fa-trash-can-arrow-up mr-1.5"></i>Reiniciar datos
+                                </button>
+                            </div>
+                        </section>
+
+                        </details>{resetOpen && (
+                            <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+                                <div className="glass-panel w-full max-w-md rounded-2xl border border-rose-500/25 p-4 sm:p-5 shadow-2xl">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div><div className="text-[10px] uppercase tracking-[.16em] text-rose-300 font-bold">Acción irreversible</div><h3 className="text-lg font-bold text-white mt-1">Vaciar datos operativos</h3></div>
+                                        <button type="button" onClick={()=>{if(!resetBusy){setResetOpen(false);setResetConfirmText('')}}} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-400"><i className="fa-solid fa-xmark"></i></button>
+                                    </div>
+                                    <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3 mt-4 text-xs text-slate-300 space-y-3">
+                                        {[{id:'clients',name:'Clientes',desc:'Las tarjetas se conservan y quedan sin cliente asociado.'},{id:'templates',name:'Plantillas e imágenes',desc:'Se quitan las asignaciones de diseño de las tarjetas.'},{id:'cards',name:'Tarjetas y lotes',desc:'También borra sus eventos y comentarios asociados.'},{id:'events',name:'Escaneos y activaciones',desc:'Borra el historial de actividad.'},{id:'feedback',name:'Comentarios privados',desc:'Borra las opiniones registradas.'}].map(item=><label key={item.id} className="flex items-start gap-2"><input type="checkbox" checked={resetChoices[item.id]} onChange={e=>setResetChoices(prev=>({...prev,[item.id]:e.target.checked}))}/><span><strong className="block text-white">{item.name}</strong><span className="text-slate-400">{item.desc}</span></span></label>)}
+                                        <p className="text-emerald-300">PIN, equipos autorizados y configuración se conservan.</p>
+                                    </div>
+                                    <label className="block text-[10px] uppercase tracking-wider text-slate-500 mt-4 mb-1.5">Escribe REINICIAR TOCAQUI</label>
+                                    <input id="tocaqui-reset-confirm" name="reset-confirmation" autoComplete="off" value={resetConfirmText} onChange={e=>setResetConfirmText(e.target.value)} className="w-full glass-input px-3 py-2.5 rounded-xl text-sm" placeholder="REINICIAR TOCAQUI"/>
+                                    <div className="grid grid-cols-2 gap-2 mt-4">
+                                        <button type="button" disabled={resetBusy} onClick={()=>{setResetOpen(false);setResetConfirmText('')}} className="min-h-[42px] rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs font-semibold">Cancelar</button>
+                                        <button type="button" disabled={resetBusy||!cloudReady||!templatesReady||!Object.values(resetChoices).some(Boolean)||resetConfirmText!=='REINICIAR TOCAQUI'} onClick={resetTestInventory} className="min-h-[42px] rounded-xl bg-rose-600 text-white text-xs font-semibold disabled:opacity-40">{resetBusy?'Reiniciando…':'Confirmar reinicio'}</button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            // Keep Settings mounted while editing configuration on mobile/PWA.
+            const settingsViewLatest=useRef(SettingsView);
+            settingsViewLatest.current=SettingsView;
+            const StableSettingsView=useMemo(()=>function StableSettingsView(){return settingsViewLatest.current();},[]);
+
+            // MODAL ACTIVATION FLOW WITH SECURITY PIN & GOOGLE PLACES
+            const ActivationModal = () => {
+                if (!activateModal.open) return null;
+                const qr = activateModal.qr;
+
+                const [pinEntered, setPinEntered] = useState('');
+                const [pinVerified, setPinVerified] = useState(false);
+                const [pinError, setPinError] = useState(false);
+                const [activationSaving, setActivationSaving] = useState(false);
+                const [deviceCredential,setDeviceCredential]=useState(()=>localStorage.getItem('tocaqui_device_credential_v1')||'');
+                const [pairCode,setPairCode]=useState('');
+                const [pairError,setPairError]=useState('');
+                const [pairBusy,setPairBusy]=useState(false);
+                const deviceApi=async payload=>{
+                    const response=await fetch('https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-device-activation',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3'},body:JSON.stringify(payload)});
+                    const result=await response.json();
+                    if(!response.ok||!result.ok)throw new Error(result.error||'Solicitud rechazada');
+                    return result;
+                };
+                const pairDevice=async()=>{
+                    if(pairBusy)return;
+                    setPairBusy(true);setPairError('');
+                    try{
+                        const result=await deviceApi({action:'pair',code:pairCode.trim().toLowerCase(),label:/iPhone|iPad/i.test(navigator.userAgent)?'iPhone TOCAQUI':'Computador TOCAQUI'});
+                        localStorage.setItem('tocaqui_device_credential_v1',result.credential);
+                        setDeviceCredential(result.credential);setPairCode('');
+                        showToast('Dispositivo vinculado. Usa tu PIN.','success');
+                    }catch(e){setPairError(e.message||'No se pudo vincular');}
+                    finally{setPairBusy(false);}
+                };
+
+                const draftKey='tocaqui_activation_draft_v1:'+qr.id;
+                const [draft] = useState(()=>{try{const d=JSON.parse(sessionStorage.getItem(draftKey)||'null');return d && d.expires>Date.now()?d:null;}catch{return null;}});
+                const inferType=()=>{if(qr.functionType!=='custom_url')return qr.functionType||'google_review';const extra=window.TocaquiDestinations.infer(qr.dynamicUrl);if(extra)return extra;try{const h=new URL(qr.dynamicUrl).hostname.toLowerCase();if(h==='wa.me'||h==='api.whatsapp.com')return 'whatsapp';if(h==='instagram.com'||h==='www.instagram.com')return 'instagram';if(['facebook.com','www.facebook.com','m.facebook.com','fb.com','www.fb.com'].includes(h))return 'facebook';if(['tiktok.com','www.tiktok.com','vm.tiktok.com'].includes(h))return 'tiktok';if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(h))return 'youtube';}catch{}return 'custom_url';};
+                const [searchQuery, setSearchQuery] = useState('');
+                const [selectedPlace, setSelectedPlace] = useState(activateModal.preselectedPlace || (draft ? draft.selectedPlace : (qr.businessName && qr.placeId ? { name: qr.businessName, address: qr.businessAddress || '', placeId: qr.placeId } : null)));
+                const [destinationType, setDestinationType] = useState(activateModal.preselectedDestinationType || draft?.destinationType || inferType());
+                const presetType = ['google_review','review_gate'].includes(destinationType)?destinationType:'custom_url';
+                const [socialInput, setSocialInput] = useState(()=>window.TocaquiDestinations.parseWifiUrl(qr.dynamicUrl)?'':(draft?.socialInput ?? (qr.functionType==='custom_url'?qr.dynamicUrl:'') ?? ''));
+                const [wifi,setWifi]=useState(()=>({...{ssid:'',password:'',security:'WPA'},...(window.TocaquiDestinations.parseWifiUrl(qr.dynamicUrl)||{}),confirmed:false}));
+                const [assignedClient, setAssignedClient] = useState(draft?.assignedClient ?? qr.clientId ?? '');
+                const [clientPickerOpen,setClientPickerOpen]=useState(false);
+                const [clientPickerSearch,setClientPickerSearch]=useState('');
+                const selectedActivationClient=clients.find(c=>c.id===assignedClient)||null;
+                const activationClientMatches=clients.filter(client=>{
+                    const term=clientPickerSearch.trim().toLowerCase();
+                    return !term || [client.name,client.company,client.email,client.phone].some(v=>String(v||'').toLowerCase().includes(term));
+                }).slice(0,30);
+                const storeDraft=()=>{try{sessionStorage.setItem(draftKey,JSON.stringify({destinationType,socialInput:destinationType==='wifi_guest'?'':socialInput,assignedClient,selectedPlace,expires:Date.now()+24*60*60*1000}));}catch{}};
+                useEffect(()=>{storeDraft();},[destinationType,socialInput,assignedClient,selectedPlace]);
+                const computedDestination=destinationType==='wifi_guest'?window.TocaquiDestinations.wifiUrl(wifi.ssid,wifi.password,wifi.security,wifi.confirmed):presetType==='custom_url'?makeSocialDestination(destinationType,socialInput):(selectedPlace?.placeId?'https://search.google.com/local/writereview?placeid='+encodeURIComponent(selectedPlace.placeId):'');
+
+                const [placeSuggestions, setPlaceSuggestions] = useState([]);
+                const [placesLoading, setPlacesLoading] = useState(false);
+                const [placesError, setPlacesError] = useState('');
+                const placesRequestIdRef = useRef(0);
+                const [manualPlaceId,setManualPlaceId]=useState((activateModal.preselectedPlace?.placeId)||qr.placeId||'');
+                const [manualBusinessName,setManualBusinessName]=useState((activateModal.preselectedPlace?.name)||qr.businessName||'');
+
+                useEffect(() => {
+                    const query = searchQuery.trim();
+                    if (query.length < 2 || selectedPlace) {
+                        setPlaceSuggestions([]);
+                        setPlacesLoading(false);
+                        return;
+                    }
+                    if (!placesBackendStatus.configured) {
+                        setPlaceSuggestions([]);
+                        setPlacesLoading(false);
+                        setPlacesError(placesBackendStatus.loading ? '' : 'Google Places todavía no está configurado en TOCAQUI.');
+                        return;
+                    }
+                    const requestId = ++placesRequestIdRef.current;
+                    const timer = setTimeout(async () => {
+                        setPlacesLoading(true);
+                        setPlacesError('');
+                        try {
+                            recordPlacesUsage('request');
+                            const result=await workshopApi({action:'placesAutocomplete',session:workshopSession,input:query});
+                            recordPlacesUsage('success');
+                            if (requestId !== placesRequestIdRef.current) return;
+                            setPlaceSuggestions(Array.isArray(result.suggestions)?result.suggestions:[]);
+                        } catch (err) {
+                            if (requestId !== placesRequestIdRef.current) return;
+                            recordPlacesUsage('error');
+                            setPlaceSuggestions([]);
+                            setPlacesError(err.message || 'No se pudo consultar Google Places.');
+                        } finally {
+                            if (requestId === placesRequestIdRef.current) setPlacesLoading(false);
+                        }
+                    }, 320);
+                    return () => clearTimeout(timer);
+                }, [searchQuery, selectedPlace, workshopSession, placesBackendStatus.configured, placesBackendStatus.loading]);
+
+                const selectGooglePlace = async (prediction) => {
+                    setPlacesLoading(true);
+                    setPlacesError('');
+                    try {
+                        const result=await workshopApi({action:'placesDetails',session:workshopSession,placeId:prediction.placeId});
+                        const picked=result.place;
+                        if(!picked?.placeId)throw new Error('Google no devolvió el Place ID.');
+                        setSelectedPlace(picked);
+                        recordPlacesUsage('selection');
+                        setManualBusinessName(picked.name||'');
+                        setManualPlaceId(picked.placeId||'');
+                        setSearchQuery('');
+                        setPlaceSuggestions([]);
+                    } catch (err) {
+                        setPlacesError(err.message || 'No se pudieron cargar los datos del negocio seleccionado.');
+                    } finally {
+                        setPlacesLoading(false);
+                    }
+                };
+                                const handleConfirmActivation = async () => {
+                    if (activationSaving) return;
+                    setPinError(false);
+
+                    if (presetType !== 'custom_url' && (!selectedPlace?.placeId || !selectedPlace?.name)) {
+                        showToast('Debes seleccionar un negocio real con Place ID', 'error');
+                        return;
+                    }
+                    if (presetType === 'custom_url' && !computedDestination) {
+                        showToast('Revisa el número, usuario o enlace de este destino.', 'error');
+                        return;
+                    }
+                    if (!/^\d{4}$/.test(pinEntered)) {
+                        setPinError(true);
+                        showToast('Ingresa el PIN de activación de 4 dígitos.', 'warning');
+                        return;
+                    }
+
+                    setActivationSaving(true);
+                    try {
+                        if(!deviceCredential)throw new Error('Vincula este dispositivo primero.');
+
+                        let finalUrl = computedDestination;
+                        if ((presetType === 'google_review' || presetType === 'review_gate') && selectedPlace) {
+                            finalUrl = `https://search.google.com/local/writereview?placeid=${selectedPlace.placeId}`;
+                        }
+                        finalUrl = sanitizeUrl(finalUrl);
+
+                        const existingCard = qrs.find(item => item.id === qr.id) || qr;
+                        const now = Date.now();
+                        const history = [...(existingCard.history || [])];
+
+                        if (finalUrl && finalUrl !== existingCard.dynamicUrl) {
+                            history.push({
+                                timestamp: now,
+                                type: 'update',
+                                description: (destinationType==='wifi_guest'||window.TocaquiDestinations.parseWifiUrl(existingCard.dynamicUrl))?'Destino Wi-Fi de invitados actualizado':`Cambio de URL: ${existingCard.dynamicUrl || 'vacía'} → ${finalUrl}`
+                            });
+                        }
+                        if (assignedClient && assignedClient !== existingCard.clientId) {
+                            const cl = clients.find(c => c.id === assignedClient);
+                            history.push({
+                                timestamp: now,
+                                type: 'assignment',
+                                description: `Asignada a cliente: ${cl ? cl.name : assignedClient}`
+                            });
+                        }
+                        history.push({
+                            timestamp: now,
+                            type: 'activation',
+                            description: `Tarjeta activada con función ${presetType}`
+                        });
+
+                        const activatedCard = {
+                            ...existingCard,
+                            status: 'active',
+                            clientId: assignedClient,
+                            businessName: selectedPlace ? selectedPlace.name : (existingCard.businessName || 'Negocio Asignado'),
+                            businessAddress: selectedPlace ? selectedPlace.address : (existingCard.businessAddress || ''),
+                            placeId: selectedPlace ? selectedPlace.placeId : (existingCard.placeId || null),
+                            functionType: presetType,
+                            destinationType,
+                            dynamicUrl: finalUrl,
+                            updatedAt: now,
+                            history
+                        };
+
+                        let savedCard;
+                        try {
+                            const saved=await deviceApi({action:'activate',credential:deviceCredential,pin:pinEntered,card:activatedCard});
+                            savedCard=saved.card;
+                            if(!savedCard || savedCard.id!==activatedCard.id || savedCard.status!=='active' || savedCard.dynamicUrl!==finalUrl) throw new Error('La tarjeta fue enviada, pero no se confirmó el destino guardado. Revisa su estado antes de reintentar.');
+                        } catch(error) {
+                            if(/PIN invalid|PIN de activación|bloqueado/i.test(error.message||'')) setPinError(true);
+                            if(/device not authorized/i.test(error.message||'')){
+                                localStorage.removeItem('tocaqui_device_credential_v1');
+                                setDeviceCredential('');
+                            }
+                            throw error;
+                        }
+                        setPinVerified(true);
+
+                        setQrs(prev => {
+                            const exists = prev.some(item => item.id === savedCard.id);
+                            return exists
+                                ? prev.map(item => item.id === savedCard.id ? savedCard : item)
+                                : [savedCard, ...prev];
+                        });
+
+                        const previousCloud = last.current.qrs || [];
+                        last.current = {
+                            ...last.current,
+                            qrs: previousCloud.some(item => item.id === savedCard.id)
+                                ? previousCloud.map(item => item.id === savedCard.id ? savedCard : item)
+                                : [savedCard, ...previousCloud]
+                        };
+
+                        try{sessionStorage.removeItem(draftKey);}catch{}
+                        setActivationResult({card:savedCard,destinationType});
+                        setActivateModal({ open: false, qr: null });
+                    } catch (err) {
+                        console.error('Activation error', err);
+                        const message = String(err?.message || err || '');
+                        if (/PIN de activación requerido/i.test(message)) setPinError(true);
+                        showToast('No se pudo activar la tarjeta: ' + message, 'error');
+                    } finally {
+                        setActivationSaving(false);
+                    }
+                };
+
+                return (
+                    <div className="tq-activation-overlay" role="dialog" aria-modal="true" aria-label={qr.status==='active'?'Editar tarjeta':'Activar tarjeta'}>
+                        <div className="tq-activation-sheet">
+                            <div className="tq-activation-header">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <span className="tq-activation-header-icon" aria-hidden="true"><WorkshopGlyph name="card"/></span>
+                                    <div className="min-w-0">
+                                        <h3 className="font-bold text-white text-base sm:text-lg">{qr.status==='active'?'Editar tarjeta':'Activar tarjeta'}</h3>
+                                        <p className="tq-activation-folio">{cardNumber(qr)} <span className="tq-activation-status">{qr.status==='active'?'Activa':'Por activar'}</span></p>
+                                    </div>
+                                </div>
+                                <button type="button" onClick={() => {try{sessionStorage.removeItem(draftKey);}catch{}setActivateModal({open:false,qr:null});}} className="tq-dialog-close" aria-label="Cerrar">×</button>
+                            </div>
+
+                            <div className="tq-activation-scroll">
+                                <details className="tq-activation-metadata"><summary><span><small>Lote</small><strong>{qr.batchName||qr.batchId||'Sin lote'}</strong></span><span><small>Diseño</small><strong>{templates.find(t=>t.id===qr.designTemplateId)?.name||'Sin diseño'}</strong></span><span className="tq-metadata-arrow" aria-hidden="true">⌄</span></summary><p>ID de tarjeta: <span>{qr.trackingCode}</span></p></details>
+                                <section className="tq-activation-section">
+                                    <div className="tq-activation-section-head"><h4>Cliente <span>Opcional</span></h4></div>
+                                    <button type="button" onClick={()=>setClientPickerOpen(v=>!v)} className={'tq-activation-client '+(clientPickerOpen?'is-open':'')}>
+                                        <span className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-300 flex items-center justify-center shrink-0"><WorkshopGlyph name="user"/></span>
+                                        <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-white truncate">{selectedActivationClient?.name||'Sin cliente asignado'}</span><span className="block text-[10px] text-slate-500 truncate">{selectedActivationClient?.company||'Buscar o elegir un cliente'}</span></span>
+                                        <WorkshopGlyph name="chevron" size={14}/>
+                                    </button>
+                                    {clientPickerOpen&&<div className="mt-2 rounded-xl border border-indigo-500/20 bg-slate-950 overflow-hidden">
+                                        <div className="sticky top-0 z-[2] bg-slate-950 border-b border-slate-800 p-2">
+                                            <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3"><i className="fa-solid fa-magnifying-glass text-slate-500 text-[10px]"></i><input autoFocus value={clientPickerSearch} onChange={e=>setClientPickerSearch(e.target.value)} placeholder="Buscar cliente, empresa, teléfono…" className="w-full bg-transparent py-2.5 text-xs text-white outline-none"/></div>
+                                        </div>
+                                        <div className="max-h-52 overflow-y-auto p-1.5 space-y-1">
+                                            <button type="button" onClick={()=>{setAssignedClient('');setClientPickerOpen(false)}} className={'w-full rounded-lg px-3 py-2.5 text-left text-xs '+(!assignedClient?'bg-indigo-500/15 text-white':'text-slate-300 hover:bg-slate-900')}><i className="fa-solid fa-user-slash mr-2 text-slate-500"></i>Sin cliente asignado</button>
+                                            {activationClientMatches.map(client=><button type="button" key={client.id} onClick={()=>{setAssignedClient(client.id);setClientPickerOpen(false)}} className={'w-full rounded-lg px-3 py-2.5 text-left flex items-center gap-3 '+(assignedClient===client.id?'bg-indigo-500/15':'hover:bg-slate-900')}>
+                                                <span className="w-8 h-8 rounded-lg bg-slate-800 text-indigo-300 flex items-center justify-center shrink-0"><i className="fa-solid fa-user-tie text-xs"></i></span>
+                                                <span className="min-w-0"><strong className="block text-xs text-white truncate">{client.name}</strong><span className="block text-[9px] text-slate-500 truncate">{client.company||client.email||client.phone||client.id}</span></span>
+                                            </button>)}
+                                            {!activationClientMatches.length&&<div className="p-3 text-xs text-slate-500">No hay clientes que coincidan.</div>}
+                                        </div>
+                                    </div>}
+                                </section>
+
+                                <section className="tq-activation-section">
+                                    <div className="tq-activation-section-head"><h4>Destino de la tarjeta</h4><p>Elige qué abrirán el QR y el NFC.</p></div>
+                                    <div className="tq-activation-destinations">
+                                        {[
+                                            {id:'whatsapp',icon:'fa-brands fa-whatsapp',name:'WhatsApp'},
+                                            {id:'instagram',icon:'fa-brands fa-instagram',name:'Instagram'},
+                                            {id:'facebook',icon:'fa-brands fa-facebook',name:'Facebook'},
+                                            {id:'tiktok',icon:'fa-brands fa-tiktok',name:'TikTok'},
+                                            {id:'youtube',icon:'fa-brands fa-youtube',name:'YouTube'},
+                                            {id:'google_review',icon:'fa-brands fa-google',name:'Google Reseñas'},
+                                            {id:'review_gate',icon:'fa-solid fa-star-half-stroke',name:'Experiencia + reseña'},
+                                            {id:'wifi_guest',icon:'fa-solid fa-wifi',name:'Wi-Fi de invitados'},
+                                            {id:'payment',icon:'fa-solid fa-credit-card',name:'Enlace de pago'},
+                                            {id:'custom_url',icon:'fa-solid fa-link',name:'Otro enlace'}
+                                        ].map(option=><button key={option.id} type="button" data-activation-destination={option.id} aria-pressed={destinationType===option.id} onClick={()=>{setDestinationType(option.id);if(option.id!==destinationType){setSocialInput('');setWifi({ssid:'',password:'',security:'WPA',confirmed:false});}}} className="tq-activation-destination"><span className="tq-dest-brand" aria-hidden="true">{workshopBrandAssets[option.id]?<img src={workshopBrandAssets[option.id]} alt=""/>:(['wifi_guest','payment'].includes(option.id)?<i className={option.icon}/>:<WorkshopGlyph name={option.id==='review_gate'?'star':'link'}/>)}</span><span className="tq-dest-label">{option.name}</span><span className="tq-dest-check" aria-hidden="true">{destinationType===option.id?'✓':''}</span></button>)}
+                                    </div>
+                                    {destinationType==='wifi_guest'&&<WifiFields value={wifi} onChange={setWifi}/>}
+                                    {presetType==='custom_url'&&destinationType!=='wifi_guest'&&<div className="space-y-2">
+                                        <label className="block text-xs font-semibold text-slate-300" htmlFor="social-destination">{destinationType==='whatsapp'?'Número de WhatsApp':destinationType==='instagram'?'Usuario o enlace de Instagram':destinationType==='tiktok'?'Usuario o enlace de TikTok':destinationType==='facebook'?'Enlace de Facebook':destinationType==='youtube'?'Enlace de YouTube':destinationType==='payment'?'Enlace de cobro Mercado Pago':'Enlace HTTPS'}</label>
+                                        <input id="social-destination" type={destinationType==='whatsapp'?'tel':'text'} value={socialInput} onChange={e=>setSocialInput(e.target.value)} className="w-full glass-input px-3 py-3 rounded-xl text-sm" placeholder={destinationType==='whatsapp'?'+56 9 1234 5678':destinationType==='instagram'||destinationType==='tiktok'?'@tunegocio':'https://...'}/>
+                                        {socialInput&&<p role="status" className={'text-[11px] '+(computedDestination?'text-emerald-300':'text-rose-300')}>{computedDestination?'Formato correcto · Comprueba que sea la cuenta indicada.':'Revisa el número, usuario o enlace.'}</p>}
+                                        {computedDestination&&<p className="break-all text-[10px] text-slate-400">{computedDestination}</p>}
+                                        {destinationType==='payment'&&<p className="text-xs">Pega el enlace creado por el comercio en Mercado Pago. TOCAQUI abre el cobro; no procesa ni confirma pagos.</p>}
+                                    </div>}
+                                    {presetType!=='custom_url'&&(
+                                <section className="tq-destination-config">
+                                    <div className="tq-activation-section-head"><h4>Negocio</h4><p>Selecciona el negocio para Google Reseñas.</p></div>
+
+                                    {selectedPlace ? (
+                                        <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 flex items-center justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <div className="text-sm font-semibold text-white truncate">{selectedPlace.name}</div>
+                                                <div className="text-[11px] text-slate-400 truncate">{selectedPlace.address||selectedPlace.placeId}</div>
+                                            </div>
+                                            <button type="button" onClick={()=>{setSelectedPlace(null);setSearchQuery('');}} className="shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-slate-200">Cambiar</button>
+                                        </div>
+                                    ) : (
+                                        <div>
+                                            {<div className="relative">
+                                                <span className="tq-field-search-icon"><WorkshopGlyph name="search" size={16}/></span>
+                                                <input type="text" placeholder="Buscar negocio en Google..." value={searchQuery} onChange={e=>{setSearchQuery(e.target.value);setSelectedPlace(null);}} className="w-full glass-input pl-9 pr-9 py-3 rounded-xl text-sm"/>
+                                                {placesLoading&&<i className="fa-solid fa-spinner fa-spin absolute right-3 top-3.5 text-cyan-400 text-xs"></i>}
+                                            </div>}
+                                            {placesError&&<p className="text-[11px] text-rose-300 mt-2">{placesError}</p>}
+                                            {searchQuery&&placeSuggestions.length>0&&(
+                                                <div className="mt-2 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 divide-y divide-slate-800">
+                                                    {placeSuggestions.map((prediction,idx)=>(
+                                                        <button type="button" key={prediction.placeId||idx} onClick={()=>selectGooglePlace(prediction)} className="w-full px-3 py-3 hover:bg-slate-900 text-left flex items-center justify-between gap-3">
+                                                            <span className="min-w-0"><span className="block text-sm font-semibold text-white truncate">{prediction.mainText||prediction.text||'Negocio'}</span><span className="block text-[11px] text-slate-500 truncate">{prediction.secondaryText||''}</span></span>
+                                                            <i className="fa-solid fa-chevron-right text-slate-600 text-xs"></i>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    <details open={!placesBackendStatus.configured} className="mt-3 rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+                                        <summary className="cursor-pointer text-xs font-semibold text-slate-300">Ingresar negocio manualmente / Place ID</summary>
+                                        <div className="mt-3 space-y-2">
+                                            <input type="text" className="w-full glass-input px-3 py-2.5 rounded-xl text-sm" placeholder="Nombre comercial" value={manualBusinessName} onChange={e=>setManualBusinessName(e.target.value)}/>
+                                            <input type="text" className="w-full glass-input px-3 py-2.5 rounded-xl text-xs font-mono" placeholder="Place ID (ChIJ...)" value={manualPlaceId} onChange={e=>setManualPlaceId(e.target.value)}/>
+                                            <button type="button" onClick={()=>{if(manualPlaceId.trim()&&manualBusinessName.trim())setSelectedPlace({name:manualBusinessName.trim(),address:'',placeId:manualPlaceId.trim()});else showToast('Completa nombre y Place ID.','warning');}} className="w-full rounded-xl bg-slate-800 py-2.5 text-xs font-semibold text-white">Usar estos datos</button>
+                                        </div>
+                                    </details>
+                                </section>
+
+                                )}
+<p className="tq-activation-note">Diseño de impresión: {templates.find(t=>t.id===qr.designTemplateId)?.name || 'no identificado en esta tarjeta'}. Comprueba que corresponda al destino antes de imprimir.</p>
+                                    
+                                    <a href={computedDestination||undefined} target="_blank" rel="noopener noreferrer" onClick={e=>{if(!computedDestination){e.preventDefault();showToast('Completa un destino válido para probarlo.','warning');return;}storeDraft();}} aria-disabled={!computedDestination} className={'block text-center rounded-xl border px-3 py-2.5 text-xs font-bold '+(computedDestination?'border-cyan-500/30 bg-cyan-500/10 text-cyan-200':'border-slate-800 text-slate-500')}><i className="fa-solid fa-arrow-up-right-from-square mr-2"></i>Probar destino</a>
+                                    <p className="text-[10px] text-slate-500">Al volver encontrarás el formulario guardado. La apertura en la app depende del teléfono.</p>
+                                </section>
+                                
+                                <section className="tq-activation-section tq-activation-pin">
+                                    <div className="tq-activation-section-head"><h4>Confirmar cambios</h4><p>Ingresa el PIN del taller para guardar.</p></div>
+                                    {!deviceCredential&&(
+                                        <div className="mb-3 rounded-xl border border-blue-500/25 bg-blue-500/10 p-3 space-y-2">
+                                            <p className="text-xs text-blue-200 font-semibold">Este navegador todavía no está autorizado.</p>
+                                            <input value={pairCode} onChange={e=>setPairCode(e.target.value.trim().toLowerCase())} className="w-full glass-input px-3 py-2.5 rounded-xl text-xs font-mono" placeholder="Código de vinculación"/>
+                                            {pairError&&<p className="text-[11px] text-rose-300">{pairError}</p>}
+                                            <button type="button" onClick={pairDevice} disabled={pairBusy||!/^[a-f0-9]{64}$/.test(pairCode)} className="w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white disabled:opacity-40">{pairBusy?'Vinculando...':'Autorizar navegador'}</button>
+                                        </div>
+                                    )}
+                                    <input type="password" inputMode="numeric" autoComplete="one-time-code" maxLength="4" value={pinEntered} onChange={e=>{setPinEntered(e.target.value.replace(/\D/g,'').slice(0,4));setPinError(false);setPinVerified(false);}} className={pinError?'w-full glass-input px-3.5 py-3 rounded-xl text-center text-xl font-mono font-bold tracking-[0.5em] border-rose-500/70':'w-full glass-input px-3.5 py-3 rounded-xl text-center text-xl font-mono font-bold tracking-[0.5em]'} placeholder="••••" aria-label="PIN de activación"/>
+                                    {pinError&&<p className="text-[11px] text-rose-300 mt-2">PIN inválido, bloqueado o no autorizado.</p>}
+                                </section>
+
+                            </div>
+                            <div className="tq-activation-footer">
+                                <div className="flex items-center justify-between gap-3">
+                                    <div className="hidden sm:block min-w-0"><div className="text-[10px] text-slate-500">Destino</div><div className="text-[10px] text-cyan-200 truncate max-w-[280px]">{computedDestination||'Completa los datos para activar'}</div></div>
+                                    <button onClick={handleConfirmActivation} disabled={activationSaving||!computedDestination} className="tq-activation-primary">
+                                        {activationSaving?'Activando…':qr.status==='active'?'Guardar cambios':'Activar tarjeta'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            // Keep the activation form mounted through background panel refreshes.
+            const activationModalLatest=useRef(ActivationModal);
+            activationModalLatest.current=ActivationModal;
+            const StableActivationModal=useMemo(()=>function StableActivationModal(){return activationModalLatest.current();},[]);
+
+            // Preview only: does not perform a real scan or change card activation.
+            const ScanSimulatorModal = () => {
+                const [cameraOn,setCameraOn]=useState(false);
+                const [cameraError,setCameraError]=useState('');
+                const [starting,setStarting]=useState(false);
+                const mode=scanSimModal.mode||'choose';
+                const [manualInput,setManualInput]=useState('');
+                const [businessQuery,setBusinessQuery]=useState('');
+                const [businessSuggestions,setBusinessSuggestions]=useState([]);
+                const [businessLoading,setBusinessLoading]=useState(false);
+                const [businessError,setBusinessError]=useState('');
+                const businessWizardKey='tocaqui_business_assignment_wizard_v1';
+                const [businessWizardDraft]=useState(()=>{try{const d=JSON.parse(sessionStorage.getItem(businessWizardKey)||'null');return d&&d.expires>Date.now()?d:null}catch{return null}});
+                const [selectedBusiness,setSelectedBusiness]=useState(businessWizardDraft?.selectedBusiness||null);
+                const [businessCardSearch,setBusinessCardSearch]=useState(businessWizardDraft?.businessCardSearch||'');
+                const [businessBatchFilter,setBusinessBatchFilter]=useState(businessWizardDraft?.businessBatchFilter||'all');
+                const [businessDesignFilter,setBusinessDesignFilter]=useState(businessWizardDraft?.businessDesignFilter||'all');
+                const [businessCardPage,setBusinessCardPage]=useState(businessWizardDraft?.businessCardPage||1);
+                const businessCardPageSize=10;
+                const businessRequestIdRef=useRef(0);
+                useEffect(()=>{
+                    if(!scanSimModal.open||mode!=='business')return;
+                    try{sessionStorage.setItem(businessWizardKey,JSON.stringify({
+                        selectedBusiness,businessCardSearch,businessBatchFilter,businessDesignFilter,businessCardPage,expires:Date.now()+2*60*60*1000
+                    }))}catch{}
+                },[scanSimModal.open,mode,selectedBusiness,businessCardSearch,businessBatchFilter,businessDesignFilter,businessCardPage]);
+                const videoRef=useRef(null),streamRef=useRef(null),frameRef=useRef(null);
+
+                const stop=()=>{
+                    if(frameRef.current)clearTimeout(frameRef.current);
+                    frameRef.current=null;
+                    if(streamRef.current)streamRef.current.getTracks().forEach(t=>t.stop());
+                    streamRef.current=null;
+                    setCameraOn(false);
+                    setStarting(false);
+                };
+                const close=()=>{
+                    stop();
+                    setManualInput('');
+                    setCameraError('');
+                    setBusinessQuery('');
+                    setBusinessSuggestions([]);
+                    setBusinessError('');
+                    setSelectedBusiness(null);
+                    setBusinessCardSearch('');
+                    setBusinessBatchFilter('all');
+                    setBusinessDesignFilter('all');
+                    try{sessionStorage.removeItem(businessWizardKey)}catch{}
+                    setScanSimModal({open:false,mode:'choose',code:'',reviewGateStep:'stars',selectedStars:0});
+                };
+                const openMode=next=>{
+                    stop();
+                    setCameraError('');
+                    setScanSimModal(prev=>({...prev,mode:next,code:''}));
+                };
+                const cardSearchText=card=>[
+                    card.serialNumber,card.trackingCode,card.id,card.batchId,card.batchName,
+                    card.businessName,clients.find(c=>c.id===card.clientId)?.name,
+                    clients.find(c=>c.id===card.clientId)?.company
+                ].filter(Boolean).join(' ').toLowerCase();
+
+                const resolveExactCard=value=>{
+                    const raw=String(value||'').trim();
+                    if(!raw)return null;
+                    const tagMatch=raw.match(/TAG-[A-Z0-9-]+/i)?.[0]?.toUpperCase();
+                    const serialMatch=raw.match(/TQ-\d{4,}/i)?.[0]?.toUpperCase();
+                    return qrs.find(card=>
+                        (tagMatch && [card.trackingCode,card.id].some(v=>String(v||'').toUpperCase()===tagMatch)) ||
+                        (serialMatch && String(card.serialNumber||'').toUpperCase()===serialMatch) ||
+                        [card.trackingCode,card.id,card.serialNumber].some(v=>String(v||'').toLowerCase()===raw.toLowerCase())
+                    )||null;
+                };
+                const openCard=card=>{
+                    if(!card){setCameraError('No encontré esa tarjeta en el inventario TOCAQUI.');return;}
+                    stop();
+                    setCameraError('');
+                    if(card.status!=='active'){
+                        setScanSimModal({open:false,mode:'choose',code:'',reviewGateStep:'stars',selectedStars:0});
+                        setTimeout(()=>setActivateModal({open:true,qr:card}),0);
+                    }else{
+                        setScanSimModal(prev=>({...prev,mode:'result',code:card.trackingCode||card.id}));
+                    }
+                };
+                const scanValue=value=>{
+                    const card=resolveExactCard(value);
+                    if(!card){
+                        const hasTocaqui=/TAG-|TQ-/i.test(String(value||''));
+                        setCameraError(hasTocaqui?'La tarjeta es TOCAQUI, pero no está en el inventario cargado.':'El código leído no corresponde a una tarjeta TOCAQUI.');
+                        return;
+                    }
+                    openCard(card);
+                };
+
+                useEffect(()=>{
+                    if(!scanSimModal.open||mode!=='business'||selectedBusiness)return;
+                    const query=businessQuery.trim();
+                    if(query.length<2){
+                        setBusinessSuggestions([]);
+                        setBusinessLoading(false);
+                        setBusinessError('');
+                        return;
+                    }
+                    if(!placesBackendStatus.configured){
+                        setBusinessSuggestions([]);
+                        setBusinessLoading(false);
+                        setBusinessError(placesBackendStatus.loading?'':'Google Places aún no está conectado en TOCAQUI.');
+                        return;
+                    }
+                    const requestId=++businessRequestIdRef.current;
+                    const timer=setTimeout(async()=>{
+                        setBusinessLoading(true);
+                        setBusinessError('');
+                        try{
+                            const result=await workshopApi({action:'placesAutocomplete',session:workshopSession,input:query});
+                            if(requestId!==businessRequestIdRef.current)return;
+                            setBusinessSuggestions(Array.isArray(result.suggestions)?result.suggestions:[]);
+                        }catch(e){
+                            if(requestId!==businessRequestIdRef.current)return;
+                            setBusinessSuggestions([]);
+                            setBusinessError(e.message||'No se pudo buscar el negocio.');
+                        }finally{
+                            if(requestId===businessRequestIdRef.current)setBusinessLoading(false);
+                        }
+                    },280);
+                    return()=>clearTimeout(timer);
+                },[scanSimModal.open,mode,businessQuery,selectedBusiness,placesBackendStatus.configured,placesBackendStatus.loading,workshopSession]);
+
+                const chooseBusiness=async prediction=>{
+                    setBusinessLoading(true);
+                    setBusinessError('');
+                    try{
+                        const result=await workshopApi({action:'placesDetails',session:workshopSession,placeId:prediction.placeId});
+                        if(!result.place?.placeId)throw new Error('Google no devolvió el Place ID.');
+                        setSelectedBusiness(result.place);
+                        setBusinessQuery('');
+                        setBusinessSuggestions([]);
+                        setBusinessCardSearch('');
+                    }catch(e){
+                        setBusinessError(e.message||'No se pudo cargar el negocio seleccionado.');
+                    }finally{
+                        setBusinessLoading(false);
+                    }
+                };
+
+                const assignBusinessToCard=card=>{
+                    if(!selectedBusiness||!card)return;
+                    const business=selectedBusiness;
+                    try{sessionStorage.removeItem(businessWizardKey)}catch{}
+                    setScanSimModal({open:false,mode:'choose',code:'',reviewGateStep:'stars',selectedStars:0});
+                    setTimeout(()=>setActivateModal({
+                        open:true,
+                        qr:card,
+                        preselectedPlace:business,
+                        preselectedDestinationType:'google_review'
+                    }),0);
+                };
+
+                const start=async()=>{
+                    if(starting||cameraOn)return;
+                    setStarting(true);setCameraError('');
+                    if(!window.isSecureContext){setCameraError('El lector necesita HTTPS.');setStarting(false);return;}
+                    if(!navigator.mediaDevices?.getUserMedia){setCameraError('Este navegador no permite acceso a la cámara.');setStarting(false);return;}
+                    try{
+                        let detector=null;
+                        if('BarcodeDetector' in window){
+                            try{
+                                const supported=await BarcodeDetector.getSupportedFormats();
+                                if(supported.includes('qr_code')) detector=new BarcodeDetector({formats:['qr_code']});
+                            }catch(e){}
+                        }
+                        const decoder=detector?null:await loadStudioQrDecoder();
+                        if(!detector&&!decoder)throw new Error('No hay decodificador QR disponible.');
+
+                        let stream;
+                        try{
+                            stream=await navigator.mediaDevices.getUserMedia({
+                                video:{facingMode:{ideal:'environment'},width:{ideal:1280,max:1920},height:{ideal:720,max:1080}},
+                                audio:false
+                            });
+                        }catch(firstError){
+                            if(firstError?.name==='NotAllowedError'||firstError?.name==='SecurityError')throw firstError;
+                            stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+                        }
+                        streamRef.current=stream;
+                        const track=stream.getVideoTracks()[0];
+                        try{
+                            const caps=track?.getCapabilities?.();
+                            if(caps?.focusMode?.includes?.('continuous')) await track.applyConstraints({advanced:[{focusMode:'continuous'}]});
+                        }catch(e){}
+
+                        const video=videoRef.current;
+                        if(!video){stop();return;}
+                        video.srcObject=stream;
+                        await video.play();
+                        setCameraOn(true);setStarting(false);
+
+                        const canvas=document.createElement('canvas');
+                        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+                        let busy=false,passes=0;
+                        const tick=async()=>{
+                            if(!streamRef.current)return;
+                            if(!busy&&video.readyState>=2&&video.videoWidth){
+                                busy=true;
+                                try{
+                                    if(detector){
+                                        const codes=await detector.detect(video);
+                                        if(codes?.[0]?.rawValue){scanValue(codes[0].rawValue);return;}
+                                    }else if(decoder){
+                                        const maxWidth=720;
+                                        const scale=Math.min(1,maxWidth/video.videoWidth);
+                                        canvas.width=Math.max(320,Math.round(video.videoWidth*scale));
+                                        canvas.height=Math.max(240,Math.round(video.videoHeight*scale));
+                                        ctx.drawImage(video,0,0,canvas.width,canvas.height);
+                                        const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+                                        passes++;
+                                        const found=decoder(pixels.data,pixels.width,pixels.height,{inversionAttempts:passes%5===0?'attemptBoth':'dontInvert'});
+                                        if(found?.data){scanValue(found.data);return;}
+                                    }
+                                }catch(e){}
+                                finally{busy=false;}
+                            }
+                            frameRef.current=setTimeout(tick,detector?70:110);
+                        };
+                        frameRef.current=setTimeout(tick,40);
+                    }catch(e){
+                        stop();
+                        if(e?.name==='NotAllowedError'||e?.name==='SecurityError')setCameraError('Permite el acceso a la cámara para go.tocaqui.store.');
+                        else if(e?.name==='NotFoundError')setCameraError('No se encontró una cámara disponible.');
+                        else if(e?.name==='NotReadableError')setCameraError('La cámara está siendo usada por otra aplicación.');
+                        else setCameraError(e?.message||'No se pudo iniciar el lector QR.');
+                    }
+                };
+
+                useEffect(()=>{
+                    if(!scanSimModal.open||mode!=='camera'||scanSimModal.code)return;
+                    const id=setTimeout(()=>start(),120);
+                    return()=>{clearTimeout(id);stop();};
+                },[scanSimModal.open,mode,scanSimModal.code]);
+
+                useEffect(()=>()=>stop(),[]);
+                useEffect(()=>{
+                    setBusinessCardPage(1);
+                },[businessCardSearch,businessBatchFilter,businessDesignFilter,selectedBusiness?.placeId]);
+
+                if(!scanSimModal.open)return null;
+
+                const scannedQr=qrs.find(q=>q.trackingCode===scanSimModal.code||q.id===scanSimModal.code);
+                const term=manualInput.trim().toLowerCase();
+                const manualMatches=term.length<1?[]:qrs.filter(card=>cardSearchText(card).includes(term)).slice(0,8);
+                const pendingBusinessCards=qrs.filter(card=>card.status!=='active');
+                const businessBatches=[...new Map(pendingBusinessCards.map(card=>[
+                    card.batchId||card.batchName||'sin-lote',
+                    {id:card.batchId||card.batchName||'sin-lote',label:card.batchName||card.batchId||'Sin lote'}
+                ])).values()].sort((a,b)=>a.label.localeCompare(b.label,undefined,{numeric:true}));
+                const businessDesigns=[...new Map(pendingBusinessCards.map(card=>{
+                    const tpl=templates.find(t=>t.id===card.designTemplateId);
+                    const id=card.designTemplateId||'sin-diseno';
+                    return [id,{id,label:tpl?.name||'Sin diseño asignado',category:tpl?.category||card.productType||''}];
+                })).values()].sort((a,b)=>a.label.localeCompare(b.label,undefined,{numeric:true}));
+                const businessCardTerm=businessCardSearch.trim().toLowerCase();
+                const availableBusinessCards=pendingBusinessCards
+                    .filter(card=>businessBatchFilter==='all'||(card.batchId||card.batchName||'sin-lote')===businessBatchFilter)
+                    .filter(card=>businessDesignFilter==='all'||(card.designTemplateId||'sin-diseno')===businessDesignFilter)
+                    .filter(card=>{
+                        if(!businessCardTerm)return true;
+                        const tpl=templates.find(t=>t.id===card.designTemplateId);
+                        return (cardSearchText(card)+' '+(tpl?.name||'')+' '+(tpl?.category||'')).includes(businessCardTerm);
+                    })
+                    .sort((a,b)=>{
+                        const batchA=String(a.batchName||a.batchId||'Sin lote');
+                        const batchB=String(b.batchName||b.batchId||'Sin lote');
+                        const batchCmp=batchA.localeCompare(batchB,undefined,{numeric:true});
+                        return batchCmp||String(cardNumber(a)).localeCompare(String(cardNumber(b)),undefined,{numeric:true});
+                    });
+                const businessCardPageCount=Math.max(1,Math.ceil(availableBusinessCards.length/businessCardPageSize));
+                const safeBusinessCardPage=Math.min(businessCardPage,businessCardPageCount);
+                const pagedBusinessCards=availableBusinessCards.slice((safeBusinessCardPage-1)*businessCardPageSize,safeBusinessCardPage*businessCardPageSize);
+                const businessCardGroups=pagedBusinessCards.reduce((acc,card)=>{
+                    const key=card.batchId||card.batchName||'sin-lote';
+                    if(!acc[key])acc[key]={label:card.batchName||card.batchId||'Sin lote',cards:[]};
+                    acc[key].cards.push(card);
+                    return acc;
+                },{});
+
+                if(scannedQr?.status==='active'){
+                    const owner=clients.find(c=>c.id===scannedQr.clientId);
+                    return (
+                        <div className="tq-field-quick fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+                            <div className="w-full max-w-md rounded-3xl border border-emerald-500/25 bg-slate-950 shadow-2xl p-5">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className="w-11 h-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 flex items-center justify-center"><i className="fa-solid fa-circle-check"></i></div>
+                                        <div className="min-w-0"><div className="text-[10px] uppercase tracking-[.16em] text-emerald-300 font-bold">Tarjeta activa</div><h3 className="font-bold text-white truncate">{cardNumber(scannedQr)}</h3></div>
+                                    </div>
+                                    <button type="button" onClick={close} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300" aria-label="Cerrar"><i className="fa-solid fa-xmark"></i></button>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2 mt-4 text-xs">
+                                    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3"><div className="text-[9px] uppercase text-slate-500">Negocio</div><div className="text-white font-semibold mt-1 truncate">{scannedQr.businessName||'Sin negocio'}</div></div>
+                                    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3"><div className="text-[9px] uppercase text-slate-500">Cliente</div><div className="text-white font-semibold mt-1 truncate">{owner?.name||'Sin cliente'}</div></div>
+                                    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 col-span-2"><div className="text-[9px] uppercase text-slate-500">Destino</div><div className="text-cyan-200 font-mono text-[10px] mt-1 break-all">{scannedQr.dynamicUrl||'Sin destino'}</div></div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2 mt-4">
+                                    <button type="button" onClick={()=>{close();setTimeout(()=>setActivateModal({open:true,qr:scannedQr}),0);}} className="rounded-xl bg-blue-600 hover:bg-blue-500 text-white py-3 text-xs font-bold"><i className="fa-solid fa-pen-to-square mr-2"></i>Gestionar</button>
+                                    <button type="button" onClick={()=>openMode('choose')} className="rounded-xl bg-slate-800 text-slate-200 py-3 text-xs font-semibold"><i className="fa-solid fa-arrow-rotate-left mr-2"></i>Otra tarjeta</button>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                }
+
+                if(mode==='business'){
+                    return (
+                        <div className="tq-field-quick fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+                            <div className="w-full max-w-2xl max-h-[92dvh] rounded-3xl border border-blue-500/20 bg-slate-950 shadow-2xl overflow-hidden flex flex-col">
+                                <div className="shrink-0 flex items-center justify-between px-4 sm:px-5 py-4 border-b border-slate-800">
+                                    <div>
+                                        <div className="text-[10px] uppercase tracking-[.16em] text-blue-300 font-bold"><i className="fa-solid fa-bolt mr-2"/>Asignación rápida</div>
+                                        <h3 className="font-bold text-white text-lg mt-0.5">Conecta una tarjeta</h3>
+                                        <p className="text-[11px] text-slate-400 mt-1">Selecciona el negocio, la tarjeta y confirma su destino.</p>
+                                    </div>
+                                    <button type="button" onClick={close} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300" aria-label="Cerrar"><i className="fa-solid fa-xmark"></i></button>
+                                </div>
+
+                                <div className="shrink-0 grid grid-cols-3 gap-1.5 px-4 sm:px-5 py-3 border-b border-slate-800/70 bg-slate-950/70">
+                                    {[['1','Negocio'],['2','Tarjeta'],['3','Activar']].map(([n,label],idx)=>{
+                                        const done=idx===0?!!selectedBusiness:false;
+                                        const active=idx===0?!selectedBusiness:idx===1?!!selectedBusiness:false;
+                                        return <div key={n} className="flex items-center gap-2 min-w-0">
+                                            <span className={(done?'bg-emerald-500/15 text-emerald-300 border-emerald-500/25':active?'bg-blue-500/15 text-blue-300 border-blue-500/25':'bg-slate-900 text-slate-500 border-slate-800')+" w-7 h-7 rounded-lg border flex items-center justify-center text-[10px] font-bold shrink-0"}>{done?<i className="fa-solid fa-check"></i>:n}</span>
+                                            <span className={active||done?'text-[10px] font-semibold text-slate-200 truncate':'text-[10px] text-slate-600 truncate'}>{label}</span>
+                                        </div>;
+                                    })}
+                                </div>
+
+                                <div className="p-4 sm:p-5 min-h-0 overflow-y-auto">
+                                    {!selectedBusiness ? (
+                                        <section>
+                                            <label className="block text-xs font-semibold text-slate-300 mb-2">Buscar negocio en Google</label>
+                                            <div className="relative">
+                                                <i className="fa-solid fa-magnifying-glass absolute left-3 top-3.5 text-slate-500 text-xs"></i>
+                                                <input autoFocus value={businessQuery} onChange={e=>{setBusinessQuery(e.target.value);setBusinessError('');}} className="w-full glass-input pl-9 pr-9 py-3 rounded-xl text-sm" placeholder="Ej: Café Aurora, Barbería Central…"/>
+                                                {businessLoading&&<i className="fa-solid fa-spinner fa-spin absolute right-3 top-3.5 text-blue-300 text-xs"></i>}
+                                            </div>
+                                            {businessError&&<div className="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200">{businessError}</div>}
+                                            {!businessQuery&&<div className="mt-4 rounded-2xl border border-slate-800 bg-slate-900/40 p-4 text-xs text-slate-400"><i className="fa-solid fa-location-dot text-blue-300 mr-2"></i>Busca el local por su nombre. TOCAQUI guardará el Place ID, nombre y dirección.</div>}
+                                            {businessSuggestions.length>0&&<div className="mt-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 divide-y divide-slate-800">
+                                                {businessSuggestions.map((prediction,idx)=><button type="button" key={prediction.placeId||idx} onClick={()=>chooseBusiness(prediction)} className="w-full px-3.5 py-3.5 hover:bg-slate-900 text-left flex items-center justify-between gap-3">
+                                                    <span className="min-w-0"><span className="block text-sm font-semibold text-white truncate">{prediction.mainText||prediction.text||'Negocio'}</span><span className="block text-[11px] text-slate-500 truncate mt-0.5">{prediction.secondaryText||''}</span></span>
+                                                    <i className="fa-solid fa-chevron-right text-slate-600 text-xs"></i>
+                                                </button>)}
+                                            </div>}
+                                            <div className="grid grid-cols-2 gap-2 mt-4">
+                                                <button type="button" onClick={()=>openMode('manual')} className="rounded-xl border border-slate-700 bg-slate-900 py-3 text-xs font-semibold text-slate-300"><i className="fa-solid fa-keyboard mr-2"></i>Buscar tarjeta</button>
+                                                <button type="button" onClick={()=>openMode('camera')} className="rounded-xl border border-slate-700 bg-slate-900 py-3 text-xs font-semibold text-slate-300"><i className="fa-solid fa-camera mr-2"></i>Escanear QR</button>
+                                            </div>
+                                        </section>
+                                    ) : (
+                                        <section className="space-y-3">
+                                            <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.07] p-3.5 flex items-center justify-between gap-3">
+                                                <div className="min-w-0">
+                                                    <div className="text-[9px] uppercase tracking-wider text-emerald-300 font-bold">Negocio seleccionado</div>
+                                                    <div className="text-sm font-bold text-white mt-1 truncate">{selectedBusiness.name}</div>
+                                                    <div className="text-[11px] text-slate-400 mt-0.5 truncate">{selectedBusiness.address||selectedBusiness.placeId}</div>
+                                                </div>
+                                                <button type="button" onClick={()=>{setSelectedBusiness(null);setBusinessQuery('');setBusinessSuggestions([]);}} className="shrink-0 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300">Cambiar</button>
+                                            </div>
+
+                                            <div className="flex items-end justify-between gap-3">
+                                                <div><div className="text-[10px] uppercase tracking-wider text-blue-300 font-bold">Paso 2</div><h4 className="text-sm font-bold text-white mt-0.5">Selecciona la tarjeta</h4><p className="text-[11px] text-slate-500">Solo aparecen tarjetas disponibles por activar.</p></div>
+                                                <span className="rounded-full border border-slate-700 px-2.5 py-1 text-[10px] text-slate-400">{qrs.filter(card=>card.status!=='active').length} disponibles</span>
+                                            </div>
+
+                                            <div className="sticky top-0 z-[3] -mx-1 px-1 py-2 bg-slate-950/95 backdrop-blur space-y-2"><div className="grid sm:grid-cols-[1fr_180px_180px] gap-2">
+                                                <div className="relative">
+                                                    <i className="fa-solid fa-magnifying-glass absolute left-3 top-3.5 text-slate-500 text-xs"></i>
+                                                    <input value={businessCardSearch} onChange={e=>setBusinessCardSearch(e.target.value)} className="w-full glass-input pl-9 pr-3 py-3 rounded-xl text-sm" placeholder="Buscar TQ, lote o diseño…"/>
+                                                </div>
+                                                <TocaquiPicker
+                                                    label="Lote"
+                                                    value={businessBatchFilter}
+                                                    onChange={setBusinessBatchFilter}
+                                                    placeholder="Todos los lotes"
+                                                    searchPlaceholder="Buscar lote…"
+                                                    icon="fa-layer-group"
+                                                    tone="blue"
+                                                    options={[{value:'all',label:'Todos los lotes',subLabel:pendingBusinessCards.length+' tarjetas disponibles',icon:'fa-layer-group'},...businessBatches.map(batch=>({value:batch.id,label:batch.label,subLabel:'Lote de fabricación',count:pendingBusinessCards.filter(card=>(card.batchId||card.batchName||'sin-lote')===batch.id).length,icon:'fa-boxes-stacked'}))]}
+                                                />
+                                                <TocaquiPicker
+                                                    label="Diseño"
+                                                    value={businessDesignFilter}
+                                                    onChange={setBusinessDesignFilter}
+                                                    placeholder="Todos los diseños"
+                                                    searchPlaceholder="Buscar diseño…"
+                                                    icon="fa-swatchbook"
+                                                    tone="violet"
+                                                    options={[{value:'all',label:'Todos los diseños',subLabel:businessDesigns.length+' diseños disponibles',icon:'fa-swatchbook'},...businessDesigns.map(design=>{const tpl=templates.find(t=>t.id===design.id);return {value:design.id,label:design.label,subLabel:design.category||'Plantilla',thumb:tpl?.frontBg,count:pendingBusinessCards.filter(card=>(card.designTemplateId||'sin-diseno')===design.id).length}})]}
+                                                />
+                                            </div></div>
+
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="rounded-full border border-blue-500/20 bg-blue-500/[0.06] px-2.5 py-1 text-[10px] text-blue-200">{availableBusinessCards.length} disponibles · mostrando {pagedBusinessCards.length}</span>
+                                                <span className="rounded-full border border-slate-700 px-2.5 py-1 text-[10px] text-slate-400">{businessBatches.length} lotes</span>
+                                                <span className="rounded-full border border-slate-700 px-2.5 py-1 text-[10px] text-slate-400">{businessDesigns.length} diseños</span>
+                                                {(businessBatchFilter!=='all'||businessDesignFilter!=='all'||businessCardSearch)&&<button type="button" onClick={()=>{setBusinessCardSearch('');setBusinessBatchFilter('all');setBusinessDesignFilter('all');}} className="text-[10px] text-cyan-300 underline">Limpiar filtros</button>}
+                                            </div>
+
+                                            {availableBusinessCards.length ? <div className="space-y-3">
+                                                {Object.entries(businessCardGroups).map(([groupId,group])=>(
+                                                    <section key={groupId} className="rounded-2xl border border-slate-800 bg-slate-950/30 overflow-hidden">
+                                                        <div className="sticky top-0 z-[1] flex items-center justify-between gap-3 px-3.5 py-2.5 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
+                                                            <div className="min-w-0"><div className="text-[9px] uppercase tracking-wider text-slate-500">Lote</div><div className="text-xs font-bold text-white truncate">{group.label}</div></div>
+                                                            <span className="rounded-full border border-slate-700 px-2 py-1 text-[9px] text-slate-400">{group.cards.length} tarjeta{group.cards.length===1?'':'s'}</span>
+                                                        </div>
+                                                        <div className="divide-y divide-slate-800">
+                                                            {group.cards.map(card=>{
+                                                                const tpl=templates.find(t=>t.id===card.designTemplateId);
+                                                                return <button type="button" key={card.id} onClick={()=>assignBusinessToCard(card)} className="w-full hover:bg-slate-900 px-3.5 py-3 text-left transition-colors">
+                                                                    <div className="flex items-center justify-between gap-3">
+                                                                        {tpl?.frontBg?<img src={tpl.frontBg} alt="" loading="lazy" decoding="async" className="w-14 h-10 sm:w-16 sm:h-11 rounded-lg object-contain bg-slate-950 border border-slate-700 shrink-0"/>:<span className="w-14 h-10 sm:w-16 sm:h-11 rounded-lg bg-slate-900 border border-slate-800 text-slate-600 flex items-center justify-center shrink-0"><i className="fa-solid fa-image"></i></span>}
+                                                                        <div className="min-w-0 flex-1">
+                                                                            <div className="flex items-center gap-2 min-w-0"><span className="text-sm font-bold text-white truncate">{cardNumber(card)}</span>{tpl?.category&&<span className="shrink-0 rounded-md bg-slate-800 px-1.5 py-0.5 text-[8px] uppercase text-slate-400">{tpl.category}</span>}</div>
+                                                                            <div className="text-[10px] text-slate-500 mt-0.5 truncate">{tpl?.name||'Sin diseño asignado'} · {card.productType||'formato no definido'}</div>
+                                                                        </div>
+                                                                        <span className="shrink-0 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-200 px-2.5 py-1.5 text-[10px] font-semibold">Elegir</span>
+                                                                    </div>
+                                                                </button>;
+                                                            })}
+                                                        </div>
+                                                    </section>
+                                                ))}
+                                            </div> : <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.06] p-4 text-xs text-amber-200">No hay tarjetas pendientes que coincidan con los filtros.</div>}
+                                            {availableBusinessCards.length>businessCardPageSize&&<div className="sticky bottom-0 z-[3] -mx-1 px-1 pt-2 pb-1 bg-slate-950/95 backdrop-blur flex items-center justify-between gap-2">
+                                                <button type="button" disabled={safeBusinessCardPage<=1} onClick={()=>setBusinessCardPage(p=>Math.max(1,p-1))} className="min-h-[38px] px-3 rounded-xl border border-slate-700 text-xs text-slate-300 disabled:opacity-35"><i className="fa-solid fa-chevron-left mr-1.5"></i>Anterior</button>
+                                                <span className="text-[10px] text-slate-500">Página {safeBusinessCardPage} de {businessCardPageCount} · 10 por página</span>
+                                                <button type="button" disabled={safeBusinessCardPage>=businessCardPageCount} onClick={()=>setBusinessCardPage(p=>Math.min(businessCardPageCount,p+1))} className="min-h-[38px] px-3 rounded-xl border border-slate-700 text-xs text-slate-300 disabled:opacity-35">Siguiente<i className="fa-solid fa-chevron-right ml-1.5"></i></button>
+                                            </div>}
+                                        </section>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    );
+                }
+
+                if(mode==='choose'){
+                    return (
+                        <div className="tq-field-quick fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+                            <div className="w-full max-w-lg rounded-3xl border border-slate-700 bg-slate-950 shadow-2xl overflow-hidden">
+                                <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-slate-800">
+                                    <div><div className="text-[10px] uppercase tracking-[.16em] text-emerald-300 font-bold">Acceso rápido</div><h3 className="font-bold text-white text-lg mt-0.5">Abrir una tarjeta</h3><p className="text-[11px] text-slate-400 mt-1">Escanea una tarjeta o busca por folio.</p></div>
+                                    <button type="button" onClick={close} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300" aria-label="Cerrar"><i className="fa-solid fa-xmark"></i></button>
+                                </div>
+                                <div className="p-4 sm:p-5 grid gap-2">
+                                    <button type="button" onClick={()=>openMode('camera')} className="tq-field-primary"><i className="fa-solid fa-qrcode mr-2" aria-hidden="true"></i>Escanear QR</button>
+                                    <button type="button" onClick={()=>openMode('manual')} className="tq-field-secondary"><i className="fa-solid fa-magnifying-glass mr-2" aria-hidden="true"></i>Buscar tarjeta por folio</button>
+                                    <button type="button" onClick={()=>openMode('business')} className="tq-field-secondary"><i className="fa-solid fa-location-dot mr-2" aria-hidden="true"></i>Buscar negocio</button>
+                                    <button type="button" onClick={()=>{close();setRoleMode('admin');setAdminTab('qrs');}} className="sm:col-span-2 min-h-[44px] rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-semibold">
+                                        <i className="fa-solid fa-list-check mr-2 text-cyan-300"></i>Ver todas las tarjetas en Gestión
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                }
+
+                if(mode==='manual'){
+                    return (
+                        <div className="tq-field-quick fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+                            <div className="w-full max-w-xl max-h-[88dvh] rounded-3xl border border-blue-500/20 bg-slate-950 shadow-2xl overflow-hidden flex flex-col">
+                                <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-slate-800">
+                                    <div><h3 className="font-bold text-white">Acceso manual</h3><p className="text-[11px] text-slate-400">Número TQ, TAG, lote, cliente o negocio.</p></div>
+                                    <div className="flex gap-2"><button type="button" onClick={()=>openMode('choose')} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300"><i className="fa-solid fa-arrow-left"></i></button><button type="button" onClick={close} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300"><i className="fa-solid fa-xmark"></i></button></div>
+                                </div>
+                                <div className="p-4 sm:p-5 min-h-0 overflow-y-auto">
+                                    <div className="relative">
+                                        <i className="fa-solid fa-magnifying-glass absolute left-3 top-3.5 text-slate-500 text-xs"></i>
+                                        <input autoFocus value={manualInput} onChange={e=>{setManualInput(e.target.value);setCameraError('');}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();const exact=resolveExactCard(manualInput);if(exact)openCard(exact);}}} className="w-full glass-input pl-9 pr-3 py-3 rounded-xl text-sm" placeholder="Ej: TQ-000123, TAG-…, nombre o lote"/>
+                                    </div>
+                                    {cameraError&&<div className="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200">{cameraError}</div>}
+                                    {!term&&<div className="mt-4 rounded-2xl border border-slate-800 bg-slate-900/40 p-4 text-xs text-slate-400"><i className="fa-solid fa-circle-info text-blue-300 mr-2"></i>Escribe cualquier dato de la tarjeta. No necesitas escanearla.</div>}
+                                    {term&&manualMatches.length===0&&<div className="mt-4 rounded-2xl border border-slate-800 bg-slate-900/40 p-4 text-xs text-slate-400">No hay coincidencias. Revisa el número o abre Gestión de Tarjetas.</div>}
+                                    {manualMatches.length>0&&<div className="mt-3 space-y-2">
+                                        {manualMatches.map(card=>{
+                                            const owner=clients.find(c=>c.id===card.clientId);
+                                            return <button type="button" key={card.id} onClick={()=>openCard(card)} className="w-full rounded-xl border border-slate-800 bg-slate-900/60 hover:border-blue-500/30 hover:bg-slate-900 px-3 py-3 text-left">
+                                                <div className="flex items-center justify-between gap-3">
+                                                    <div className="min-w-0"><div className="text-sm font-bold text-white truncate">{cardNumber(card)}</div><div className="text-[10px] text-slate-500 truncate mt-0.5">{card.batchName||card.batchId||'Sin lote'}{owner?' · '+owner.name:''}{card.businessName?' · '+card.businessName:''}</div></div>
+                                                    <span className={card.status==='active'?'shrink-0 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-300':'shrink-0 rounded-full border border-amber-500/20 bg-amber-500/10 px-2 py-1 text-[9px] font-bold text-amber-300'}>{card.status==='active'?'ACTIVA':'POR ACTIVAR'}</span>
+                                                </div>
+                                            </button>;
+                                        })}
+                                    </div>}
+                                </div>
+                            </div>
+                        </div>
+                    );
+                }
+
+                return (
+                    <div className="tq-field-quick tq-field-camera fixed inset-0 z-[70] bg-black/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+                        <div className="w-full max-w-xl rounded-3xl border border-slate-700 bg-slate-950 shadow-2xl overflow-hidden">
+                            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+                                <div><h3 className="font-bold text-white">Escanear QR TOCAQUI</h3><p className="text-[11px] text-slate-400">La cámara se activa únicamente en esta pantalla.</p></div>
+                                <div className="flex gap-2"><button type="button" onClick={()=>openMode('choose')} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300"><i className="fa-solid fa-arrow-left"></i></button><button type="button" onClick={close} className="w-9 h-9 rounded-xl bg-slate-800 text-slate-300"><i className="fa-solid fa-xmark"></i></button></div>
+                            </div>
+                            <div className="p-3 sm:p-4">
+                                <div className="relative overflow-hidden rounded-2xl bg-black border border-slate-800 aspect-[4/3]">
+                                    <video ref={videoRef} playsInline muted autoPlay className="absolute inset-0 w-full h-full object-cover"></video>
+                                    <div className="absolute inset-[8%] rounded-3xl border-2 border-cyan-400/90 shadow-[0_0_0_999px_rgba(2,6,23,.16)] pointer-events-none">
+                                        <span className="absolute -top-0.5 -left-0.5 w-9 h-9 border-t-4 border-l-4 border-cyan-300 rounded-tl-2xl"></span>
+                                        <span className="absolute -top-0.5 -right-0.5 w-9 h-9 border-t-4 border-r-4 border-cyan-300 rounded-tr-2xl"></span>
+                                        <span className="absolute -bottom-0.5 -left-0.5 w-9 h-9 border-b-4 border-l-4 border-cyan-300 rounded-bl-2xl"></span>
+                                        <span className="absolute -bottom-0.5 -right-0.5 w-9 h-9 border-b-4 border-r-4 border-cyan-300 rounded-br-2xl"></span>
+                                    </div>
+                                    {starting&&<div className="absolute inset-0 flex items-center justify-center bg-black/45 text-white text-sm"><i className="fa-solid fa-spinner fa-spin mr-2"></i>Iniciando cámara…</div>}
+                                    {cameraOn&&<div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/65 border border-white/15 px-3 py-1.5 text-[11px] text-white">Acerca el QR hasta llenar el recuadro</div>}
+                                </div>
+                                {cameraError&&<div role="alert" className="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200">{cameraError}</div>}
+                                {!cameraOn&&!starting&&<button type="button" onClick={start} className="mt-3 w-full rounded-xl bg-blue-600 hover:bg-blue-500 py-3 text-sm font-bold text-white"><i className="fa-solid fa-camera mr-2"></i>Activar cámara</button>}
+                                <button type="button" onClick={()=>openMode('manual')} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-900 py-3 text-xs font-semibold text-slate-300"><i className="fa-solid fa-keyboard mr-2"></i>Ingresar tarjeta manualmente</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            // Keep card/business assignment mounted through background refreshes.
+            const scanSimulatorLatest=useRef(ScanSimulatorModal);
+            scanSimulatorLatest.current=ScanSimulatorModal;
+            const StableScanSimulatorModal=useMemo(()=>function StableScanSimulatorModal(){return scanSimulatorLatest.current();},[]);
+
+            const ConfirmModal = () => {
+                if (!confirmModal.open) return null;
+                return (
+                    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+                        <div className="glass-panel w-full max-w-sm rounded-2xl p-6 border border-slate-700">
+                            <h3 className="font-bold text-lg text-white mb-2">{confirmModal.title}</h3>
+                            <p className="text-xs text-slate-300 mb-5">{confirmModal.message}</p>
+                            <div className="flex gap-3">
+                                <button onClick={() => setConfirmModal({ open: false, title: '', message: '', onConfirm: null })} className="flex-1 py-2.5 bg-slate-800 text-slate-300 text-xs font-semibold rounded-xl">Cancelar</button>
+                                <button onClick={confirmModal.onConfirm} className="flex-1 py-2.5 bg-red-600 text-white text-xs font-bold rounded-xl">Confirmar</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+                    {cloudReady && <TopHeader />}
+                    {!cloudReady && (
+                      <main className="workshop-entry no-print" aria-label="Ingreso al taller">
+                        <div className="workshop-entry-inner">
+                          <div className="workshop-entry-brand"><img src="./workshop-brand.webp" alt="TOCAQUI" /><span>TALLER · NFC &amp; QR</span></div>
+                          {(resumeChecking || workshopSession) ? <section className="workshop-entry-card" role="status" aria-live="polite">
+                            <h1>Preparando tu taller</h1>
+                            {cloudError ? <><p>{cloudError}</p><button className="workshop-entry-primary" type="button" onClick={()=>setLoadRetry(v=>v+1)}>Reintentar</button></> : <p><i className="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i>Conectando con tu cuenta…</p>}
+                          </section> : <form onSubmit={signInAdmin} className="workshop-entry-card">
+                            <div className="workshop-entry-kicker"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Acceso privado</div>
+                            <h1>Bienvenido a tu taller</h1>
+                            <p className="workshop-entry-subtitle">Gestiona tus tarjetas, diseños y negocios desde un solo lugar.</p>
+                            <label htmlFor="workshop-login-email">Correo electrónico</label>
+                            <input id="workshop-login-email" type="email" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} required value={loginEmail} onChange={e=>setLoginEmail(e.target.value)} placeholder="Tu correo" disabled={loginBusy||pairingBusyLogin}/>
+                            <label htmlFor="workshop-login-password">Contraseña</label>
+                            <div className="workshop-entry-password">
+                              <input id="workshop-login-password" type={showLoginPassword?'text':'password'} autoComplete="current-password" required value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} placeholder="Tu contraseña" disabled={loginBusy||pairingBusyLogin}/>
+                              <button className="workshop-entry-eye" type="button" onClick={()=>setShowLoginPassword(v=>!v)} aria-label={showLoginPassword?'Ocultar contraseña':'Mostrar contraseña'} aria-pressed={showLoginPassword}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{showLoginPassword&&<path d="m3 3 18 18"/>}</svg></button>
+                            </div>
+                            {cloudError && <p role="alert" className="workshop-entry-error">{cloudError}</p>}
+                            <button type="submit" className="workshop-entry-primary" disabled={loginBusy||pairingBusyLogin}>{loginBusy?'Ingresando…':'Entrar al taller'} {loginBusy?<span className="workshop-entry-spinner" aria-hidden="true"/>:<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>}</button>
+                            {pairCodeLogin && /^[a-f0-9]{64}$/.test(pairCodeLogin.trim().toLowerCase()) && <div className="workshop-entry-legacy">
+                              <button type="button" disabled={pairingBusyLogin||loginBusy} onClick={pairWorkshopDevice}>{pairingBusyLogin?'Abriendo enlace…':'Continuar con el enlace de acceso'}</button>
+                            </div>}
+                          </form>}
+                          <p className="workshop-entry-footer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg> Tu espacio de trabajo seguro</p>
+                        </div>
+                      </main>
+                    )}
+                    <div className={"flex-1 flex overflow-hidden "+(!cloudReady?"hidden":"")}>
+                        {roleMode === 'admin' ? (
+                            <>
+                                <AdminSidebar />
+                                <main className="tocaqui-app-main flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 lg:p-8 no-print">
+                                    <div className="studio-module max-w-7xl mx-auto" data-studio-module={adminTab}>
+                                        {adminTab === 'dashboard' && <StableDashboardView />}
+                                        {templatesRefreshing&&templatesReady&&['batch','templates','print'].includes(adminTab)&&<div role="status" className="mb-3 rounded-xl border border-cyan-500/15 bg-cyan-500/[0.05] px-3 py-2 text-[10px] text-cyan-200 flex items-center gap-2"><i className="fa-solid fa-arrows-rotate fa-spin"></i>Sincronizando plantillas en segundo plano…</div>}
+                                        {!templatesReady&&['batch','templates','print'].includes(adminTab)?<div role="status" className="space-y-3">
+                                            {templateError?<div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-4 text-xs text-amber-200">No se pudieron cargar las plantillas. <button type="button" className="underline font-semibold" onClick={()=>setTemplateRetry(v=>v+1)}>Reintentar</button></div>:<>
+                                                <div className="flex items-center gap-2 text-xs text-slate-400"><i className="fa-solid fa-spinner fa-spin text-cyan-300"></i>Cargando biblioteca TOCAQUI…</div>
+                                                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">{Array.from({length:6}).map((_,i)=><div key={i} className="rounded-2xl border border-slate-800 bg-slate-900/50 p-3 animate-pulse"><div className="h-24 rounded-xl bg-slate-800"></div><div className="h-3 w-2/3 bg-slate-800 rounded mt-3"></div><div className="h-2 w-1/2 bg-slate-800 rounded mt-2"></div></div>)}</div>
+                                            </>}
+                                        </div>:null}
+                                        {templatesReady && adminTab === 'batch' && <StableBatchView />}
+                                        {adminTab === 'qrs' && <StableQRManagementView />}
+                                        {(adminTab === 'clients' || adminTab === 'client-detail') && <StableClientView />}
+                                        {templatesReady && adminTab === 'templates' && TemplatesView()}
+                                        {templatesReady && adminTab === 'print' && <StablePrintView />}
+                                        {adminTab === 'settings' && <StableSettingsView />}
+                                    </div>
+                                </main>
+<nav className="tq-mobile-nav no-print" aria-label="Accesos rápidos">{[['dashboard','Inicio','fa-chart-pie'],['batch','Lotes','fa-layer-group'],['qrs','Tarjetas','fa-credit-card'],['templates','Diseños','fa-swatchbook'],['more','Más','fa-bars']].map(([id,label,icon])=><button key={id} type="button" aria-current={adminTab===id?'page':undefined} onClick={()=>{if(id==='more'){setMobileSidebarOpen(true);}else{setAdminTab(id);setMobileSidebarOpen(false);}}}><i className={'fa-solid '+icon} aria-hidden="true"/><span>{label}</span></button>)}</nav>
+                            </>
+                        ) : (
+                            <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 no-print">
+                                <StableClientPortalView />
+                            </main>
+                        )}
+                    </div>
+
+                    {individualQr && (
+                        <div className="fixed inset-0 z-[90] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-label={'QR de ' + individualQr.trackingCode} onClick={() => setIndividualQr(null)}>
+                            <div className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-5 shadow-2xl space-y-3" style={{WebkitOverflowScrolling:'touch'}} onClick={e => e.stopPropagation()}>
+                                <div className="flex justify-between items-start gap-3">
+                                    <div>
+                                        <h2 className="font-bold text-white text-lg">QR de {individualQr.trackingCode}</h2>
+                                        <p className="text-xs text-slate-400 mt-1">{individualQr.businessName || 'Tarjeta sin negocio asignado'}</p>
+                                    </div>
+                                    <button type="button" aria-label="Cerrar QR" onClick={() => setIndividualQr(null)} className="p-2 text-slate-400 hover:text-white"><i className="fa-solid fa-xmark"></i></button>
+                                </div>
+                                {individualQrProtectedId===individualQr.id ? <>
+                                <div className="bg-white rounded-xl p-3 mx-auto w-full max-w-[250px] aspect-square flex items-center justify-center">
+                                    {individualQrImage ? <img src={individualQrImage} alt={'Código QR de '+individualQr.trackingCode} className="w-full h-full object-contain" /> : <span className="text-slate-700 text-sm">Generando QR...</span>}
+                                </div>
+                                <div className="flex items-center justify-between text-xs">
+                                    <span className={individualQr.status === 'active' ? 'text-emerald-400' : 'text-amber-400'}>{individualQr.status === 'active' ? 'Tarjeta activa' : 'Pendiente de activación'}</span>
+                                    <span className="font-mono text-slate-400">{individualQr.trackingCode}</span>
+                                </div>
+                                <dl className="grid grid-cols-2 gap-2 premium-panel text-xs break-words">
+                                    {[
+                                        ['Número de serie',cardNumber(individualQr)],
+                                        ['Lote',individualQr.batchName||individualQr.batchId||'Sin lote'],
+                                        ['Cliente',clients.find(client=>client.id===individualQr.clientId)?.name||'Sin asignar'],
+                                        ['Plantilla',templates.find(tpl=>tpl.id===individualQr.designTemplateId)?.name||individualQr.designTemplateName||'Sin asignar'],
+                                        ['Escaneos',serverAnalytics.scans===null?'—':getCardScans(individualQr)],
+                                        ['Destino',individualQr.dynamicUrl||'Sin configurar']
+                                    ].map(([label,value])=><div key={label} className="min-w-0"><dt className="text-slate-400">{label}</dt><dd>{value}</dd></div>)}
+                                </dl>
+                                <details className="premium-panel text-xs">
+                                    <summary className="cursor-pointer font-semibold">Historial de la tarjeta</summary>
+                                    {Array.isArray(individualQr.history)&&individualQr.history.length ?
+                                        <ul className="tq-card-history-list">
+                                            {individualQr.history.slice().reverse().map((event,index)=>{const info=activityInfo(event);return <li key={index}><details><summary><span>{info.title}</span>{Number.isFinite(event?.timestamp)&&<time>{activityDate(event.timestamp)}</time>}</summary>{info.urlChange?<dl className="tq-change-detail"><div><dt>Destino anterior</dt><dd>{info.urlChange[1]}</dd></div><div><dt>Destino nuevo</dt><dd>{info.urlChange[2]}</dd></div></dl>:<p className="tq-full-detail">{info.description}</p>}</details></li>})}
+                                        </ul> : <p className="mt-2 text-slate-400">Sin eventos en el historial.</p>}
+                                </details>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button type="button" onClick={downloadIndividualQr} disabled={!individualQrImage} className="rounded-xl bg-blue-600 text-white font-semibold text-sm py-3 disabled:opacity-50"><i className="fa-solid fa-download mr-2"></i>Descargar PNG</button>
+                                    <button type="button" onClick={shareIndividualQr} disabled={!individualQrImage} className="rounded-xl bg-slate-700 text-white font-semibold text-sm py-3 disabled:opacity-50"><i className="fa-solid fa-share-nodes mr-2"></i>Compartir</button>
+                                </div>
+                                <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-3 space-y-2">
+                                    <div className="flex items-center gap-2 text-slate-200 text-sm font-semibold"><i className="fa-brands fa-nfc-symbol text-cyan-400"></i> Enlace NFC de esta tarjeta</div>
+                                    <p className="text-[11px] text-slate-400">Este enlace lleva a la misma tarjeta que el QR y permite actualizar su destino.</p>
+                                    <div className="flex gap-2 items-center">
+                                        <input aria-label="URL para grabar en NFC" readOnly value={getNfcTagUrl(individualQr.trackingCode)} onFocus={e=>e.target.select()} className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 text-slate-200 text-xs font-mono p-2.5" />
+                                        <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(getNfcTagUrl(individualQr.trackingCode));showToast('Enlace NFC copiado.','success');}catch{showToast('Mantén pulsado el enlace para copiarlo.','info');}}} className="shrink-0 bg-blue-600 text-white text-xs font-semibold rounded-lg px-3 py-2.5"><i className="fa-solid fa-copy mr-1"></i>Copiar</button>
+                                    </div>
+                                    <details className="text-xs text-slate-300">
+                                        <summary className="cursor-pointer text-cyan-300 font-semibold py-1">Cómo grabar el NFC</summary>
+                                        <p className="mt-2 text-slate-400">iPhone: abre NFC Tools → Escribir → Añadir registro → URL/URI. Pega este enlace, pulsa Escribir y acerca el chip NFC al teléfono.</p>
+                                        <p className="mt-2 text-slate-400">Android compatible: utiliza el botón NFC de Gestión de Tarjetas o NFC Tools.</p>
+                                        <p className="mt-2 text-amber-300">Verifica el identificador impreso antes de grabar. Cada tarjeta del lote tiene un enlace distinto.</p>
+                                    </details>
+                                </div>
+                                <a href={getBaseTagUrl(individualQr.trackingCode)} target="_blank" rel="noopener noreferrer" className="block text-center text-cyan-300 border border-cyan-500/30 rounded-xl py-2.5 text-sm font-semibold">Probar enlace QR <i className="fa-solid fa-arrow-up-right-from-square ml-1"></i></a>
+                                <p className="text-[11px] text-slate-400 text-center">Este QR conserva su identificador dinámico. El destino se administra desde Configurar.</p>
+                                </> : <p className="text-sm text-slate-400" role="status">{individualQrProtectionError?'No se pudo preparar el QR. Cierra y vuelve a abrirlo para reintentar.':'Preparando QR de forma segura…'}</p>}
+                            </div>
+                        </div>
+                    )}
+                    {activateModal.open && <StableActivationModal key={activateModal.qr?.id} />}
+                    {activationResult && <div className="tq-field-quick tq-field-result fixed inset-0 z-[90] bg-black/80 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Tarjeta activada"><div className="w-full max-w-sm rounded-3xl border border-emerald-500/25 bg-slate-950 p-5 space-y-4 shadow-2xl"><div className="flex items-center gap-3"><span className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center"><i className="fa-solid fa-check"></i></span><div><h2 className="font-bold text-white">Tarjeta guardada y activa</h2><p className="text-[11px] text-slate-400 font-mono break-all">{activationResult.card.trackingCode}</p></div></div><p className="text-xs text-slate-300 break-all">Destino guardado: {activationResult.card.dynamicUrl}</p><a href={getBaseTagUrl(activationResult.card.trackingCode)} target="_blank" rel="noopener noreferrer" className="block text-center rounded-xl bg-blue-600 py-3 text-sm font-bold text-white">Probar QR activado</a><p className="text-[10px] text-slate-500">Abre el enlace dinámico de la tarjeta y registra una lectura.</p><button type="button" onClick={()=>setActivationResult(null)} className="w-full rounded-xl border border-slate-700 py-3 text-sm text-slate-200">Volver a tarjetas</button></div></div>}
+                    <StableScanSimulatorModal />
+                    <ConfirmModal />
+
+                    {toast.show && (
+                        <div className={'fixed left-1/2 -translate-x-1/2 bottom-6 z-[120] w-[calc(100%-24px)] max-w-md border px-4 py-4 rounded-2xl shadow-2xl flex items-center gap-3 backdrop-blur-xl '+(toast.type==='error'?'bg-rose-950/95 border-rose-500/40':toast.type==='success'?'bg-emerald-950/95 border-emerald-500/40':'bg-slate-950/95 border-slate-600')}>
+                            <i className={'fa-solid text-xl '+(toast.type==='error'?'fa-circle-exclamation text-rose-300':toast.type==='success'?'fa-circle-check text-emerald-300':'fa-circle-info text-cyan-300')}></i>
+                            <span className="text-[13px] leading-5 font-bold text-white">{toast.msg}</span>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          throw new Error('No se cargo Supabase JS. Comprueba la conexion a la biblioteca externa.');
+        }
+        class TocaquiErrorBoundary extends React.Component {
+          constructor(props) { super(props); this.state={error:null}; }
+          static getDerivedStateFromError(error) { return {error}; }
+          componentDidCatch(error, info) { console.error('TOCAQUI runtime', error, info); }
+          render() { return this.state.error
+            ? <div style={{padding:24,color:'white',fontFamily:'system-ui'}}><h2>Error de interfaz TOCAQUI</h2><p>{String(this.state.error.message || this.state.error)}</p><p>Los datos locales no se han eliminado.</p></div>
+            : this.props.children; }
+        }
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        const cloud=window.supabase.createClient('https://nasdgjalsfxnwymqicio.supabase.co','sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3');
+root.render(<TocaquiErrorBoundary><App cloud={cloud} /></TocaquiErrorBoundary>);

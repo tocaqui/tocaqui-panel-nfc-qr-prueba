@@ -5,18 +5,18 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const clients=[{id:'c1',name:'Ana Demo',company:'Local Alfa'},{id:'c2',name:'Luis Demo',company:'Local Beta'}];
 const cards=[{id:'TAG-DEMO01',trackingCode:'TAG-DEMO01',serialNumber:1,batchId:'lot1',batchName:'Lote pruebas',clientId:'c1',status:'active',businessName:'Local Alfa',dynamicUrl:'https://example.com/alfa',history:[]},{id:'TAG-DEMO02',trackingCode:'TAG-DEMO02',serialNumber:2,batchId:'lot1',batchName:'Lote pruebas',clientId:'c2',status:'pending',businessName:'Local Beta',history:[]}];
-async function fixture(t,width,theme,failTemplates=false){
+async function fixture(t,width,theme,failTemplates=false,allowPrint=false,delayVendor=0){
  const browser=process.env.STUDIO_WEBKIT==='1'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});t.after(()=>browser.close());
- const page=await browser.newPage({viewport:{width,height:width>=1000?960:760},isMobile:width<1000,hasTouch:width<1000,serviceWorkers:'block'});let failed=failTemplates;const errors=[],actions=[];
- page.on('pageerror',e=>errors.push(String(e)));
+ const page=await browser.newPage({viewport:{width,height:width>=1000?960:760},isMobile:width<1000,hasTouch:width<1000,serviceWorkers:'block'});let failed=failTemplates;const errors=[],actions=[],requests=[],payloads=[];
+ page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>requests.push(r.url()));
  await page.addInitScript(theme=>{localStorage.setItem('tocaqui.appearance',theme);localStorage.setItem('tocaqui_device_credential_v1','a'.repeat(64))},theme);
  await page.route('**/*',async r=>{
   const u=new URL(r.request().url());
-  if(u.hostname==='workshop.test'){const f=path.join(root,u.pathname==='/'?'index.html':u.pathname.slice(1));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f})}
+  if(u.hostname==='workshop.test'){const f=path.join(root,u.pathname==='/'?'index.html':u.pathname.slice(1));if(fs.existsSync(f)&&fs.statSync(f).isFile()){if(delayVendor&&u.pathname==='/vendor.js')await new Promise(resolve=>setTimeout(resolve,delayVendor));return r.fulfill({path:f})}}
   if(u.hostname==='unpkg.com'&&u.pathname.includes('babel'))return r.fulfill({path:process.env.BABEL_FIXTURE,contentType:'text/javascript'});
   if(u.hostname==='cdn.tailwindcss.com')return r.fulfill({path:process.env.TAILWIND_FIXTURE,contentType:'text/javascript'});
   if(u.hostname.endsWith('supabase.co')){
-   const p=r.request().postDataJSON();actions.push(p.action);
+   const p=r.request().postDataJSON();actions.push(p.action);payloads.push(p);
    let o={ok:true};
    if(p.action==='resume')o={ok:true,session:'b'.repeat(64)};
    if(p.action==='listCore')o={ok:true,cards,clients};
@@ -24,15 +24,17 @@ async function fixture(t,width,theme,failTemplates=false){
    if(p.action==='listBatches')o={ok:true,batches:[]};
    if(p.action==='analytics')o={ok:true,scans:7,activations:1,dailyScans:{},perCard:{}};
    if(p.action==='googlePlacesStatus')o={ok:true,configured:true};
+   if(p.action==='markCardsExposed')o={ok:true,count:p.cardIds.length};
    return r.fulfill({json:o});
   }
   return r.abort();
  });
- await page.goto('https://workshop.test/',{waitUntil:'domcontentloaded'});
+ const started=Date.now();await page.goto('https://workshop.test/',{waitUntil:delayVendor?'commit':'domcontentloaded'});
+ if(delayVendor){await page.getByText('Abriendo TOCAQUI Studio',{exact:true}).waitFor({timeout:1500});assert.equal(await page.evaluate(()=>typeof window.React),'undefined');}
  await page.getByText('Actividad reciente de tarjetas',{exact:true}).waitFor({timeout:20000});
- t.after(()=>{assert.deepEqual(errors,[]);assert.ok(!actions.some(a=>['save','patchCard','markCardsExposed','delete','activate','createBatchReservation'].includes(a)),actions.join(','))});
+ const startupMs=Date.now()-started;t.after(()=>{assert.deepEqual(errors,[]);assert.ok(!actions.some(a=>['save','patchCard','delete','activate','createBatchReservation',...(allowPrint?[]:['markCardsExposed'])].includes(a)),actions.join(','))});
  async function nav(label){if(width<768){await page.getByRole('navigation',{name:'Accesos rápidos'}).getByRole('button',{name:'Más',exact:true}).click();}await page.locator('.tocaqui-sidebar').getByRole('button',{name:label,exact:true}).click();}
- return {page,nav,actions,recover:()=>{failed=false;}};
+ return {page,nav,actions,requests,payloads,startupMs,recover:()=>{failed=false;}};
 }
 test('core modules remain usable when template service fails; retry only reloads templates',async t=>{
  const {page,nav,actions,recover}=await fixture(t,1200,'dark',true);
@@ -144,9 +146,52 @@ test('printed identifier chooses black or white from uploaded artwork and follow
  await page.getByRole('button',{name:'Abajo derecha',exact:true}).click();await ink('rgb(255, 255, 255)');
  await page.emulateMedia({media:'print'});assert.equal(await printed.locator('[data-identifier-ink]').first().evaluate(e=>getComputedStyle(e).color),'rgb(255, 255, 255)');
  await page.emulateMedia({media:'screen'});
+ await page.getByRole('button',{name:/^PVC horizontal/}).click();
  await page.getByRole('button',{name:'Solo reverso',exact:true}).click();
  assert.equal(await preview.locator('[data-identifier-ink]').count(),0);
  await page.getByRole('button',{name:/REVERSO \(Atrás\)/}).click();
  await upload('white','Reverso');await ink('rgb(0, 0, 0)');
  await upload('black','Reverso');await ink('rgb(255, 255, 255)');
+});
+test('one selected 10x15 sign duplicates on one A4 with same identity and one exposure; other formats retain reverse',async t=>{
+ const {page,nav,payloads}=await fixture(t,390,'dark',false,true);await nav('Estudio Impresión A4');
+ await page.getByRole('button',{name:/Letrero 10 × 15/}).click();
+ const selection=page.getByText('Tarjetas del lote',{exact:false}).first();await selection.click();
+ const direct=page.getByText('Selección directa',{exact:true}).locator('xpath=ancestor::div[contains(@class,"glass-panel")][1]');
+ await direct.locator('input[type=checkbox]').first().check();
+ const duplicate=page.getByRole('button',{name:'Duplicar letrero',exact:true});await duplicate.waitFor({timeout:3500});await duplicate.click();
+ await page.getByText('1 TAG · 2 copias · 1 hoja',{exact:true}).waitFor();
+ const sheet=page.locator('.a4-sheet-preview');assert.equal(await sheet.count(),1);
+ const ids=await sheet.locator('[data-identifier-ink]').allTextContents();assert.equal(ids.length,2);assert.equal(ids[0],ids[1]);
+ await page.waitForFunction(()=>[...document.querySelectorAll('.a4-sheet-preview img[alt="QR Code"]')].every(i=>i.complete&&i.naturalWidth>0));
+ const qr=await sheet.locator('img[alt="QR Code"]').evaluateAll(img=>img.map(i=>i.getAttribute('src')));assert.equal(qr[0],qr[1]);
+ assert.equal(await page.getByRole('button',{name:/REVERSO \(Atrás\)/}).count(),0);
+ await page.evaluate(()=>{window.print=()=>{window.__printed=true}});
+ await page.getByRole('button',{name:/Imprimir ANVERSO/}).click();await page.waitForFunction(()=>window.__printed===true);
+ const exposed=payloads.filter(p=>p.action==='markCardsExposed');assert.equal(exposed.length,1);assert.deepEqual(exposed[0].cardIds,['TAG-DEMO01']);
+ await direct.locator('input[type=checkbox]').nth(1).check();
+ assert.equal(await duplicate.count(),0);assert.equal(await page.getByRole('button',{name:'Quitar copia',exact:true}).count(),0);assert.equal(await sheet.locator('[data-identifier-ink]').count(),2);
+ const different=await sheet.locator('[data-identifier-ink]').allTextContents();assert.notEqual(different[0],different[1]);
+ await page.getByRole('button',{name:/^PVC horizontal/}).click();await page.getByRole('button',{name:/REVERSO \(Atrás\)/}).waitFor();
+});
+test('Studio boots without downloading browser JSX compiler, Tailwind runtime or QR decoder',async t=>{
+ const {requests,startupMs,actions}=await fixture(t,390,'dark');
+ console.log('STARTUP_MS',startupMs,'external scripts',JSON.stringify(requests.filter(u=>u.includes('unpkg')||u.includes('cdn.tailwind')||u.includes('jsqr'))));
+ assert.equal(requests.filter(u=>u.includes('/@babel/')||u.includes('cdn.tailwindcss.com')||u.includes('/jsqr@')||u.includes('/jsQR.min.js')).length,0);
+ assert.equal(actions.filter(a=>a==='resume').length,1);assert.equal(actions.filter(a=>a==='listCore').length,1);
+ assert.ok(actions.indexOf('resume')<actions.indexOf('listCore'));assert.ok(actions.indexOf('googlePlacesStatus')===-1||actions.indexOf('googlePlacesStatus')>actions.indexOf('listCore'));
+});
+test('Studio loads its local QR decoder only when camera opens without native scanner',async t=>{
+ const {page,requests}=await fixture(t,390,'dark');
+ assert.equal(requests.filter(u=>u.includes('jsQR.min.js')).length,0);
+ await page.evaluate(()=>{delete window.BarcodeDetector;Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:()=>Promise.reject(new DOMException('Denied','NotAllowedError'))})});
+ await page.getByRole('button',{name:'Asignar tarjeta',exact:true}).click();
+ await page.getByRole('button',{name:'Escanear QR',exact:true}).click();
+ await page.getByRole('button',{name:'Activar cámara',exact:true}).click();
+ await page.getByText('Permite el acceso a la cámara para go.tocaqui.store.',{exact:true}).waitFor({timeout:6000});
+ assert.equal(await page.evaluate(()=>typeof window.jsQR),'function');assert.equal(requests.filter(u=>u.includes('jsQR.min.js')).length,1);
+});
+test('initial loading screen paints before delayed local application libraries',async t=>{
+ const {actions}=await fixture(t,390,'dark',false,false,1800);
+ assert.equal(actions.filter(a=>a==='resume').length,1);assert.equal(actions.filter(a=>a==='listCore').length,1);
 });
