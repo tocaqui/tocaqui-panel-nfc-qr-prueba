@@ -17,7 +17,7 @@ async function open(t,width,mode='new'){
    const f=path.join(root,u.pathname==='/'?'index.html':u.pathname.slice(1));
    if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f});
   }
-  if(u.hostname==='unpkg.com'&&u.pathname.includes('babel'))return r.fulfill({path:require.resolve('@babel/standalone/babel.min.js'),contentType:'text/javascript'});
+  if(u.hostname==='unpkg.com'&&u.pathname.includes('babel'))return r.fulfill({path:process.env.BABEL_FIXTURE||require.resolve('@babel/standalone/babel.min.js'),contentType:'text/javascript'});
   if(u.hostname==='cdn.tailwindcss.com'&&process.env.TAILWIND_FIXTURE)return r.fulfill({path:process.env.TAILWIND_FIXTURE,contentType:'text/javascript'});
   if(u.hostname.endsWith('supabase.co')){
    const body=r.request().postDataJSON();calls.push({path:u.pathname,action:body.action,auth:r.request().headers()['authorization']||'',body});

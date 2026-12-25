@@ -14,7 +14,7 @@ async function fixture(t,width,theme,activation=false){
  await page.route('**/*',async r=>{
   let u=new URL(r.request().url());
   if(u.hostname==='workshop.test'){const f=path.join(root,u.pathname==='/'?'index.html':u.pathname.slice(1));if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f})}
-  if(u.hostname==='unpkg.com'&&u.pathname.includes('babel'))return r.fulfill({path:require.resolve('@babel/standalone/babel.min.js'),contentType:'text/javascript'});
+  if(u.hostname==='unpkg.com'&&u.pathname.includes('babel'))return r.fulfill({path:process.env.BABEL_FIXTURE||require.resolve('@babel/standalone/babel.min.js'),contentType:'text/javascript'});
   if(u.hostname==='cdn.tailwindcss.com'&&process.env.TAILWIND_FIXTURE)return r.fulfill({path:process.env.TAILWIND_FIXTURE,contentType:'text/javascript'});
   if(u.hostname.endsWith('supabase.co')){
    const p=r.request().postDataJSON();actions.push(p.action);let o={ok:true};
@@ -56,13 +56,24 @@ for(const [width,theme] of [[320,'dark'],[390,'light']]){
   const overlay=page.getByRole('dialog',{name:'Activar tarjeta'});
   await overlay.waitFor({timeout:3000});
   const buttons=overlay.locator('[data-activation-destination]');
-  assert.equal(await buttons.count(),8);
+  assert.equal(await buttons.count(),10);
   const color=await overlay.locator('.tq-activation-sheet').evaluate(el=>getComputedStyle(el).backgroundColor.match(/\d+/g).map(Number));
   assert.ok(theme==='dark'?color.slice(0,3).every(n=>n<90):color.slice(0,3).every(n=>n>180),color.join(','));
   assert.equal(await overlay.locator('.tq-dest-brand img').count(),6);
   assert.ok(await overlay.locator('.tq-dest-brand img').evaluateAll(imgs=>imgs.every(i=>i.complete&&i.naturalWidth>0)));
   const heights=await buttons.evaluateAll(els=>els.map(e=>Math.round(e.getBoundingClientRect().height)));
   assert.ok(Math.max(...heights)-Math.min(...heights)<=2,heights.join(','));
+  await buttons.filter({hasText:'Enlace de pago'}).click();
+  await overlay.locator('#social-destination').fill('https://mpago.la/TEST');
+  assert.equal(await overlay.getByText('Formato correcto', {exact:false}).count(),1);
+  await overlay.locator('#social-destination').fill('https://mpago.la.evil.example/TEST');
+  assert.equal(await overlay.getByText('Revisa el número, usuario o enlace.', {exact:true}).count(),1);
+  await buttons.filter({hasText:'Wi-Fi de invitados'}).click();
+  await overlay.getByLabel('Nombre de red').fill('Red pública demo');
+  await overlay.getByLabel('Contraseña de invitados').fill('ficticio123');
+  await overlay.getByRole('checkbox').check();
+  assert.ok(await overlay.getByText('El TAG dinámico abre',{exact:false}).isVisible());
+  assert.equal(await page.evaluate(()=>Object.values(sessionStorage).some(v=>v.includes('ficticio123'))),false);
   await buttons.filter({hasText:'WhatsApp'}).click();
   assert.equal(await buttons.filter({hasText:'WhatsApp'}).getAttribute('aria-pressed'),'true');
   assert.equal(await buttons.filter({hasText:'Google Reseñas'}).getAttribute('aria-pressed'),'false');

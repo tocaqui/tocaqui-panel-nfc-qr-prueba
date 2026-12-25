@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const source = readFileSync(process.env.ACTIVATOR_HTML || require('node:path').join(__dirname, '../activar/index.html'), 'utf8');
 
-const html = source.replace('\nboot();', '\nObject.assign(window, {$, show, state, selectCard, renderAll, renderConfig, setPlacesFixture: fn => placesApi = fn});\nboot();');
+const html = source.replace('\nboot();', '\nObject.assign(window, {$, show, state, selectCard, renderAll, renderConfig, makeDestination, setApiFixture: fn => api=fn, setPlacesFixture: fn => placesApi = fn});\nboot();');
 assert.notEqual(html, source);
 
 async function fixture(t, width) {
@@ -15,6 +15,7 @@ async function fixture(t, width) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.route('**/*', route => {
+    if (route.request().url().includes('/destinations.js'))return route.fulfill({path:require('node:path').join(__dirname,'../destinations.js'),contentType:'text/javascript'});
     if (route.request().url() === 'http://localhost/activar/') return route.fulfill({ contentType: 'text/html', body: html });
     if (route.request().method() !== 'GET') external.push(route.request().url());
     return route.abort();
@@ -122,4 +123,41 @@ test('320 px: consultar y copiar folio de una activación anterior sin perder el
   assert.equal(await field.inputValue(),'Borrador');
   await page.getByRole('button',{name:/Registro antiguo/}).tap();
   assert.match(await dialog.innerText(),/Fecha no disponible/);
+});
+
+test('390: Wi-Fi and payment selectors validate without writing, network data clears on change',async t=>{
+ const page=await fixture(t,390);
+ await page.evaluate(()=>window.selectCard('fixture-card'));
+ await search(page,'Negocio demo');
+ await page.locator('#advancedActivation summary').click();
+ await page.locator('[data-dest="wifi_guest"]').click();
+ await page.locator('#wifiSsid').fill('Red invitados');
+ await page.locator('#wifiPassword').fill('ejemplo123');
+ assert.equal(await page.evaluate(()=>window.makeDestination()),'');
+ await page.locator('#wifiConfirmed').check();
+ assert.match(await page.evaluate(()=>window.makeDestination()),/^https:\/\/go.tocaqui.store\/wifi\/#/);
+ assert.equal(await page.locator('#summarySub').innerText(),'Red de invitados configurada');
+ await page.locator('[data-dest="payment"]').click();
+ assert.equal(await page.locator('#wifiPassword').inputValue(),'');
+ await page.locator('#customUrl').fill('https://mpago.la.evil.example/TEST');
+ assert.equal(await page.evaluate(()=>window.makeDestination()),'');
+ await page.locator('#customUrl').fill('https://mpago.la/TEST');
+ assert.equal(await page.evaluate(()=>window.makeDestination()),'https://mpago.la/TEST');
+ assert.equal(await page.locator('#activateBtn').isEnabled(),true);
+});
+
+test('Wi-Fi and payment payloads retain canonical TAG, only save on explicit click',async t=>{
+ for(const type of ['wifi_guest','payment']){
+  const page=await fixture(t,390);
+  await page.evaluate(()=>{window.state.cards[0].trackingCode='TAG-FIXTURE01';window.selectCard('fixture-card');window.setApiFixture(async p=>{if(p.action==='activateCard'){window.saved=p.card;return {card:p.card}}return {ok:true}})});
+  await search(page,'Comercio ficticio');await page.locator('#advancedActivation summary').click();await page.locator('[data-dest="'+type+'"]').click();
+  if(type==='wifi_guest'){await page.locator('#wifiSsid').fill('Red Demo');await page.locator('#wifiPassword').fill('demo1234');await page.locator('#wifiConfirmed').check();}
+  else await page.locator('#customUrl').fill('https://mpago.la/TEST');
+  assert.equal(await page.evaluate(()=>window.saved),undefined);
+  await page.locator('#activateBtn').click();await page.waitForFunction(()=>!!window.saved);
+  const saved=await page.evaluate(()=>window.saved);
+  assert.equal(saved.functionType,'custom_url');assert.equal(saved.destinationType,type);
+  assert.equal(saved.trackingCode,'TAG-FIXTURE01');assert.equal(saved.status,'active');
+  assert.match(saved.dynamicUrl,type==='wifi_guest'?/^https:\/\/go.tocaqui.store\/wifi\/#/:/^https:\/\/mpago.la\/TEST$/);
+ }
 });

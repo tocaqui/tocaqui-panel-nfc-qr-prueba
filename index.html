@@ -15,7 +15,7 @@
     <meta name="theme-color" content="#050c1d">
 
     <script>
-    const TOCAQUI_BUILD = '2026.12.23.workshop-visual-1';
+    const TOCAQUI_BUILD = '2026.12.24.destinations-1';
     (function(){
       function show(msg){var e=document.getElementById('tocaqui-fatal');if(!e){e=document.createElement('div');e.id='tocaqui-fatal';e.style.cssText='position:fixed;inset:0;z-index:999999;background:#070a12;color:#fff;padding:24px;font:14px system-ui;overflow:auto;white-space:pre-wrap';document.body.appendChild(e);}e.textContent='TOCAQUI: error al iniciar\n\n'+msg+'\n\nNo se han borrado tus datos.';}
       window.addEventListener('error',function(e){show(e.message+(e.filename?'\n'+e.filename+':'+e.lineno:''));});
@@ -30,6 +30,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
 
     <script src="./vendor.js"></script>
+    <script src="./destinations.js?v=1"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
     <!-- Fast QR decoder fallback for browsers without BarcodeDetector -->
@@ -827,6 +828,7 @@ html body .tq-field-quick.tq-field-result>div>div:first-child .fa-check{color:#1
 
         const makeSocialDestination = (type, value) => {
             const raw=String(value||'').trim();
+            if(type==='payment') return window.TocaquiDestinations.paymentUrl(raw);
             if(type==='whatsapp' && !/^https:\/\//i.test(raw)) return makeWhatsAppLink(raw);
             if(type==='instagram' && /^@?[A-Za-z0-9._]{1,30}$/.test(raw)) return 'https://www.instagram.com/'+raw.replace(/^@/,'')+'/';
             if(type==='tiktok' && /^@?[A-Za-z0-9._]{2,24}$/.test(raw)) return 'https://www.tiktok.com/@'+raw.replace(/^@/,'');
@@ -992,13 +994,20 @@ html body .tq-field-quick.tq-field-result>div>div:first-child .fa-check{color:#1
             const activityInfo = event => {
                 const description=String(event?.description||event?.type||'Evento');
                 const urlChange=description.match(/^Cambio de URL:\s*(.*?)\s+→\s+(.*)$/s);
-                const labels={google_review:'Google Reseñas',review_gate:'Experiencia + reseña',custom_url:'Enlace personalizado',whatsapp:'WhatsApp',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube'};
+                const labels={wifi_guest:'Wi-Fi de invitados',payment:'Enlace de pago',google_review:'Google Reseñas',review_gate:'Experiencia + reseña',custom_url:'Enlace personalizado',whatsapp:'WhatsApp',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube'};
                 const kind=String(event?.type||'').toLowerCase();
                 if(urlChange||kind==='update') return {title:'Cambio de destino',subtitle:'Enlace actualizado',type:'update',description,urlChange};
                 if(kind==='activation') {const code=description.match(/(?:función|·)\s+([a-z_]+)$/i)?.[1];return {title:'Tarjeta activada',subtitle:labels[code]||'Activación registrada',type:'activation',description};}
                 if(kind==='assignment')return {title:'Cliente asignado',subtitle:'Asignación registrada',type:'assignment',description};
                 return {title:'Cambio registrado',subtitle:'Ver detalle',type:'other',description};
             };
+            const WifiFields=({value,onChange})=><div className="space-y-3" aria-label="Configurar Wi-Fi de invitados">
+                <label className="block text-xs font-semibold">Nombre de la red de invitados<input aria-label="Nombre de red" className="glass-input w-full px-3 py-3 rounded-xl text-sm mt-1" value={value.ssid} onChange={e=>onChange({...value,ssid:e.target.value})} autoComplete="off" placeholder="Ej. Clientes del local"/></label>
+                <div className="grid grid-cols-2 gap-2">{[['WPA','Con contraseña'],['nopass','Red abierta']].map(([k,l])=><button type="button" key={k} aria-pressed={value.security===k} className={'rounded-xl px-3 py-3 text-xs border '+(value.security===k?'border-blue-400 bg-blue-500/15 font-bold':'border-slate-500')} onClick={()=>onChange({...value,security:k,password:k==='nopass'?'':value.password})}>{l}</button>)}</div>
+                {value.security==='WPA'&&<label className="block text-xs font-semibold">Contraseña de invitados<input type="password" autoComplete="new-password" aria-label="Contraseña de invitados" className="glass-input w-full px-3 py-3 rounded-xl text-sm mt-1" value={value.password} onChange={e=>onChange({...value,password:e.target.value})} placeholder="8–63 caracteres"/></label>}
+                <label className="flex items-start gap-2 text-xs leading-relaxed"><input type="checkbox" checked={value.confirmed} onChange={e=>onChange({...value,confirmed:e.target.checked})}/><span>Es una red de invitados destinada al público. Cualquiera que escanee la tarjeta podrá conocer el acceso. No usar la red interna del negocio.</span></label>
+                <p className="text-[11px] leading-relaxed">El TAG dinámico abre una página de acceso (requiere internet). Desde ahí se obtiene también el QR para conexión directa, que se imprime aparte y no cambia si editas el TAG.</p>
+            </div>;
             const ActivityRows = ({entries,onSelect}) => <ul className="tq-activity-list">{entries.map(item=>{
                 const info=activityInfo(item.event);return <li key={item.card.id+':'+item.index}><button type="button" className="tq-activity-row" onClick={()=>onSelect(item)}>
                     <span className={'tq-activity-symbol tq-activity-'+info.type} aria-hidden="true"><WorkshopGlyph name={info.type==='activation'?'check':info.type==='assignment'?'user':'arrow'} size={17}/></span>
@@ -2134,6 +2143,7 @@ const resetTestInventory = async () => {
                 const [bulkBusinessName, setBulkBusinessName] = useState('');
                 const [bulkBusinessAddress, setBulkBusinessAddress] = useState('');
                 const [bulkFunctionType, setBulkFunctionType] = useState('custom_url');
+                const [bulkWifi,setBulkWifi]=useState({ssid:'',password:'',security:'WPA',confirmed:false});
                 const [bulkPlaceId, setBulkPlaceId] = useState('');
                 const [bulkUrl, setBulkUrl] = useState('');
                 const [bulkPin, setBulkPin] = useState('');
@@ -2395,8 +2405,9 @@ const resetTestInventory = async () => {
                     if(!/^[0-9]{4}$/.test(bulkPin)){showToast('Ingresa el PIN de 4 dígitos.','warning');return}
                     if(!bulkBusinessName.trim()){showToast('Ingresa el nombre del negocio.','warning');return}
                     let finalUrl='';
-                    if(bulkFunctionType==='custom_url'){
-                        finalUrl=sanitizeUrl(bulkUrl);
+                    const bulkIsUrl=['custom_url','payment','wifi_guest'].includes(bulkFunctionType);
+                    if(bulkIsUrl){
+                        finalUrl=bulkFunctionType==='wifi_guest'?window.TocaquiDestinations.wifiUrl(bulkWifi.ssid,bulkWifi.password,bulkWifi.security,bulkWifi.confirmed):bulkFunctionType==='payment'?window.TocaquiDestinations.paymentUrl(bulkUrl):sanitizeUrl(bulkUrl);
                         if(!/^https:\/\//i.test(finalUrl)){showToast('Ingresa una URL HTTPS válida.','warning');return}
                     }else{
                         if(bulkPlaceId.trim().length<8){showToast('Ingresa un Google Place ID válido.','warning');return}
@@ -2415,8 +2426,9 @@ const resetTestInventory = async () => {
                             clientId:bulkClientId||card.clientId||null,
                             businessName:bulkBusinessName.trim(),
                             businessAddress:bulkBusinessAddress.trim(),
-                            placeId:bulkFunctionType==='custom_url'?null:bulkPlaceId.trim(),
-                            functionType:bulkFunctionType,
+                            placeId:bulkIsUrl?null:bulkPlaceId.trim(),
+                            functionType:bulkIsUrl?'custom_url':bulkFunctionType,
+                            destinationType:bulkFunctionType,
                             dynamicUrl:finalUrl,
                             updatedAt:now,
                             history
@@ -2788,12 +2800,14 @@ const resetTestInventory = async () => {
                                                             <div className="tq-choice-table ">
                                                                 {[
                                                                     ['custom_url','URL / Menú'],
+                                                                    ['wifi_guest','Wi-Fi'],
+                                                                    ['payment','Pago'],
                                                                     ['google_review','Google'],
                                                                     ['review_gate','Experiencia']
-                                                                ].map(fn=><button key={fn[0]} type="button" aria-pressed={bulkFunctionType===fn[0]} onClick={()=>setBulkFunctionType(fn[0])} className={bulkFunctionType===fn[0]?'rounded-xl border border-blue-400 bg-blue-500/15 px-2 py-3 text-xs font-bold text-white':'rounded-xl border border-slate-700 px-2 py-3 text-xs font-semibold text-slate-400'}>{fn[1]}</button>)}
+                                                                ].map(fn=><button key={fn[0]} type="button" aria-pressed={bulkFunctionType===fn[0]} onClick={()=>{if(bulkFunctionType!==fn[0]){setBulkUrl('');setBulkWifi({ssid:'',password:'',security:'WPA',confirmed:false});}setBulkFunctionType(fn[0]);}} className={bulkFunctionType===fn[0]?'rounded-xl border border-blue-400 bg-blue-500/15 px-2 py-3 text-xs font-bold text-white':'rounded-xl border border-slate-700 px-2 py-3 text-xs font-semibold text-slate-400'}>{fn[1]}</button>)}
                                                             </div>
-                                                            {bulkFunctionType==='custom_url'
-                                                                ? <input type="url" value={bulkUrl} onChange={e=>setBulkUrl(e.target.value)} className="glass-input w-full rounded-xl px-3 py-3 text-xs font-mono mt-3" placeholder="https://menu.negocio.cl"/>
+                                                            {bulkFunctionType==='wifi_guest'?<WifiFields value={bulkWifi} onChange={setBulkWifi}/>:['custom_url','payment'].includes(bulkFunctionType)
+                                                                ? <input type="url" value={bulkUrl} onChange={e=>setBulkUrl(e.target.value)} className="glass-input w-full rounded-xl px-3 py-3 text-xs font-mono mt-3" placeholder={bulkFunctionType==='payment'?'https://mpago.la/…':'https://menu.negocio.cl'}/>
                                                                 : <input value={bulkPlaceId} onChange={e=>setBulkPlaceId(e.target.value)} className="glass-input w-full rounded-xl px-3 py-3 text-xs font-mono mt-3" placeholder="Google Place ID"/>
                                                             }
                                                         </div>
@@ -5236,12 +5250,13 @@ const resetTestInventory = async () => {
 
                 const draftKey='tocaqui_activation_draft_v1:'+qr.id;
                 const [draft] = useState(()=>{try{const d=JSON.parse(sessionStorage.getItem(draftKey)||'null');return d && d.expires>Date.now()?d:null;}catch{return null;}});
-                const inferType=()=>{if(qr.functionType!=='custom_url')return qr.functionType||'google_review';try{const h=new URL(qr.dynamicUrl).hostname.toLowerCase();if(h==='wa.me'||h==='api.whatsapp.com')return 'whatsapp';if(h==='instagram.com'||h==='www.instagram.com')return 'instagram';if(['facebook.com','www.facebook.com','m.facebook.com','fb.com','www.fb.com'].includes(h))return 'facebook';if(['tiktok.com','www.tiktok.com','vm.tiktok.com'].includes(h))return 'tiktok';if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(h))return 'youtube';}catch{}return 'custom_url';};
+                const inferType=()=>{if(qr.functionType!=='custom_url')return qr.functionType||'google_review';const extra=window.TocaquiDestinations.infer(qr.dynamicUrl);if(extra)return extra;try{const h=new URL(qr.dynamicUrl).hostname.toLowerCase();if(h==='wa.me'||h==='api.whatsapp.com')return 'whatsapp';if(h==='instagram.com'||h==='www.instagram.com')return 'instagram';if(['facebook.com','www.facebook.com','m.facebook.com','fb.com','www.fb.com'].includes(h))return 'facebook';if(['tiktok.com','www.tiktok.com','vm.tiktok.com'].includes(h))return 'tiktok';if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(h))return 'youtube';}catch{}return 'custom_url';};
                 const [searchQuery, setSearchQuery] = useState('');
                 const [selectedPlace, setSelectedPlace] = useState(activateModal.preselectedPlace || (draft ? draft.selectedPlace : (qr.businessName && qr.placeId ? { name: qr.businessName, address: qr.businessAddress || '', placeId: qr.placeId } : null)));
                 const [destinationType, setDestinationType] = useState(activateModal.preselectedDestinationType || draft?.destinationType || inferType());
                 const presetType = ['google_review','review_gate'].includes(destinationType)?destinationType:'custom_url';
-                const [socialInput, setSocialInput] = useState(draft?.socialInput ?? (qr.functionType==='custom_url'?qr.dynamicUrl:'') ?? '');
+                const [socialInput, setSocialInput] = useState(()=>window.TocaquiDestinations.parseWifiUrl(qr.dynamicUrl)?'':(draft?.socialInput ?? (qr.functionType==='custom_url'?qr.dynamicUrl:'') ?? ''));
+                const [wifi,setWifi]=useState(()=>({...{ssid:'',password:'',security:'WPA'},...(window.TocaquiDestinations.parseWifiUrl(qr.dynamicUrl)||{}),confirmed:false}));
                 const [assignedClient, setAssignedClient] = useState(draft?.assignedClient ?? qr.clientId ?? '');
                 const [clientPickerOpen,setClientPickerOpen]=useState(false);
                 const [clientPickerSearch,setClientPickerSearch]=useState('');
@@ -5250,9 +5265,9 @@ const resetTestInventory = async () => {
                     const term=clientPickerSearch.trim().toLowerCase();
                     return !term || [client.name,client.company,client.email,client.phone].some(v=>String(v||'').toLowerCase().includes(term));
                 }).slice(0,30);
-                const storeDraft=()=>{try{sessionStorage.setItem(draftKey,JSON.stringify({destinationType,socialInput,assignedClient,selectedPlace,expires:Date.now()+24*60*60*1000}));}catch{}};
+                const storeDraft=()=>{try{sessionStorage.setItem(draftKey,JSON.stringify({destinationType,socialInput:destinationType==='wifi_guest'?'':socialInput,assignedClient,selectedPlace,expires:Date.now()+24*60*60*1000}));}catch{}};
                 useEffect(()=>{storeDraft();},[destinationType,socialInput,assignedClient,selectedPlace]);
-                const computedDestination=presetType==='custom_url'?makeSocialDestination(destinationType,socialInput):(selectedPlace?.placeId?'https://search.google.com/local/writereview?placeid='+encodeURIComponent(selectedPlace.placeId):'');
+                const computedDestination=destinationType==='wifi_guest'?window.TocaquiDestinations.wifiUrl(wifi.ssid,wifi.password,wifi.security,wifi.confirmed):presetType==='custom_url'?makeSocialDestination(destinationType,socialInput):(selectedPlace?.placeId?'https://search.google.com/local/writereview?placeid='+encodeURIComponent(selectedPlace.placeId):'');
 
                 const [placeSuggestions, setPlaceSuggestions] = useState([]);
                 const [placesLoading, setPlacesLoading] = useState(false);
@@ -5351,7 +5366,7 @@ const resetTestInventory = async () => {
                             history.push({
                                 timestamp: now,
                                 type: 'update',
-                                description: `Cambio de URL: ${existingCard.dynamicUrl || 'vacía'} → ${finalUrl}`
+                                description: (destinationType==='wifi_guest'||window.TocaquiDestinations.parseWifiUrl(existingCard.dynamicUrl))?'Destino Wi-Fi de invitados actualizado':`Cambio de URL: ${existingCard.dynamicUrl || 'vacía'} → ${finalUrl}`
                             });
                         }
                         if (assignedClient && assignedClient !== existingCard.clientId) {
@@ -5474,14 +5489,18 @@ const resetTestInventory = async () => {
                                             {id:'youtube',icon:'fa-brands fa-youtube',name:'YouTube'},
                                             {id:'google_review',icon:'fa-brands fa-google',name:'Google Reseñas'},
                                             {id:'review_gate',icon:'fa-solid fa-star-half-stroke',name:'Experiencia + reseña'},
+                                            {id:'wifi_guest',icon:'fa-solid fa-wifi',name:'Wi-Fi de invitados'},
+                                            {id:'payment',icon:'fa-solid fa-credit-card',name:'Enlace de pago'},
                                             {id:'custom_url',icon:'fa-solid fa-link',name:'Otro enlace'}
-                                        ].map(option=><button key={option.id} type="button" data-activation-destination={option.id} aria-pressed={destinationType===option.id} onClick={()=>{setDestinationType(option.id);if(option.id!==destinationType)setSocialInput('');}} className="tq-activation-destination"><span className="tq-dest-brand" aria-hidden="true">{workshopBrandAssets[option.id]?<img src={workshopBrandAssets[option.id]} alt=""/>:<WorkshopGlyph name={option.id==='review_gate'?'star':'link'}/>}</span><span className="tq-dest-label">{option.name}</span><span className="tq-dest-check" aria-hidden="true">{destinationType===option.id?'✓':''}</span></button>)}
+                                        ].map(option=><button key={option.id} type="button" data-activation-destination={option.id} aria-pressed={destinationType===option.id} onClick={()=>{setDestinationType(option.id);if(option.id!==destinationType){setSocialInput('');setWifi({ssid:'',password:'',security:'WPA',confirmed:false});}}} className="tq-activation-destination"><span className="tq-dest-brand" aria-hidden="true">{workshopBrandAssets[option.id]?<img src={workshopBrandAssets[option.id]} alt=""/>:(['wifi_guest','payment'].includes(option.id)?<i className={option.icon}/>:<WorkshopGlyph name={option.id==='review_gate'?'star':'link'}/>)}</span><span className="tq-dest-label">{option.name}</span><span className="tq-dest-check" aria-hidden="true">{destinationType===option.id?'✓':''}</span></button>)}
                                     </div>
-                                    {presetType==='custom_url'&&<div className="space-y-2">
-                                        <label className="block text-xs font-semibold text-slate-300" htmlFor="social-destination">{destinationType==='whatsapp'?'Número de WhatsApp':destinationType==='instagram'?'Usuario o enlace de Instagram':destinationType==='tiktok'?'Usuario o enlace de TikTok':destinationType==='facebook'?'Enlace de Facebook':destinationType==='youtube'?'Enlace de YouTube':'Enlace HTTPS'}</label>
+                                    {destinationType==='wifi_guest'&&<WifiFields value={wifi} onChange={setWifi}/>}
+                                    {presetType==='custom_url'&&destinationType!=='wifi_guest'&&<div className="space-y-2">
+                                        <label className="block text-xs font-semibold text-slate-300" htmlFor="social-destination">{destinationType==='whatsapp'?'Número de WhatsApp':destinationType==='instagram'?'Usuario o enlace de Instagram':destinationType==='tiktok'?'Usuario o enlace de TikTok':destinationType==='facebook'?'Enlace de Facebook':destinationType==='youtube'?'Enlace de YouTube':destinationType==='payment'?'Enlace de cobro Mercado Pago':'Enlace HTTPS'}</label>
                                         <input id="social-destination" type={destinationType==='whatsapp'?'tel':'text'} value={socialInput} onChange={e=>setSocialInput(e.target.value)} className="w-full glass-input px-3 py-3 rounded-xl text-sm" placeholder={destinationType==='whatsapp'?'+56 9 1234 5678':destinationType==='instagram'||destinationType==='tiktok'?'@tunegocio':'https://...'}/>
                                         {socialInput&&<p role="status" className={'text-[11px] '+(computedDestination?'text-emerald-300':'text-rose-300')}>{computedDestination?'Formato correcto · Comprueba que sea la cuenta indicada.':'Revisa el número, usuario o enlace.'}</p>}
                                         {computedDestination&&<p className="break-all text-[10px] text-slate-400">{computedDestination}</p>}
+                                        {destinationType==='payment'&&<p className="text-xs">Pega el enlace creado por el comercio en Mercado Pago. TOCAQUI abre el cobro; no procesa ni confirma pagos.</p>}
                                     </div>}
                                     {presetType!=='custom_url'&&(
                                 <section className="tq-destination-config">
