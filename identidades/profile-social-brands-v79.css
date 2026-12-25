@@ -1,0 +1,21 @@
+/* TOCAQUI V79 · logotipos vectoriales reales, locales y compactos.
+ * Sólo cambia iconografía; no altera jerarquías, botones, enlaces o estados.
+ */
+.tq-brand-icon{display:block;width:24px;height:24px;object-fit:contain;object-position:center;flex:none;max-width:none;max-height:none}
+.tq-brand-tiktok{filter:drop-shadow(-1px -1px 0 #25F4EE) drop-shadow(1px 1px 0 #FE2C55)}
+.tqf-page .tqf-contact-row .tq-brand-icon{width:28px;height:28px}
+.tqf-page .tqf-action .tq-brand-icon{width:33px;height:33px}
+.tqf-page .tqf-final-wa .tq-brand-icon{width:29px;height:29px}
+.tqp-card .tqp-social-btn .tq-brand-icon{width:23px;height:23px}
+.tqp-card .tqp-primary-actions .tq-brand-icon{width:24px;height:24px}
+.tqv78-card .tqv78-action .tq-brand-icon{width:25px;height:25px}
+.tqv78-card .tqv78-social-buttons .tq-brand-icon{width:23px;height:23px}
+.tqv78-card .tqv78-final-cta .tq-brand-icon{width:23px;height:23px}
+.tqv78-card .tqv78-quick-grid .tq-brand-icon{width:25px;height:25px}
+.tqv78-card .tqv78-social-buttons a,.tqv78-card .tqv78-social-buttons button{display:flex;justify-content:center;align-items:center}
+.tqpp .tqpp-social{display:inline-flex;align-items:center;gap:7px}
+.tqpp .tqpp-social .tq-brand-icon{width:18px;height:18px}
+@media(max-width:700px){
+ .tqf-page .tqf-action .tq-brand-icon{width:30px;height:30px}
+ .tqv78-card .tqv78-action .tq-brand-icon{width:23px;height:23px}
+}

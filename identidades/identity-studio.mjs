@@ -1,0 +1,67 @@
+import {SERIES_19} from './profession-series-v78.mjs';
+import {referenceSeriesMarkup} from './profession-series-card-v78.mjs';
+import {mountProfileHub} from './profile-hub.mjs';
+import {oldProfileClient,profileAdminAdapter} from './identity-data.mjs';
+const root=document.getElementById('identity-root');
+const original='https://perfil.tocaqui.store/';
+const recovered=location.origin+'/perfil/?slug=abraham-gonzalez';
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let client=null,tab='gallery',generation=0,dialog=null;
+function chrome(){
+ root.innerHTML='<header class="identity-head"><div><div class="identity-kicker">MÓDULO RECUPERADO · TOCAQUI</div><h1>Identidades profesionales</h1><p>Perfiles digitales independientes con las plantillas originales.</p></div></header>'+
+ '<section class="identity-owner"><div><span class="identity-badge">PERFIL ORIGINAL CONSERVADO</span><h2>Mi presentación · Abraham González</h2><p>Tu enlace oficial permanece intacto.</p></div><div class="identity-actions"><a class="identity-btn primary" href="'+recovered+'" target="_blank" rel="noopener noreferrer">Ver perfil recuperado ↗</a><a class="identity-btn" href="'+original+'" target="_blank" rel="noopener noreferrer">Perfil original ↗</a><button type="button" class="identity-btn" id="identity-copy">Copiar enlace</button></div></section>'+
+ '<nav class="identity-tabs" aria-label="Identidades"><button class="identity-btn" type="button" id="identity-gallery" aria-pressed="'+(tab==='gallery')+'">19 diseños originales</button><button class="identity-btn" type="button" id="identity-manage" aria-pressed="'+(tab==='manage')+'">Gestionar perfiles</button></nav><div id="identity-body"></div>';
+ root.querySelector('#identity-copy').onclick=async()=>{try{await navigator.clipboard.writeText(original);root.querySelector('#identity-copy').textContent='Copiado ✓'}catch{root.querySelector('#identity-copy').textContent=original}};
+ root.querySelector('#identity-gallery').onclick=()=>show('gallery');root.querySelector('#identity-manage').onclick=()=>show('manage');
+}
+function preview(t){
+ if(dialog?.open)dialog.close();
+ dialog=document.createElement('dialog');dialog.className='identity-modal';dialog.setAttribute('aria-label','Vista previa '+t.name);
+ dialog.innerHTML='<header><div><strong>'+E(t.name)+'</strong><div class="identity-muted">Vista de diseño · sin datos de clientes</div></div><button type="button" aria-label="Cerrar">×</button></header><div class="identity-modal-body"></div>';
+ document.body.append(dialog);dialog.querySelector('button[aria-label=Cerrar]').onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>{dialog.remove();dialog=null},{once:true});
+ dialog.querySelector('.identity-modal-body').innerHTML=referenceSeriesMarkup({display_name:'Nombre del profesional',headline:t.name,presentationVariant:'profession-v77'},t.id,{preview:true});
+ // Gallery is intentionally visual, without opening dummy contact actions.
+ dialog.querySelector('.identity-modal-body').addEventListener('click',e=>{if(e.target.closest('a,button'))e.preventDefault()});
+ dialog.showModal();
+}
+function gallery(body){
+ body.innerHTML='<input class="identity-search" type="search" aria-label="Buscar diseño" placeholder="Buscar profesión o rubro"><div class="identity-grid" id="identity-grid"></div>';
+ const input=body.querySelector('input'),grid=body.querySelector('#identity-grid');
+ const render=()=>{const q=input.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const shown=SERIES_19.filter(t=>[t.name,t.category,t.hero].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q));
+ grid.replaceChildren();for(const t of shown){const b=document.createElement('button');b.className='identity-option';b.type='button';b.style.setProperty('--accent',t.accent);b.innerHTML='<i aria-hidden="true"></i><span><strong>'+E(t.name)+'</strong><small>'+E(t.hero)+'</small></span><span aria-hidden="true">›</span>';b.onclick=()=>preview(t);grid.append(b)}
+ if(!shown.length){const p=document.createElement('p');p.className='identity-muted';p.textContent='No hay diseños con esa búsqueda.';grid.append(p)}};input.oninput=render;render();
+}
+function login(body,message=''){
+ body.innerHTML='<form class="identity-login"><h2>Acceso a perfiles recuperados</h2><p class="identity-muted">Los registros originales están en una base independiente. Usa tu cuenta de TOCAQUI Identidad. No se mezclan con las tarjetas del taller.</p><label for="identity-email">Correo electrónico</label><input id="identity-email" type="email" autocomplete="username" required><label for="identity-password">Contraseña</label><input id="identity-password" type="password" autocomplete="current-password" required><p role="alert"></p><button type="submit" class="identity-btn primary">Entrar a mis perfiles</button></form>';
+ const form=body.querySelector('form'),alert=form.querySelector('[role=alert]'),button=form.querySelector('button');alert.textContent=message;
+ form.onsubmit=async e=>{e.preventDefault();button.disabled=true;button.textContent='Verificando…';alert.textContent='';
+ try{
+  if(!client)client=oldProfileClient(window.supabase);
+  const result=await client.auth.signInWithPassword({email:form.querySelector('#identity-email').value.trim(),password:form.querySelector('#identity-password').value});
+  form.querySelector('#identity-password').value='';
+  if(result.error)throw Error('No se pudo verificar la cuenta. Revisa tu correo y contraseña o intenta nuevamente.');
+  if(tab==='manage')await show('manage');
+ }catch(err){alert.textContent=err.message||'Servicio no disponible';button.disabled=false;button.textContent='Entrar a mis perfiles'}
+ };
+}
+async function manage(body,run){
+ body.innerHTML='<div class="identity-loading" role="status">Verificando acceso al servicio original…</div>';
+ try{
+  if(!window.supabase?.createClient)throw Error('No se pudo preparar el acceso');
+  if(!client)client=oldProfileClient(window.supabase);
+  const {data}=await client.auth.getSession();
+  if(run!==generation)return;
+  if(!data.session){login(body);return}
+  let api;try{api=await profileAdminAdapter(client)}catch(err){if(run===generation)login(body,'Vuelve a verificar tu cuenta.');return}
+  if(run!==generation)return;
+  body.innerHTML='<div class="identity-actions" style="margin-bottom:9px"><span class="identity-muted">Cuenta original verificada.</span><button type="button" class="identity-btn" id="identity-logout">Cerrar acceso de perfiles</button></div><div class="identity-manager" id="identity-manager"></div>';
+  body.querySelector('#identity-logout').onclick=async()=>{await client.auth.signOut({scope:'local'});if(tab==='manage')login(body)};
+  const mount=body.querySelector('#identity-manager');
+  await mountProfileHub({root:mount,api});
+ }catch(err){if(run===generation){body.replaceChildren();const p=document.createElement('p');p.className='identity-muted';p.textContent='El servicio de perfiles no está disponible por ahora. No se han modificado tus registros.';const b=document.createElement('button');b.className='identity-btn';b.type='button';b.textContent='Reintentar';b.onclick=()=>show('manage');body.append(p,b)}}
+}
+async function show(next){
+ tab=next;const run=++generation;chrome();const body=root.querySelector('#identity-body');if(next==='gallery')gallery(body);else await manage(body,run);
+}
+show('gallery');

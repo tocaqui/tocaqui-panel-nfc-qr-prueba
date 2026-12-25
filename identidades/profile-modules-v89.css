@@ -1,0 +1,73 @@
+/* TOCAQUI V89 · bloques comerciales opcionales. En todos los perfiles,
+   scoped y sin alterar el header/foto/QR de V88. */
+.tq89-modules{min-width:0;max-width:100%;margin:15px 0 19px;padding:14px 12px 17px;
+ border-radius:19px;border:1px solid #286ca6;
+ background:linear-gradient(140deg,#091e3b 0%,#07172e 60%,#101b3e);
+ color:#f6fbff;box-shadow:inset 0 0 14px #2563eb21}
+.tq89-modules *{box-sizing:border-box}
+.tq89-heading h2{font:800 clamp(18px,4.2vw,24px)/1.2 Inter,system-ui,sans-serif;letter-spacing:-.03em;margin:0;color:#fff}
+.tq89-heading p{font-size:12px;line-height:1.4;color:#a9c7dd;margin:5px 0 13px}
+.tq89-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.tq89-action{min-width:0;min-height:82px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+ gap:7px;padding:11px;border:1px solid #317fae;border-radius:13px;
+ background:linear-gradient(135deg,#10345a,#07172c);color:#f6fbff;text-decoration:none;cursor:pointer;text-align:left;
+ font-family:inherit;box-shadow:inset 0 0 13px #0967bb39}
+.tq89-action svg{width:24px;height:24px;flex:none;color:#39d4ff}
+.tq89-action span{display:block;font-size:13px;font-weight:780;line-height:1.15}
+.tq89-action small{display:block;color:#aac9e0;font-size:10px;font-weight:500;line-height:1.3;margin-top:3px}
+.tq89-action:active{transform:scale(.986);border-color:#5dffa4;box-shadow:0 0 9px #25cde966}
+.tq89-action:focus-visible,.tq89-mini:focus-visible{outline:2px solid #93eeff;outline-offset:2px}
+.tq89-privacy{font-size:10px;color:#a5c7e1;line-height:1.35;margin:13px 0 0}
+.tq89-portfolio{margin:15px 0 0;padding:12px;border-radius:13px;border:1px solid #28628b;background:#05172c}
+.tq89-portfolio h3{font-size:15px;margin:0 0 10px;color:#e5f8ff}
+.tq89-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tq89-item{margin:0;min-width:0;border:1px solid #315e88;border-radius:10px;overflow:hidden;background:#091f40}
+.tq89-item img{display:block;width:100%;height:112px;object-fit:cover}
+.tq89-item figcaption{font-size:11px;line-height:1.3;color:#d7f3ff;padding:7px}
+.tq89-lead-dialog{width:min(440px,calc(100vw - 30px));max-height:90dvh;overflow:auto;border:1px solid #397fae;border-radius:19px;
+ background:linear-gradient(145deg,#081e39,#0d1733);box-shadow:0 25px 65px #000b;color:#fff;padding:17px}
+.tq89-lead-dialog::backdrop{background:#010914d9;backdrop-filter:blur(4px)}
+.tq89-lead-dialog form{display:grid;gap:10px}
+.tq89-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tq89-dialog-head h3{font-size:19px;line-height:1.2;margin:0}
+.tq89-dialog-head button{background:#193457;color:white;border:1px solid #5683ae;border-radius:50%;width:33px;height:33px;font-size:24px}
+.tq89-lead-dialog p{font-size:12px;line-height:1.5;color:#b4d9e9;margin:0}
+.tq89-lead-dialog label{font-size:12px;display:flex;flex-direction:column;gap:4px}
+.tq89-lead-dialog input:not([type="checkbox"]),.tq89-lead-dialog textarea{padding:11px;border:1px solid #3f7ba8;background:#06182f;color:#fff;border-radius:9px;font:inherit;min-width:0;width:100%}
+.tq89-lead-dialog .tq89-consent{display:flex;flex-direction:row;align-items:flex-start;gap:8px;line-height:1.4;font-size:12px}
+.tq89-consent input{width:16px;height:16px;flex:none;margin-top:1px}
+.tq89-lead-dialog .tq89-send{width:100%;background:linear-gradient(105deg,#0c7ac7,#6d48cd);padding:12px;border-radius:10px;border:1px solid #4fb6e1;color:#fff;font-weight:780}
+.tq89-lead-dialog .tq89-send:disabled{opacity:.55}
+.tq89-lead-dialog .tq89-hp{position:absolute;left:-10000px;opacity:0;pointer-events:none}
+.tq89-response{font-size:11px;color:#aff3b5}
+.tq89-admin{display:grid;gap:12px}
+.tq89-admin-row{display:flex;gap:9px;align-items:flex-start;padding:12px;border-radius:11px;border:1px solid #28496d;background:#101f38}
+.tq89-admin-row input[type="checkbox"]{width:19px;height:19px;flex:none;accent-color:#1fc7ed}
+.tq89-admin-row strong{font-size:13px;display:block;color:#e8f6ff}
+.tq89-admin-row small{display:block;font-size:11px;line-height:1.38;color:#a4c1d6;margin-top:4px}
+.tq89-admin-hint{font-size:12px;color:#b6d8e9}
+.tq89-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tq89-stat{border:1px solid #285f93;border-radius:12px;padding:12px;background:#101c36}
+.tq89-stat strong{display:block;font-size:23px;font-weight:850;color:#e7faff}
+.tq89-stat span{display:block;font-size:10px;color:#afcce6}
+.tq89-lead-row{border-bottom:1px solid #23435d;padding:9px 0;line-height:1.4}
+.tq89-lead-row strong{display:block;font-size:13px;color:#fff}
+.tq89-lead-row small{font-size:11px;color:#bdd7ed}
+@media(min-width:700px){.tq89-modules{padding:19px 20px;border-radius:21px}.tq89-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.tq89-action{min-height:105px;padding:14px}.tq89-action span{font-size:16px}.tq89-action small{font-size:12px}.tq89-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}.tq89-item img{height:155px}}
+@media(prefers-reduced-motion:reduce){.tq89-modules *{animation:none!important;transition:none!important}}
+
+/* Auditoría final: completitud de perfil y recomendaciones opt-in. */
+.tq89-readiness{margin:14px 0;padding:13px 15px;border-radius:13px;background:#10243c;border:1px solid #2e6c91}
+.tq89-readiness-head{display:flex;justify-content:space-between;gap:10px;align-items:center;color:#e8f8ff}
+.tq89-readiness-head strong{font-size:13px}.tq89-readiness-head span{font-size:14px;font-weight:800}
+.tq89-progress{height:7px;border-radius:20px;background:#071126;overflow:hidden;margin:9px 0}
+.tq89-progress>span{display:block;height:100%;background:linear-gradient(90deg,#06b6d4,#3b82f6,#5eeab3);border-radius:inherit;transition:width .16s ease}
+.tq89-readiness p{font-size:11px;line-height:1.45;color:#b8d5ea;margin:0}
+.tq89-recommendation{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:8px 0 14px;padding:12px;border-radius:12px;border:1px solid #32628b;background:#0e2139}
+.tq89-recommendation span{flex:1 1 220px;color:#d2effa;font-size:12px;font-weight:650}
+.tq89-recommendation small{flex:1 0 100%;font-size:11px;color:#9ebbd4}
+@media(prefers-reduced-motion:reduce){.tq89-progress>span{transition:none}}
+
+.tq89-modules[hidden]{display:none!important}
+.tq89-toast{font-size:11px;line-height:1.3;color:#b2eacd;margin:8px 0 0}
+.tq89-toast:empty{display:none}

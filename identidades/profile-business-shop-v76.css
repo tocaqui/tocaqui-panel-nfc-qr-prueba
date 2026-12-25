@@ -1,0 +1,55 @@
+/* TOCAQUI V76 · descripción de cada solución en el panel comercial existente.
+   Solo estilos del modal negocio; no altera otros módulos de la tarjeta. */
+.tqf-page .tqf-biz-feature{
+ text-decoration:none;
+ color:#f4f9ff;
+ justify-content:flex-start;
+ min-height:181px;
+ gap:7px;
+ transition:border-color .16s ease,background .16s ease;
+}
+.tqf-page .tqf-biz-feature .tqf-biz-description{
+ display:block;
+ color:#b0c9e6;
+ font-size:10.5px;
+ font-weight:450;
+ line-height:1.36;
+ overflow-wrap:anywhere;
+}
+.tqf-page .tqf-biz-feature b{
+ margin-top:auto;
+ font-size:10.3px;
+ color:#48daf5;
+ font-weight:770;
+}
+.tqf-page .tqf-biz-feature:hover,
+.tqf-page .tqf-biz-service:hover{border-color:#52b9f3;background:#173e62}
+.tqf-page .tqf-biz-service{
+ text-decoration:none;
+ color:#eaf7ff;
+ min-height:84px;
+ align-items:center;
+}
+.tqf-page .tqf-biz-service>span{display:grid;gap:4px;flex:1;min-width:0}
+.tqf-page .tqf-biz-service strong{font-size:12px;line-height:1.25}
+.tqf-page .tqf-biz-service small{font-size:10px;line-height:1.38;color:#a3c2df;font-weight:440;overflow-wrap:anywhere}
+.tqf-page .tqf-biz-service>b{color:#29d4f4;flex:none;font-size:15px}
+@media(max-width:480px){
+ .tqf-page .tqf-biz-features{grid-template-columns:minmax(0,1fr);gap:8px}
+ .tqf-page .tqf-biz-feature{
+  flex-direction:row;
+  align-items:center;
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  text-align:left;
+  min-height:74px;
+  gap:4px 11px;
+  padding:11px 13px;
+ }
+ .tqf-page .tqf-biz-feature svg{height:29px;width:29px;grid-row:span 2}
+ .tqf-page .tqf-biz-feature span{display:block;flex:1;min-width:calc(100% - 45px);font-size:12px}
+ .tqf-page .tqf-biz-feature .tqf-biz-description{order:4;flex-basis:100%;padding-left:40px;font-size:11px;line-height:1.38}
+ .tqf-page .tqf-biz-feature b{order:5;margin-left:40px;margin-top:3px}
+ .tqf-page .tqf-biz-services{grid-template-columns:minmax(0,1fr)}
+ .tqf-page .tqf-biz-service{min-height:75px}
+}

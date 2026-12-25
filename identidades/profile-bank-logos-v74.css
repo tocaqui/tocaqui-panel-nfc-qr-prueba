@@ -1,0 +1,32 @@
+/* TOCAQUI V74 · Banco: isotipos originales alojados localmente. Sin cambiar disposición ni acciones. */
+.tqf-page .tqf-bank-logo{
+ width:45px;
+ height:45px;
+ min-width:45px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ flex:none;
+ font-size:0;
+ line-height:1;
+ color:inherit;
+}
+.tqf-page .tqf-bank-logo img,
+.tqf-page .tqf-bank-logo svg{
+ display:block;
+ width:43px;
+ height:43px;
+ max-width:100%;
+ max-height:100%;
+ object-fit:contain;
+ object-position:center;
+ flex:none;
+ filter:none;
+}
+.tqf-page .tqf-bank-logo-0 img{width:45px;height:45px}
+.tqf-page .tqf-bank-logo-1 img{width:42px;height:42px}
+.tqf-page .tqf-bank-logo-2 img{width:41px;height:41px}
+@media(max-width:590px){
+ .tqf-page .tqf-bank-logo{display:flex;min-width:46px;width:46px;height:46px}
+ .tqf-page .tqf-bank-logo img{width:44px;height:44px}
+}

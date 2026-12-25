@@ -183,3 +183,8 @@ main.tocaqui-app-main{padding:20px clamp(14px,2.7vw,36px) 42px!important;overflo
  .studio-duplicate-poster{margin-left:0!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
  @media(max-width:767px){.studio-print-actions>.studio-duplicate-poster{flex:1 1 100%}}
 }
+@media screen{
+ .studio-identity-container{width:100%;min-width:0}
+ .studio-identity-frame{width:100%;display:block;border:0;border-radius:14px;min-height:600px;height:calc(100dvh - 160px);background:var(--studio-bg);overflow:hidden}
+ @media(max-width:767px){.studio-identity-frame{height:calc(100dvh - 174px);min-height:430px;border-radius:10px}}
+}

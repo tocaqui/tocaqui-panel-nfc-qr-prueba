@@ -1,0 +1,214 @@
+/* TOCAKI V84 · Mobile-first reordenación de la tarjeta personal.
+ * Intencionalmente acotado a .tqf-v84. No afecta categorías V77/V78, autenticación ni NFC.
+ * Orden en móvil: logo → foto y nombre → mensaje → producto → contacto → soluciones → proyectos.
+ */
+.tqf-page.tqf-v84{
+  --tq84-cyan:#16dafe;--tq84-violet:#a450f8;--tq84-border:#236dab;
+  width:100%;max-width:990px;margin:0 auto;min-width:0;
+  padding:16px 13px 30px;overflow-x:clip;overflow-y:visible;
+  background:radial-gradient(ellipse 95% 15% at 95% 1%,#125eb05c,transparent),
+    radial-gradient(ellipse 70% 24% at 3% 33%,#3c19674a,transparent),
+    linear-gradient(165deg,#03091b 0%,#06122a 55%,#050a1d 100%);
+}
+.tqf-v84 .tqf-header.tq83-header.tq84-header{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  position:relative;min-height:0;margin:0 0 22px;padding:2px 0 0;z-index:10;
+}
+.tqf-v84 .tq84-brand{display:block;flex:1 1 auto;max-width:220px;min-width:0;line-height:0;overflow:visible}
+.tqf-v84 .tq84-brand-img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;object-position:center;mix-blend-mode:screen}
+.tqf-v84 .tq84-top-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.tqf-v84 .tq84-top-actions button{
+  width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;
+  color:#eefaff;background:linear-gradient(145deg,#112c51,#06162d);
+  border:1px solid #377fb3;border-radius:50%;box-shadow:inset 0 0 8px #0760d755;
+  cursor:pointer;
+}
+.tqf-v84 .tq84-top-actions button .tq83-i{width:20px;height:20px}
+.tqf-v84 .tq84-main{display:flex;flex-direction:column;gap:0;min-width:0}
+.tqf-v84 .tq84-identity{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding:12px 8px 20px;margin:0;position:relative;z-index:1;text-align:center;min-width:0;
+  border-bottom:1px solid #2a5c8155;
+}
+.tqf-v84 .tq83-avatar.tq84-avatar{
+  position:relative;display:grid;place-items:center;flex:none;
+  width:140px;height:140px;margin:0;border:3px solid var(--tq84-cyan);
+  box-shadow:0 0 0 3px #a34ffa6c,0 0 22px #06beff76,0 0 24px #a547f866;
+  border-radius:50%;background:linear-gradient(140deg,#1e5b80,#111a3c);
+}
+.tqf-v84 .tq84-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.tqf-v84 .tq84-avatar .tq83-verified{
+  position:absolute;right:-6px;bottom:3px;width:31px;height:31px;
+  border:3px solid #f0fcff;display:grid;place-items:center;border-radius:50%;
+  background:#0089e7;box-shadow:0 0 11px #00baff;
+}
+.tqf-v84 .tq84-avatar .tq83-verified .tq83-i{height:18px;width:18px}
+.tqf-v84 .tq84-person{display:flex;flex-direction:column;align-items:center;gap:9px;width:100%;min-width:0}
+.tqf-v84 .tq84-overline{
+  color:#93dfff;font-size:10px;font-weight:800;letter-spacing:.16em;line-height:1.4;
+}
+.tqf-v84 .tq84-name{
+  max-width:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;
+  font-size:clamp(24px,7vw,34px);font-style:normal!important;font-weight:850!important;
+  line-height:1.12!important;letter-spacing:-.035em!important;
+  color:#f6fbff!important;text-shadow:none!important;overflow-wrap:normal;
+  word-break:normal;hyphens:none;text-wrap:balance;
+}
+.tqf-v84 .tq83-founder-badge{
+  display:inline-flex;align-items:center;justify-content:center;max-width:100%;
+  gap:6px;min-height:33px;margin:0;padding:6px 12px;border-radius:50px;
+  background:linear-gradient(105deg,#0c244b,#1f154c);
+  border:1px solid #7254e6;color:#dcf3ff;font-size:12px;line-height:1.3;
+  white-space:normal;text-align:center;box-shadow:0 0 12px #1746a64d;
+}
+.tqf-v84 .tq83-founder-badge .tq83-i{width:18px;height:18px}
+.tqf-v84 .tq84-connect{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:1px solid var(--tq84-cyan);padding:7px 15px;border-radius:40px;
+  font-size:13px;font-weight:800;color:#f2fbff;
+  background:linear-gradient(120deg,#07294b,#201a54);box-shadow:0 0 10px #1285cc55;
+}
+.tqf-v84 .tq84-connect .tq83-i{height:19px;width:19px;color:var(--tq84-cyan)}
+.tqf-v84 .tq84-message{padding:23px 10px 12px;text-align:center;display:grid;gap:10px}
+.tqf-v84 .tq84-message h2{
+  max-width:520px;margin:0 auto;font-size:clamp(23px,6.2vw,34px);
+  font-weight:850;line-height:1.13;letter-spacing:-.045em;
+  font-style:normal;color:#f7fbff;text-wrap:balance;
+}
+.tqf-v84 .tq84-message h2 span{
+  display:block;background:linear-gradient(90deg,#09d9f9,#649cff 48%,#be67ff);
+  background-clip:text;-webkit-background-clip:text;color:transparent;
+}
+.tqf-v84 .tq84-message p{
+  max-width:510px;margin:0 auto;color:#bfd7ed;
+  font-size:13px;line-height:1.55;font-weight:460;text-wrap:pretty;
+}
+.tqf-v84 .tq84-product{
+  position:relative;isolation:isolate;display:block;width:min(100%,440px);height:230px;
+  align-self:center;margin:9px auto 23px;overflow:visible;pointer-events:none;
+}
+.tqf-v84 .tq84-product-glow{
+  position:absolute;z-index:-1;bottom:0;left:13%;width:75%;height:40px;
+  border:2px solid #9954eb;border-radius:50%;transform:rotate(-3deg);
+  box-shadow:0 0 23px #256af5,0 0 14px #b751fe;
+  background:linear-gradient(180deg,#193a79,#041025);
+}
+.tqf-v84 .tq84-device{
+  position:absolute;top:6px;right:11%;width:145px;height:211px;
+  border:4px solid #547ab0;border-radius:26px;
+  transform:rotate(12deg);background:linear-gradient(140deg,#24477a,#061631 45%,#020a1b);
+  box-shadow:inset 0 0 0 2px #94b5dd66,0 11px 27px #000a,0 0 19px #008bff6b;
+}
+.tqf-v84 .tq84-device:before{
+  content:'';position:absolute;top:9px;left:30%;width:40%;height:9px;border-radius:50px;background:#030a1a;
+}
+.tqf-v84 .tq84-camera{display:flex;gap:5px;position:absolute;top:24px;left:12px}
+.tqf-v84 .tq84-camera i{display:block;width:15px;height:15px;border:3px solid #29639c;border-radius:50%;background:#010d24;box-shadow:0 0 7px #118dfb}
+.tqf-v84 .tq84-device-screen{position:absolute;left:7px;right:7px;top:64px;bottom:16px;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:radial-gradient(ellipse at 50% 15%,#124a86,#071224 80%)}
+.tqf-v84 .tq84-device-screen .tq84-brand-img{width:94%;max-height:60px;object-fit:contain}
+.tqf-v84 .tq84-nfc{
+  display:flex;align-items:center;justify-content:center;position:absolute;
+  left:8%;bottom:19px;width:210px;height:122px;border:2px solid #9c5aff;
+  border-left-color:#05bffc;border-bottom-color:#13dbff;border-radius:18px;
+  background:radial-gradient(ellipse at 70% 16%,#26377d,#0a1637 70%);
+  box-shadow:inset 0 0 17px #1f7de477,0 0 20px #9150f2a0,0 11px 25px #000b;
+  transform:rotate(-10deg);overflow:hidden;
+}
+.tqf-v84 .tq84-nfc:before{
+  content:'';position:absolute;inset:7px;border:1px solid #1dc7ff55;border-radius:12px;pointer-events:none;
+}
+.tqf-v84 .tq84-nfc .tq84-brand-img{width:82%;height:auto;max-height:75px;object-fit:contain}
+.tqf-v84 .tq84-nfc-waves{position:absolute;right:12px;bottom:4px;color:#87dbff}
+.tqf-v84 .tq84-nfc-waves .tq83-i{height:20px;width:20px}
+.tqf-v84 .tq83-actions{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+  margin:0 0 16px;
+}
+.tqf-v84 .tq83-action,.tqf-v84 .tq83-action:nth-child(even){
+  min-width:0;min-height:90px;display:flex;flex-direction:column;gap:8px;
+  align-items:center;justify-content:center;padding:12px 7px;border-radius:17px;
+  border:1px solid #277ec4;color:#f5fbff;
+  box-shadow:inset 0 0 15px #0b5aae55,0 0 7px #147dd044;
+  background:linear-gradient(145deg,#112e58,#081831);
+}
+.tqf-v84 .tq83-action:nth-child(even){border-color:#8653dd;box-shadow:inset 0 0 14px #4c39ab55,0 0 8px #7b4add44}
+.tqf-v84 .tq83-action strong{font-size:13px;line-height:1.2;font-weight:750}
+.tqf-v84 .tq83-action .tq83-i{height:31px;width:31px;color:#6de6ff}
+.tqf-v84 .tq83-action .tq83-action-logo{width:34px;height:34px}
+.tqf-v84 .tq83-panel{border-radius:18px;padding:14px 12px 15px;margin:0 0 12px}
+.tqf-v84 .tq83-panel h2{font-size:20px;line-height:1.16;font-style:normal;gap:9px;margin:0 0 13px}
+.tqf-v84 .tq83-panel h2 .tq83-i{width:25px;height:25px}
+.tqf-v84 .tq83-solutions,.tqf-v84 .tq83-projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.tqf-v84 .tq83-tile,.tqf-v84 .tq83-project-card{
+  min-width:0;min-height:126px;display:flex;flex-direction:column;gap:7px;
+  align-items:center;justify-content:center;padding:12px 8px;border-radius:15px;
+  box-shadow:inset 0 0 13px #104dbe88,0 0 8px #1167d466;
+}
+.tqf-v84 .tq83-tile:last-child,.tqf-v84 .tq83-project-card:last-child{grid-column:1/-1;min-height:110px}
+.tqf-v84 .tq83-tile .tq83-i{width:32px;height:32px}
+.tqf-v84 .tq83-tile strong{font-size:14px;line-height:1.18}
+.tqf-v84 .tq83-tile span{font-size:12px;line-height:1.25}
+.tqf-v84 .tq83-project-title{font-size:13px;gap:4px;flex-wrap:wrap}
+.tqf-v84 .tq83-project-title .tq83-i{width:24px;height:24px}
+.tqf-v84 .tq83-project-text{font-size:12px;line-height:1.3}
+.tqf-v84 .tq83-utility-bar{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;
+  margin:15px 0 0;padding:6px 4px;border-radius:20px;
+}
+.tqf-v84 .tq83-utility-bar>button,.tqf-v84 .tq83-utility-bar>a{
+  grid-column:span 2;min-width:0;min-height:82px;
+  border-right:0;padding:9px 3px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;
+}
+.tqf-v84 .tq83-utility-bar>:nth-child(n+4){grid-column:span 3;border-top:1px solid #22639f66}
+.tqf-v84 .tq83-utility-bar .tq83-i{height:25px;width:25px;margin:0}
+.tqf-v84 .tq83-utility-bar strong,.tqf-v84 .tq83-utility-bar small{font-size:11px;line-height:1.15}
+.tqf-v84 .tqf-overflow{position:absolute;right:0;top:58px;z-index:30}
+@media(max-width:350px){
+ .tqf-v84 .tq84-brand{max-width:155px}
+ .tqf-v84 .tq84-top-actions{gap:4px}
+ .tqf-v84 .tq84-top-actions button{width:33px;height:33px;flex-basis:33px}
+ .tqf-v84 .tq84-name{font-size:25px}
+ .tqf-v84 .tq84-device{right:7%;width:128px;height:192px}
+ .tqf-v84 .tq84-nfc{left:2%;width:180px}
+}
+@media(min-width:700px){
+ .tqf-page.tqf-v84{padding:20px clamp(18px,4vw,38px) 42px}
+ .tqf-v84 .tq84-brand{max-width:315px}
+ .tqf-v84 .tq84-top-actions{gap:10px}
+ .tqf-v84 .tq84-top-actions button{width:43px;height:43px;flex-basis:43px}
+ .tqf-v84 .tq84-identity{
+  display:grid;grid-template-columns:158px minmax(0,1fr);max-width:730px;
+  gap:25px;text-align:left;padding:30px 20px 30px;margin:0 auto;
+ }
+ .tqf-v84 .tq83-avatar.tq84-avatar{height:158px;width:158px}
+ .tqf-v84 .tq84-person{align-items:flex-start}
+ .tqf-v84 .tq84-name{font-size:clamp(30px,4vw,43px);text-align:left}
+ .tqf-v84 .tq84-message{padding:27px 10px 14px}
+ .tqf-v84 .tq84-message h2{font-size:clamp(34px,4.7vw,49px);max-width:710px}
+ .tqf-v84 .tq84-message p{font-size:16px;max-width:560px}
+ .tqf-v84 .tq84-product{width:620px;max-width:100%;height:315px;margin:12px auto 31px}
+ .tqf-v84 .tq84-device{width:202px;height:284px;right:20%;border-radius:33px}
+ .tqf-v84 .tq84-device-screen{top:88px}
+ .tqf-v84 .tq84-nfc{width:320px;height:190px;left:12%;bottom:32px;border-radius:23px}
+ .tqf-v84 .tq84-nfc .tq84-brand-img{max-height:97px}
+ .tqf-v84 .tq83-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+ .tqf-v84 .tq83-action,.tqf-v84 .tq83-action:nth-child(even){min-height:106px}
+ .tqf-v84 .tq83-action strong{font-size:15px}
+ .tqf-v84 .tq83-panel{padding:18px;border-radius:22px}
+ .tqf-v84 .tq83-panel h2{font-size:27px}
+ .tqf-v84 .tq83-solutions,.tqf-v84 .tq83-projects{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+ .tqf-v84 .tq83-tile:last-child,.tqf-v84 .tq83-project-card:last-child{grid-column:auto;min-height:150px}
+ .tqf-v84 .tq83-tile,.tqf-v84 .tq83-project-card{min-height:150px}
+ .tqf-v84 .tq83-tile strong{font-size:19px}
+ .tqf-v84 .tq83-tile span{font-size:15px}
+ .tqf-v84 .tq83-project-title{font-size:18px}
+ .tqf-v84 .tq83-project-text{font-size:14px}
+ .tqf-v84 .tq83-utility-bar{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:20px}
+ .tqf-v84 .tq83-utility-bar>button,.tqf-v84 .tq83-utility-bar>a{grid-column:auto;min-height:98px;padding:10px 6px;border-right:1px solid #3e90bf77}
+ .tqf-v84 .tq83-utility-bar>:nth-child(n+4){grid-column:auto;border-top:0}
+ .tqf-v84 .tq83-utility-bar>:last-child{border:0}
+ .tqf-v84 .tq83-utility-bar .tq83-i{width:32px;height:32px}
+ .tqf-v84 .tq83-utility-bar strong,.tqf-v84 .tq83-utility-bar small{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.tqf-v84 *{transition:none!important;scroll-behavior:auto!important}}

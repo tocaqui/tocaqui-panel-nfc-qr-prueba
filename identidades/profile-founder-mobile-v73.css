@@ -1,0 +1,135 @@
+/*
+ * TOCAQUI V73 · ajustes estrictamente responsivos para Perfil Fundador.
+ * Solo layout / tipografía / márgenes: NO altera colores, datos, botones ni rutas NFC.
+ * Desktop > 760px mantiene íntegramente el diseño V72 aprobado.
+ */
+@media (max-width:760px){
+  body.tqpublic-founder,
+  body.tqpublic-founder > main,
+  body.tqpublic-founder > main > .tqf-page{max-width:100%;width:100%;margin:0}
+  .tqf-page{min-width:0;overflow-x:clip;box-shadow:none}
+  .tqf-page .tqf-dual{grid-template-columns:minmax(0,1fr);gap:13px}
+  .tqf-page .tqf-about,
+  .tqf-page .tqf-business{min-height:0}
+  .tqf-page .tqf-panel{padding:17px}
+  .tqf-page .tqf-panel h2{font-size:20px;line-height:1.2;margin-bottom:12px}
+  .tqf-page .tqf-panel h2 svg{height:27px!important;width:27px!important}
+  .tqf-page .tqf-panel p{font-size:14px;line-height:1.57}
+  .tqf-page .tqf-graphic-small{height:132px;margin-top:8px}
+  .tqf-page .tqf-highlights{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+  .tqf-page .tqf-highlights>div{min-width:0;min-height:104px;padding:10px 6px}
+  .tqf-page .tqf-highlights svg{height:30px;width:30px}
+  .tqf-page .tqf-highlights strong{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+  .tqf-page .tqf-gradient-btn{font-size:14px;min-height:48px}
+  .tqf-page .tqf-action-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+  .tqf-page .tqf-action{height:auto;min-height:92px;padding:11px 7px;gap:9px}
+  .tqf-page .tqf-action svg{height:31px!important;width:31px!important}
+  .tqf-page .tqf-action span{font-size:12.5px;line-height:1.25;overflow-wrap:break-word}
+  .tqf-page .tqf-service-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0}
+  .tqf-page .tqf-service-tile{min-height:104px;padding:13px 10px;gap:9px}
+  .tqf-page .tqf-service-tile svg{width:30px!important;height:30px!important}
+  .tqf-page .tqf-service-tile strong{font-size:13px;line-height:1.32;overflow-wrap:anywhere}
+  .tqf-page .tqf-projects{grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch}
+  .tqf-page .tqf-projects>div:first-child{grid-column:auto;grid-row:auto}
+  .tqf-page .tqf-projects>div:first-child p{max-width:none}
+  .tqf-page .tqf-project-thumb-list{grid-column:auto;grid-row:auto;gap:9px}
+  .tqf-page .tqf-project-thumb{height:108px}
+  .tqf-page .tqf-project-thumb svg{width:37px!important;height:37px!important}
+  .tqf-page .tqf-project-thumb small{font-size:11px}
+  .tqf-page .tqf-projects>.tqf-outline-btn{grid-column:auto;grid-row:auto;width:100%;min-height:44px;font-size:13px;justify-self:stretch}
+  .tqf-page .tqf-bank-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+  .tqf-page .tqf-bank-card{min-width:0;min-height:72px;padding:12px 14px;gap:12px}
+  .tqf-page .tqf-bank-logo{display:inline-flex;align-items:center;justify-content:center;min-width:42px;font-size:26px}
+  .tqf-page .tqf-bank-text strong{font-size:14px;line-height:1.3}
+  .tqf-page .tqf-bank-text small{font-size:12px}
+  .tqf-page .tqf-bank-text b{font-size:14px}
+  .tqf-page .tqf-bank-copy{width:21px!important;height:21px!important}
+  .tqf-page .tqf-panel-heading{align-items:flex-start;gap:0}
+  .tqf-page .tqf-panel-heading p{font-size:12px;margin:0 0 12px}
+  .tqf-page .tqf-contact-row{min-height:56px;padding:10px 12px;gap:12px}
+  .tqf-page .tqf-contact-row>svg:first-child{height:28px!important;width:28px!important}
+  .tqf-page .tqf-contact-row strong{font-size:13px}
+  .tqf-page .tqf-contact-row small{font-size:13px;line-height:1.3}
+  .tqf-page .tqf-contact-row .tqf-small{width:19px!important;height:19px!important}
+  .tqf-page .tqf-nfc{min-height:240px}
+  .tqf-page .tqf-nfc p{max-width:75%}
+  .tqf-page .tqf-nfc-actions{width:65%;gap:10px}
+  .tqf-page .tqf-mini-phone{right:30px;transform:scale(.48)}
+  .tqf-page .tqf-outline-btn{font-size:13px;min-height:44px}
+  .tqf-page .tqf-final-wa{font-size:18px;min-height:62px;line-height:1.22}
+  .tqf-page .tqf-final-wa svg{width:30px!important;height:30px!important}
+  /* This card is also rendered within a private editor: no scrolling/overflow there. */
+  .tqph-preview-sticky .tqf-page{width:100%;max-width:100%}
+}
+@media (max-width:600px){
+  .tqf-page{padding:16px 14px 28px}
+  .tqf-page .tqf-header{gap:7px;align-items:center}
+  .tqf-page .tqf-brand img{width:clamp(148px,49vw,205px);max-height:68px}
+  .tqf-page .tqf-brand>span{margin:-3px 0 0 45px;letter-spacing:.11em;font-size:7.5px;white-space:nowrap}
+  .tqf-page .tqf-head-actions{gap:5px;margin:0}
+  .tqf-page .tqf-head-actions button{width:36px;height:36px;flex:none}
+  .tqf-page .tqf-head-actions button svg{width:19px!important;height:19px!important}
+  .tqf-page .tqf-hero{display:grid;grid-template-columns:1fr;min-height:0;margin:24px 0 0;gap:0}
+  .tqf-page .tqf-hero-intro{display:grid;grid-template-columns:104px minmax(0,1fr);gap:13px;width:100%;align-items:center}
+  .tqf-page .tqf-avatar-ring{width:104px;height:104px;flex:none}
+  .tqf-page .tqf-avatar-ring>span{font-size:40px}
+  .tqf-page .tqf-avatar-ring:after{width:70px;left:15px}
+  .tqf-page .tqf-person{padding-left:13px;min-width:0}
+  .tqf-page .tqf-person h1{font-size:clamp(23px,5.9vw,31px);letter-spacing:-.045em;line-height:1.08;margin:0 0 7px;overflow-wrap:break-word}
+  .tqf-page .tqf-role{font-size:14px;margin-bottom:9px}
+  .tqf-page .tqf-connect-pill{font-size:12px;padding:4px 10px 4px 6px;white-space:nowrap;max-width:100%}
+  .tqf-page .tqf-connect-pill svg{height:23px!important;width:23px!important}
+  /* Maintain both V72 product illustrations as a compact motif below identity, not overlapping the name. */
+  .tqf-page .tqf-mockup-hero{position:relative;top:auto;right:auto;transform:none;opacity:1;display:block;width:100%;height:150px;margin-top:10px;overflow:hidden;pointer-events:none}
+  .tqf-page .tqf-mockup-hero>.tqf-device{position:absolute;transform:rotate(11deg) scale(.59);transform-origin:top right;top:0;right:21px}
+  .tqf-page .tqf-mockup-hero>.tqf-product-card{position:absolute;transform:rotate(-9deg) scale(.75);transform-origin:center;right:135px;bottom:23px}
+  .tqf-page .tqf-hero-lead{font-size:14px;line-height:1.48;font-weight:620;margin:6px 0 15px}
+  .tqf-page .tqf-action-grid{margin:11px 0 15px;gap:8px}
+  .tqf-page .tqf-action{min-height:88px;padding:9px 5px;gap:8px}
+  .tqf-page .tqf-action span{font-size:12px}
+  .tqf-page .tqf-panel{padding:15px;border-radius:14px}
+  .tqf-page .tqf-panel h2{font-size:18px;gap:10px}
+  .tqf-page .tqf-panel p{font-size:14px}
+  .tqf-page .tqf-highlights>div{min-height:105px;padding:9px 5px}
+  .tqf-page .tqf-highlights strong{font-size:11.5px}
+  .tqf-page .tqf-service-tile{min-height:98px}
+  .tqf-page .tqf-service-tile strong{font-size:12.6px}
+  .tqf-page .tqf-project-thumb{height:90px}
+  .tqf-page .tqf-project-thumb svg{width:30px!important;height:30px!important}
+  .tqf-page .tqf-project-thumb small{font-size:9.5px}
+  .tqf-page .tqf-bank-card{padding:11px 13px}
+  .tqf-page .tqf-nfc-actions{width:68%}
+  .tqf-page .tqf-mini-phone{right:24px;transform:scale(.42)}
+  .tqf-page .tqf-footer{margin:2px -14px 0;padding:20px 10px 16px;min-height:113px}
+  .tqf-page .tqf-footer>img{width:228px;max-width:68%;height:55px}
+  .tqf-page .tqf-footer>p{font-size:13px}
+  .tqf-page .tqf-final-wa{width:100%;font-size:17px}
+}
+@media (max-width:375px){
+  .tqf-page{padding:12px 11px 23px}
+  .tqf-page .tqf-brand img{width:150px}
+  .tqf-page .tqf-head-actions button{width:32px;height:32px}
+  .tqf-page .tqf-brand>span{font-size:7px;margin-left:30px}
+  .tqf-page .tqf-hero-intro{grid-template-columns:88px minmax(0,1fr);gap:9px}
+  .tqf-page .tqf-avatar-ring{width:88px;height:88px}
+  .tqf-page .tqf-avatar-ring>span{font-size:34px}
+  .tqf-page .tqf-person{padding-left:9px}
+  .tqf-page .tqf-person h1{font-size:22px}
+  .tqf-page .tqf-role{font-size:12.5px}
+  .tqf-page .tqf-connect-pill{font-size:11px;padding:3px 7px}
+  .tqf-page .tqf-mockup-hero{height:130px}
+  .tqf-page .tqf-mockup-hero>.tqf-device{right:0;transform:rotate(11deg) scale(.54)}
+  .tqf-page .tqf-mockup-hero>.tqf-product-card{right:105px;transform:rotate(-9deg) scale(.66)}
+  .tqf-page .tqf-action{min-height:82px;padding:8px 3px}
+  .tqf-page .tqf-action span{font-size:11.1px}
+  .tqf-page .tqf-highlights{gap:5px}
+  .tqf-page .tqf-highlights strong{font-size:10.4px}
+  .tqf-page .tqf-highlights>div{min-height:102px;padding:7px 3px}
+  .tqf-page .tqf-nfc-actions{width:74%}
+  .tqf-page .tqf-mini-phone{right:4px;transform:scale(.35)}
+  .tqf-page .tqf-final-wa{font-size:15px}
+  .tqf-page .tqf-final-wa svg{width:24px!important;height:24px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .tqf-page .tqf-action:hover{transform:none}
+}

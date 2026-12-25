@@ -12,7 +12,7 @@ async function fixture(t,width,theme,failTemplates=false,allowPrint=false,delayV
  await page.addInitScript(theme=>{localStorage.setItem('tocaqui.appearance',theme);localStorage.setItem('tocaqui_device_credential_v1','a'.repeat(64))},theme);
  await page.route('**/*',async r=>{
   const u=new URL(r.request().url());
-  if(u.hostname==='workshop.test'){const f=path.join(root,u.pathname==='/'?'index.html':u.pathname.slice(1));if(fs.existsSync(f)&&fs.statSync(f).isFile()){if(delayVendor&&u.pathname==='/vendor.js')await new Promise(resolve=>setTimeout(resolve,delayVendor));return r.fulfill({path:f})}}
+  if(u.hostname==='workshop.test'){const f=path.join(root,u.pathname.endsWith('/')?u.pathname.slice(1)+'index.html':u.pathname.slice(1));if(fs.existsSync(f)&&fs.statSync(f).isFile()){if(delayVendor&&u.pathname==='/vendor.js')await new Promise(resolve=>setTimeout(resolve,delayVendor));return r.fulfill({path:f})}}
   if(u.hostname==='unpkg.com'&&u.pathname.includes('babel'))return r.fulfill({path:process.env.BABEL_FIXTURE,contentType:'text/javascript'});
   if(u.hostname==='cdn.tailwindcss.com')return r.fulfill({path:process.env.TAILWIND_FIXTURE,contentType:'text/javascript'});
   if(u.hostname.endsWith('supabase.co')){
@@ -194,4 +194,22 @@ test('Studio loads its local QR decoder only when camera opens without native sc
 test('initial loading screen paints before delayed local application libraries',async t=>{
  const {actions}=await fixture(t,390,'dark',false,false,1800);
  assert.equal(actions.filter(a=>a==='resume').length,1);assert.equal(actions.filter(a=>a==='listCore').length,1);
+});
+test('Studio opens recovered 19 identities in an internal module without loading profiles on home',async t=>{
+ const {page,requests}=await fixture(t,390,'dark');
+ assert.equal(requests.filter(u=>u.includes('/identidades/')).length,0);
+ await page.locator('.dashboard-actions').getByRole('button',{name:/Identidades profesionales/}).click();
+ const frame=page.frameLocator('iframe[title="Identidades profesionales TOCAQUI"]');
+ await frame.getByRole('button',{name:'19 diseños originales',exact:true}).waitFor({timeout:12000});
+ assert.equal(await frame.locator('.identity-option').count(),19);
+ await frame.getByRole('searchbox',{name:'Buscar diseño'}).fill('fotografía');
+ assert.equal(await frame.locator('.identity-option').count(),1);
+ await frame.locator('.identity-option').first().click();
+ const dialog=frame.getByRole('dialog',{name:/Vista previa Fotografía/});await dialog.waitFor();
+ assert.equal(await dialog.locator('.tqv78-card').count(),1);
+ await dialog.getByRole('button',{name:'Cerrar',exact:true}).click();
+ assert.equal(await dialog.count(),0);
+ await frame.getByRole('button',{name:'Gestionar perfiles',exact:true}).click();
+ await frame.getByRole('heading',{name:'Acceso a perfiles recuperados'}).waitFor({timeout:8000});
+ assert.equal(await frame.getByRole('link',{name:'Ver perfil recuperado ↗'}).getAttribute('href'),'https://workshop.test/perfil/?slug=abraham-gonzalez');
 });

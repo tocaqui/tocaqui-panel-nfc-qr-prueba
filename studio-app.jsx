@@ -1245,6 +1245,7 @@ const resetTestInventory = async () => {
                     { id: 'batch', label: 'Generar Lote A4', icon: 'fa-layer-group' },
                     { id: 'qrs', label: 'Gestión de Tarjetas', icon: 'fa-qrcode' },
                     { id: 'clients', label: 'Directorio Clientes', icon: 'fa-users' },
+                    { id: 'identidades', label: 'Identidades profesionales', icon: 'fa-id-card' },
                     { id: 'templates', label: 'Biblioteca Plantillas', icon: 'fa-swatchbook' },
                     { id: 'print', label: 'Estudio Impresión A4', icon: 'fa-print' },
                     { id: 'settings', label: 'Configuración & APIs', icon: 'fa-sliders' }
@@ -1340,7 +1341,7 @@ const resetTestInventory = async () => {
                                 </button>
                             )}
                         </div>
-                        <h2 className="font-bold text-white">Estaciones de trabajo</h2><div className="dashboard-actions grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                        <h2 className="font-bold text-white">Estaciones de trabajo</h2><div className="dashboard-actions grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"><button type="button" onClick={()=>setAdminTab('identidades')} className="glass-panel p-5 rounded-2xl text-left border border-blue-500/20"><div className="w-10 h-10 bg-blue-600/20 text-blue-400 rounded-xl flex items-center justify-center text-lg"><i className="fa-solid fa-id-card"/></div><h3 className="font-bold text-white text-base">Identidades profesionales</h3><p className="text-xs text-slate-400 mt-1">Perfiles digitales y diseños recuperados.</p></button>
                             <button
                                 onClick={() => setAdminTab('batch')}
                                 className="glass-panel p-5 rounded-2xl text-left border border-blue-500/20 hover:border-blue-500/50 transition-all group"
@@ -5546,6 +5547,7 @@ const resetTestInventory = async () => {
                                         {(adminTab === 'clients' || adminTab === 'client-detail') && <StableClientView />}
                                         {templatesReady && adminTab === 'templates' && TemplatesView()}
                                         {templatesReady && adminTab === 'print' && <StablePrintView />}
+                                        {adminTab === 'identidades' && <div className="studio-identity-container"><BackToDashboardButton label="Volver al taller"/><iframe title="Identidades profesionales TOCAQUI" src="/identidades/" className="studio-identity-frame" loading="lazy" referrerPolicy="same-origin" /></div>}
                                         {adminTab === 'settings' && <StableSettingsView />}
                                     </div>
                                 </main>
