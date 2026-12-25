@@ -1,0 +1,1 @@
+Official SVG assets copied without path edits from Lucide v0.468.0, https://github.com/lucide-icons/lucide/tree/0.468.0/icons . ISC license in LICENSE. Icon colors assigned at render time via CSS masks. Existing brand/social SVGs in ../social are retained unchanged.

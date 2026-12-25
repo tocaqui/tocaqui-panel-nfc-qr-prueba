@@ -1,0 +1,71 @@
+/* Shared booking module, isolated from global legacy panel forms. */
+dialog.tq-booking{--bk-bg:#101b2c;--bk-raised:#192d45;--bk-line:#374e69;--bk-ink:#eaf3fe;--bk-muted:#afc1d8;--bk-accent:#316dcc;box-sizing:border-box!important;color-scheme:dark!important;width:min(850px,calc(100vw - 26px))!important;max-width:850px!important;max-height:calc(100dvh - 24px)!important;margin:auto!important;padding:0!important;background:var(--bk-bg)!important;color:var(--bk-ink)!important;border:1px solid #4e6685!important;border-radius:16px!important;overflow:auto!important;overscroll-behavior:contain;box-shadow:0 18px 60px #02071499;font-family:system-ui,sans-serif!important;font-size:14px;line-height:1.45}
+dialog.tq-booking::backdrop{background:#060c1bd0}
+dialog.tq-booking *,dialog.tq-booking *::before,dialog.tq-booking *::after{box-sizing:border-box}
+dialog.tq-booking [hidden]{display:none!important}
+dialog.tq-booking .bk-head{position:sticky;z-index:5;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#17283e!important;padding:18px 23px!important;border-bottom:1px solid var(--bk-line)}
+dialog.tq-booking h2{font-size:24px!important;line-height:1.15;margin:4px 0!important;color:var(--bk-ink)!important}
+dialog.tq-booking h3{font-size:20px!important;margin:0 0 8px!important;line-height:1.25;color:var(--bk-ink)!important}
+dialog.tq-booking .bk-kicker{color:#a5cbfa;font-size:10px;letter-spacing:.1em;font-weight:750}
+dialog.tq-booking .bk-body{padding:22px 23px 26px!important;width:100%!important;max-width:none!important;min-width:0!important}
+dialog.tq-booking .bk-message{padding:12px 23px 0;color:#b3dfff;font-size:13px;font-weight:700}
+dialog.tq-booking .bk-message:empty{display:none}dialog.tq-booking .bk-message[data-error=true]{color:#ffb6aa}
+dialog.tq-booking .bk-heading{margin:14px 0 17px}
+dialog.tq-booking .bk-muted{color:var(--bk-muted)!important;font-size:13px;line-height:1.55;margin:5px 0 14px}
+dialog.tq-booking :is(section,form,label){background:transparent!important;border:0!important;box-shadow:none!important;color:var(--bk-ink)!important;margin:0!important;min-width:0;max-width:100%}
+dialog.tq-booking .bk-section{padding:21px 0!important;border-top:1px solid var(--bk-line)!important;margin:15px 0!important}
+dialog.tq-booking button,dialog.tq-booking a.bk-button,.bk-public-entry button,.bk-owner-toast button{appearance:none!important;background:#223b58!important;color:#edf5ff!important;border:1px solid #496682!important;border-radius:8px!important;font-size:13px!important;font-weight:650;line-height:1.35;padding:10px 13px!important;min-height:44px!important;cursor:pointer;max-width:100%;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;box-shadow:none!important}
+dialog.tq-booking .bk-button.primary,.bk-public-entry .bk-button.primary,.bk-owner-toast .bk-button.primary{background:#316dcc!important;border-color:#618bd0!important;color:white!important}
+dialog.tq-booking .bk-button.danger{background:#69343e!important;border-color:#a76770!important}
+dialog.tq-booking .bk-button,.bk-owner-toast button{margin:5px 6px 5px 0}
+dialog.tq-booking .bk-close{margin:0;flex:none}
+dialog.tq-booking .bk-link{background:transparent!important;border:0!important;color:#a6d3ff!important;padding:4px 0!important;justify-content:flex-start;display:block;margin:0 0 10px!important}
+dialog.tq-booking .bk-info{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid var(--bk-line)}
+dialog.tq-booking .bk-info small{color:var(--bk-muted);font-size:12px}dialog.tq-booking .bk-info strong{color:var(--bk-ink);overflow-wrap:anywhere}
+dialog.tq-booking .bk-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:15px 0}
+dialog.tq-booking .bk-metrics .bk-info{border:0;border-right:1px solid var(--bk-line)}dialog.tq-booking .bk-metrics .bk-info:last-child{border:0}
+dialog.tq-booking .bk-metrics strong{font-size:24px}
+dialog.tq-booking .bk-tabs,.bk-day-head{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+dialog.tq-booking .bk-tabs button[aria-pressed=true],dialog.tq-booking button[aria-pressed=true]{background:#365b87!important;border-color:#7ca8d7!important}
+dialog.tq-booking .bk-day-head{margin:14px 0;justify-content:space-between}
+dialog.tq-booking .bk-day-head strong{flex:1;min-width:100px}
+dialog.tq-booking .bk-list-button{width:100%!important;display:flex!important;align-items:center;justify-content:space-between!important;text-align:left;padding:13px 0!important;margin:0!important;border:0!important;border-bottom:1px solid var(--bk-line)!important;border-radius:0!important;background:transparent!important;gap:12px;min-height:55px!important;color:var(--bk-ink)!important}
+dialog.tq-booking .bk-list-button strong,dialog.tq-booking .bk-list-button small{display:block;overflow-wrap:anywhere}
+dialog.tq-booking .bk-list-button small{color:var(--bk-muted);margin-top:5px;font-size:12px}
+dialog.tq-booking .bk-status{font-size:11px;padding:4px 7px;border-radius:5px;background:#324a65;color:#e7efff;flex:none}
+dialog.tq-booking .bk-status[data-state=pending]{background:#513722;color:#ffdbac}
+dialog.tq-booking .bk-status[data-state=confirmed]{background:#173d36;color:#b8efd0}
+dialog.tq-booking .bk-form{display:grid!important;gap:16px!important;padding:0!important;margin:19px 0 0!important;max-width:650px!important}
+dialog.tq-booking .bk-field,dialog.tq-booking .bk-label{display:grid!important;gap:7px;font-size:13px!important;color:#ccdbed!important;font-weight:650}
+html body dialog.tq-booking :is(input:not([type=checkbox]),textarea){appearance:none!important;background:#192d45!important;color:#eaf4ff!important;border:1px solid #496682!important;border-radius:8px!important;min-height:48px!important;padding:11px!important;font-size:16px!important;width:100%!important;box-shadow:none!important;color-scheme:dark!important}
+dialog.tq-booking input::placeholder{color:#9db2ca!important}
+dialog.tq-booking .bk-consent{display:flex!important;align-items:flex-start;gap:10px;font-size:12px}
+dialog.tq-booking .bk-consent input{appearance:auto!important;accent-color:#4c8de6;min-height:18px!important;width:18px!important;min-width:18px!important;padding:0!important}
+dialog.tq-booking .bk-choice-list{padding:6px 0;border-bottom:1px solid var(--bk-line)}
+dialog.tq-booking .bk-choice-item,dialog.tq-booking .bk-select{display:flex!important;width:100%!important;justify-content:flex-start!important}
+dialog.tq-booking .bk-calendar{margin:15px 0;max-width:520px}
+dialog.tq-booking .bk-calendar-nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+dialog.tq-booking .bk-calendar-nav strong{text-transform:capitalize}
+dialog.tq-booking .bk-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--bk-line);border-radius:9px;overflow:hidden}
+dialog.tq-booking .bk-weekday{display:block;text-align:center;padding:7px 0;color:var(--bk-muted);font-size:11px;background:#17263e}
+dialog.tq-booking .bk-day{padding:4px 1px!important;min-width:0!important;min-height:43px!important;border:0!important;border-top:1px solid var(--bk-line)!important;border-right:1px solid var(--bk-line)!important;border-radius:0!important;background:#192b43!important}
+dialog.tq-booking .bk-day[data-selected=true]{background:#2f6199!important;box-shadow:inset 0 0 0 2px #9cd0fa!important}
+dialog.tq-booking .bk-day[data-outside=true],dialog.tq-booking button:disabled{opacity:.45}
+dialog.tq-booking .bk-timegroup{background:#18283e!important;border:1px solid var(--bk-line)!important;border-radius:9px!important;margin:11px 0!important;padding:0!important;overflow:hidden;color:var(--bk-ink)!important}
+dialog.tq-booking .bk-timegroup summary{display:block!important;background:#22374f!important;padding:13px 16px!important;cursor:pointer;min-height:44px!important;color:var(--bk-ink)!important}
+dialog.tq-booking .bk-timegroup .bk-list-button{padding:12px!important}
+dialog.tq-booking .bk-timegrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:11px}
+dialog.tq-booking .bk-time{background:#193b34!important;border-color:#3f6d59!important;color:#c5f1d5!important;padding:7px 3px!important}
+dialog.tq-booking .bk-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+dialog.tq-booking .bk-weekdays button{padding:7px 3px!important;min-width:0}
+dialog.tq-booking .bk-confirm{border:1px solid #795161;background:#3a283e;padding:13px;border-radius:8px;margin:12px 0}
+.bk-public-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px;border-radius:10px;background:#19314e;color:#eaf5ff;margin:14px auto;max-width:1100px}
+.bk-public-entry strong,.bk-public-entry small{display:block}.bk-public-entry small{color:#b9d1e7;font-size:12px;margin-top:3px}
+.bk-public-entry .bk-button{flex:none}
+.bk-owner-toast{position:fixed;right:14px;bottom:max(16px,env(safe-area-inset-bottom));z-index:9999;width:min(400px,calc(100vw - 28px));background:#213a56!important;color:#eff7ff!important;border:1px solid #7294b9;border-radius:12px;padding:14px;display:flex;flex-wrap:wrap;gap:5px;box-shadow:0 10px 35px #0007}
+.bk-owner-toast strong{flex:1;min-width:140px}.bk-owner-toast button{min-height:38px!important;margin:0}
+@media(max-width:700px){dialog.tq-booking{width:calc(100vw - 18px)!important;max-height:calc(100dvh - 18px)!important}dialog.tq-booking .bk-head{padding:15px 16px!important}dialog.tq-booking .bk-body{padding:18px 16px 24px!important}dialog.tq-booking .bk-message{padding-inline:16px}dialog.tq-booking .bk-timegrid{grid-template-columns:repeat(3,minmax(0,1fr))}dialog.tq-booking .bk-weekdays{gap:3px}dialog.tq-booking .bk-weekdays button{font-size:11px!important}.bk-public-entry{margin:12px 14px}}
+
+dialog.tq-booking .bk-specialties{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+
+dialog.tq-booking .bk-settings-menu{display:flex;flex-wrap:wrap;gap:5px;border-bottom:1px solid var(--bk-line);padding:8px 0 14px;margin-bottom:15px}dialog.tq-booking .bk-settings-menu .bk-button{flex:1 1 calc(33% - 6px);margin:0;padding:7px 8px!important;min-height:41px!important}

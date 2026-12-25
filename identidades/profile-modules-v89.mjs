@@ -1,3 +1,4 @@
+import {openProfileBooking} from './profile-booking.mjs';
 import {profileInteraction} from './identity-data.mjs';
 /** TOCAQUI V89 · módulos comerciales reutilizables para cualquier rubro.
  * No redefine el diseño principal ni fabrica enlaces. Todo desactivado por defecto.
@@ -115,6 +116,7 @@ export function attachOptionalModules(container,info={},slug,options={}){
     event('share');try{if(navigator.share){await navigator.share({title:(info.name||info.display_name||'Perfil')+' · TOCAQUI',url});return}}catch(err){if(err?.name==='AbortError')return}
     try{await navigator.clipboard.writeText(url);notify(root,'Enlace listo para compartir')}catch{notify(root,'Enlace: '+url)}return;
   }
+  if(action==='booking'&&!demo&&openProfileBooking(info,root.querySelector('[data-rubro]')?.dataset.rubro||'')){e.preventDefault();event(action);return}
   if(['booking','portfolio','wallet'].includes(action))event(action);
  });
  root.querySelector('[data-tq89-form]')?.addEventListener('submit',async e=>{

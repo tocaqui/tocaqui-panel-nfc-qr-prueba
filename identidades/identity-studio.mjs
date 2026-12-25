@@ -1,3 +1,5 @@
+import {openDemoBooking} from './profile-booking.mjs';
+import {sectorFor,sectorIcon} from './sector-actions.mjs';
 import {SERIES_19} from './profession-series-v78.mjs';
 import {referenceSeriesMarkup} from './profession-series-card-v78.mjs';
 import {mountProfileHub} from './profile-hub.mjs';
@@ -17,19 +19,19 @@ function chrome(){
 function preview(t){
  if(dialog?.open)dialog.close();
  dialog=document.createElement('dialog');dialog.className='identity-modal';dialog.setAttribute('aria-label','Vista previa '+t.name);
- dialog.innerHTML='<header><div><strong>'+E(t.name)+'</strong><div class="identity-muted">Vista de diseño · sin datos de clientes</div></div><button type="button" aria-label="Cerrar">×</button></header><div class="identity-modal-body"></div>';
+ dialog.innerHTML='<header><div><strong>'+E(t.name)+'</strong><div class="identity-muted">Vista de diseño · agenda interactiva de ejemplo</div></div><button type="button" aria-label="Cerrar">×</button></header><div class="identity-modal-body"></div>';
  document.body.append(dialog);dialog.querySelector('button[aria-label=Cerrar]').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{dialog.remove();dialog=null},{once:true});
  dialog.querySelector('.identity-modal-body').innerHTML=referenceSeriesMarkup({display_name:'Nombre del profesional',headline:t.name,presentationVariant:'profession-v77'},t.id,{preview:true});
  // Gallery is intentionally visual, without opening dummy contact actions.
- dialog.querySelector('.identity-modal-body').addEventListener('click',e=>{if(e.target.closest('a,button'))e.preventDefault()});
+ dialog.querySelector('.identity-modal-body').addEventListener('click',e=>{const control=e.target.closest('a,button');if(control){e.preventDefault();if(control.dataset.proAction==='booking')openDemoBooking(t.id)}});
  dialog.showModal();
 }
 function gallery(body){
  body.innerHTML='<input class="identity-search" type="search" aria-label="Buscar diseño" placeholder="Buscar profesión o rubro"><div class="identity-grid" id="identity-grid"></div>';
  const input=body.querySelector('input'),grid=body.querySelector('#identity-grid');
  const render=()=>{const q=input.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const shown=SERIES_19.filter(t=>[t.name,t.category,t.hero].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q));
- grid.replaceChildren();for(const t of shown){const b=document.createElement('button');b.className='identity-option';b.type='button';b.style.setProperty('--accent',t.accent);b.innerHTML='<i aria-hidden="true"></i><span><strong>'+E(t.name)+'</strong><small>'+E(t.hero)+'</small></span><span aria-hidden="true">›</span>';b.onclick=()=>preview(t);grid.append(b)}
+ grid.replaceChildren();for(const t of shown){const b=document.createElement('button');b.className='identity-option';b.type='button';b.style.setProperty('--accent',t.accent);b.innerHTML='<img class="identity-sector-glyph" src="'+sectorIcon(t.id)+'" alt=""><span><strong>'+E(t.name)+'</strong><small>'+E(t.hero)+'</small></span><span aria-hidden="true">›</span>';b.onclick=()=>preview(t);grid.append(b)}
  if(!shown.length){const p=document.createElement('p');p.className='identity-muted';p.textContent='No hay diseños con esa búsqueda.';grid.append(p)}};input.oninput=render;render();
 }
 function login(body,message=''){

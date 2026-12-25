@@ -2,7 +2,9 @@
  * Maquetas: textos/galería/specialties de ejemplo SOLO con options.preview===true.
  * Publicación: nada se hace pasar por experiencia, servicio o reseña real sin configurar.
  */
+import {PROFILE_CATEGORIES} from './profile-categories.mjs';
 import {referenceTemplateFor} from './profession-series-v78.mjs';
+import {sectorFor,sectorIcon,bookingTarget} from './sector-actions.mjs';
 import {brandIcon} from './social-brand-v79.mjs';
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanHex=s=>/^#[a-fA-F0-9]{6}$/.test(String(s||''))?String(s):'';
@@ -48,13 +50,16 @@ const glyphs={
  calculator:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M7 7h10M8 12h2m4 0h2M8 16h2m4 0h2"/>',
  home:'<path d="M2 12 12 3l10 9v9H2v-9Zm6 9v-8h8v8"/>'
 };
-const icon=(key,extra='')=>'<svg class="tqv78-icon '+extra+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+(glyphs[key]||glyphs.spark)+'</svg>';
+const legacyIcon=(key,extra='')=>'<svg class="tqv78-icon '+extra+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+(glyphs[key]||glyphs.spark)+'</svg>';
+const official={person:'user-round',share:'share-2',qr:'qr-code',more:'ellipsis',dots:'ellipsis',phone:'phone',mail:'mail',booking:'calendar-days',website:'globe',map:'map-pin',contact:'contact',gallery:'images',services:'layers',spark:'sparkles',star:'star',check:'check',camera:'camera',music:'music',activity:'activity',book:'book-open',building:'building-2',shop:'store',scissors:'scissors',sparkles:'sparkles',chef:'chef-hat',zap:'zap',signal:'radio-tower',wrench:'wrench',heart:'heart-handshake',scale:'scale',calculator:'calculator',home:'house'};
+const mask=(src,extra='')=>'<span aria-hidden="true" class="tqv78-icon tq-sector-icon '+extra+'" style="--tq-icon:url('+src+')"></span>';
+const icon=(key,extra='')=>brandIcon(key,'tqv78-icon '+extra)||(official[key]?mask('/identidades/assets/icons/'+official[key]+'.svg',extra):legacyIcon(key,extra));
 const strip=x=>String(x||'').trim();
 const validList=(s,max)=>Array.isArray(s)?s.map(strip).filter(Boolean).slice(0,max):[];
 const actionIcon=x=>({booking:'booking',whatsapp:'whatsapp',website:'website',gallery:'gallery',map:'map',services:'services',share:'share',vcard:'contact'}[x]||x);
 export function referenceSeriesMarkup(info,categoryId,options={}){
  const t=referenceTemplateFor(categoryId);if(!t)return '';
- const preview=options.preview===true;
+ const preview=options.preview===true,sector=sectorFor(categoryId);const sectorGlyph=sector?mask(sectorIcon(categoryId)):icon(t.icon);
  const c=info?.presentationContent||info?.presentation_content||{};
  const name=strip(info?.name||info?.display_name)||(preview?'Nombre del profesional':'Profesional');
  const title=strip(info?.headline)||(preview?t.category:t.name);
@@ -62,17 +67,17 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
  const intro=strip(c.professionIntro||info?.intro)||(preview?t.hero:'');
  const about=strip(c.professionAbout||info?.intro)||(preview?t.hero:'');
  const accent=cleanHex(info?.accent||info?.accent_color)||t.accent;
- const phone=strip(info?.phone),email=strip(info?.email),whatsapp=strip(info?.whatsapp||phone);
+ const phone=strip(info?.phone),email=strip(info?.email),whatsapp=/^\+?[0-9 ().-]{8,24}$/.test(strip(info?.whatsapp||phone))&&strip(info?.whatsapp||phone).replace(/\D/g,'').length>=8?strip(info?.whatsapp||phone):'';
  const web=safeLink(info?.website),booking=safeLink(info?.bookingUrl||info?.booking_url),address=strip(info?.address);
  const portrait=safePhoto(info?.portraitPath||info?.portrait_path);
  const galleryPaths=Array.isArray(info?.galleryPaths||info?.gallery_paths)?(info.galleryPaths||info.gallery_paths).map(safePhoto).filter(Boolean).slice(0,6):[];
- const serviceTitles=validList(c.professionServices,4);if(preview&&!serviceTitles.length)serviceTitles.push(...t.services);
+ const serviceTitles=validList(c.professionServices,4);if(preview&&!serviceTitles.length)serviceTitles.push(...(sector?.services||t.services));
  const specialties=validList(c.professionSpecialties,4);if(preview&&!specialties.length)specialties.push(...t.specialties);
  const galleryTitles=validList(c.professionGalleryTitles,6);
  const galleryVisible=preview||galleryPaths.length>0;
  const hours=strip(c.professionHours||(info?.details||{}).hours)||(preview?'Consulta la disponibilidad antes de reservar.':'');
  const review=strip(c.professionReviewQuote),reviewName=strip(c.professionReviewAuthor),reviewScore=Number(c.professionReviewScore);
- const mainCTA=strip(c.professionPrimaryCta)||(t.cta);
+ const mainCTA=strip(c.professionPrimaryCta)||(t.cta);const agendaLabel=sector?.label||'Consultar disponibilidad';const agendaReady=!!booking;const agendaAction=preview||agendaReady||whatsapp;
  const quick=t.quick.map(([label,kind],i)=>({label:strip(c.professionQuickLabels?.[i])||label,kind}));
  const accentStyle='--tqv78-accent:'+accent+';--tqv78-second:'+t.secondary+';';
  const social=info?.socials||info?.social_links||{};
@@ -80,15 +85,15 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
  ['Instagram','instagram',!!safeLink(social.instagram),safeLink(social.instagram)],['Facebook','facebook',!!safeLink(social.facebook),safeLink(social.facebook)],
  ['TikTok','tiktok',!!safeLink(social.tiktok),safeLink(social.tiktok)],['LinkedIn','linkedin',!!safeLink(social.linkedin),safeLink(social.linkedin)],['YouTube','youtube',!!safeLink(social.youtube),safeLink(social.youtube)],
  ['Spotify','spotify',!!safeLink(social.spotify),safeLink(social.spotify)],['X','x',!!safeLink(social.x),safeLink(social.x)]];
- const navActions=[['WhatsApp','whatsapp'],['Llamar','phone'],['Correo','mail'],[mainCTA,t.action],['Ubicación','map'],['Compartir perfil','share']];
+ const navActions=[['WhatsApp','whatsapp',!!whatsapp],['Llamar','phone',!!phone],['Correo','mail',!!email],[t.action==='booking'&&!preview&&!agendaReady?'Consultar disponibilidad':mainCTA,t.action,t.action==='booking'?agendaAction:t.action==='website'?!!web:!!whatsapp],['Ubicación','map',!!address],['Compartir perfil','share',true]].filter(x=>preview||x[2]);
  const avatar=portrait?'<img src="'+E(portrait)+'" alt="Fotografía de '+E(name)+'" loading="eager">':'<span class="tqv78-initial">'+E(name.charAt(0).toUpperCase())+'</span>';
  const header='<header class="tqv78-head"><div class="tqv78-brand"><img src="'+logo+'" alt="TOCAQUI" width="200" height="58"></div><div class="tqv78-head-tools">'+
  [['share','Compartir perfil'],['qr','Mostrar QR'],['more','Más opciones']].map(([kind,label])=>'<button type="button" data-pro-action="'+kind+'" aria-label="'+label+'">'+icon(kind)+'</button>').join('')+'</div></header>';
- const hero='<section class="tqv78-hero"><div class="tqv78-identity"><div class="tqv78-avatar">'+avatar+'<i aria-hidden="true"></i></div><div class="tqv78-title"><p class="tqv78-kicker">'+E(t.category)+'</p><h1>'+E(name)+'</h1><p>'+E(title)+E(businessLabel)+'</p><span class="tqv78-subject">'+icon(t.icon)+' Servicios profesionales</span></div></div><div class="tqv78-hero-art"><div class="tqv78-device"><img class="tqv78-mock-official" src="'+logo+'" alt="TOCAQUI" loading="lazy"></div><div class="tqv78-nfc"><img class="tqv78-mock-official" src="'+logo+'" alt="TOCAQUI" loading="lazy"></div></div></section>';
- const actions='<nav class="tqv78-actions" aria-label="Acciones de la tarjeta">'+navActions.map(([label,kind],i)=>'<button type="button" data-pro-action="'+E(kind)+'" class="tqv78-action '+(i===3?'tqv78-action-special':'')+'">'+icon(actionIcon(kind))+'<span>'+E(label)+'</span></button>').join('')+'</nav>';
+ const hero='<section class="tqv78-hero"><div class="tqv78-identity"><div class="tqv78-avatar">'+avatar+'<i aria-hidden="true"></i></div><div class="tqv78-title"><p class="tqv78-kicker">'+E(t.category)+'</p><h1>'+E(name)+'</h1><p>'+E(title)+E(businessLabel)+'</p><span class="tqv78-subject">'+sectorGlyph+' Servicios profesionales</span></div></div><div class="tqv78-hero-art"><div class="tqv78-device"><img class="tqv78-mock-official" src="'+logo+'" alt="TOCAQUI" loading="lazy"></div><div class="tqv78-nfc"><img class="tqv78-mock-official" src="'+logo+'" alt="TOCAQUI" loading="lazy"></div></div></section>';
+ const actions='<nav class="tqv78-actions" aria-label="Acciones de la tarjeta">'+navActions.map(([label,kind],i)=>'<button type="button" data-pro-action="'+E(kind)+'" class="tqv78-action '+(kind===t.action?'tqv78-action-special':'')+'">'+icon(actionIcon(kind))+'<span>'+E(label)+'</span></button>').join('')+'</nav>';
  const aboutCard='<section class="tqv78-panel tqv78-about"><div class="tqv78-about-text"><h2>'+icon('person')+' Sobre mí</h2><p>'+E(about||(preview?t.hero:'Contáctame para conocer mi experiencia y servicios.'))+'</p></div><div class="tqv78-about-visual">'+
- (galleryPaths[0]?'<img src="'+E(galleryPaths[0])+'" alt="Trabajo de '+E(name)+'" loading="lazy">':'<div class="tqv78-visual-symbol">'+icon(t.icon)+'</div>')+'</div></section>';
- const serviceContent=serviceTitles.length?serviceTitles.map((s,i)=>'<article class="tqv78-service-card">'+icon(i===0?t.icon:i===1?'spark':i===2?'services':'check')+'<strong>'+E(s)+'</strong></article>').join(''):
+ (galleryPaths[0]?'<img src="'+E(galleryPaths[0])+'" alt="Trabajo de '+E(name)+'" loading="lazy">':'<div class="tqv78-visual-symbol">'+sectorGlyph+'</div>')+'</div></section>';
+ const serviceContent=serviceTitles.length?serviceTitles.map((s,i)=>'<article class="tqv78-service-card">'+(i===0?sectorGlyph:icon(i===1?'spark':i===2?'services':'check'))+'<strong>'+E(s)+'</strong></article>').join(''):
  '<p class="tqv78-empty">Consulta los servicios disponibles directamente con este profesional.</p>';
  const services='<section class="tqv78-panel" id="tqp-servicios"><h2>'+icon('services')+' '+E(t.section)+'</h2><div class="tqv78-services-grid">'+serviceContent+'</div></section>';
  const gallery=galleryVisible?'<section class="tqv78-panel tqv78-gallery-panel" id="tqp-galeria"><div class="tqv78-panel-title"><h2>'+icon('gallery')+' '+E(t.portfolioLabel)+'</h2><span>'+ (galleryPaths.length?'Fotografías reales':'Vista ilustrativa')+'</span></div><div class="tqv78-gallery-grid">'+
@@ -97,12 +102,17 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
  '</div></section>':'';
  const specialtiesHTML=specialties.length?'<section class="tqv78-panel tqv78-specialty"><h2>'+icon('spark')+' '+E(t.specialtiesLabel)+'</h2><div>'+specialties.map(s=>'<span>'+icon('check')+' '+E(s)+'</span>').join('')+'</div></section>':'';
  const hoursHTML=hours?'<div class="tqv78-hours">'+icon('booking')+' '+E(hours)+'</div>':'';
- const quickItems=t.quick.map(([name,kind],i)=>({label:strip(c.professionQuickLabels?.[i])||name,kind}));
+ const quickItems=t.quick.map(([name,kind],i)=>({label:kind==='booking'&&!preview&&!agendaReady?'Consultar disponibilidad':strip(c.professionQuickLabels?.[i])||name,kind})).filter(x=>preview||({booking:agendaAction,website:!!web,whatsapp:!!whatsapp,map:!!address,gallery:galleryPaths.length>0,services:serviceTitles.length>0}[x.kind]));
  const quickSection='<section class="tqv78-panel tqv78-quick-panel"><h2>'+icon('spark')+' Accesos rápidos</h2><div class="tqv78-quick-grid">'+quickItems.map(({label,kind},i)=>
  '<button type="button" data-pro-action="'+E(kind)+'" class="'+(i===0?'featured':'')+'">'+icon(actionIcon(kind))+'<strong>'+E(label)+'</strong></button>').join('')+'</div></section>';
 
+ const agendaSection=agendaAction?'<section class="tq-sector-agenda"><div class="tq-sector-agenda-icon">'+icon('booking')+'</div><div><h2>'+E(agendaLabel)+'</h2><p>'+E(preview||bookingTarget(booking)?'Selecciona servicio, profesional y horario.':booking?'Consulta la agenda publicada por el profesional.':'Consulta los horarios directamente con el profesional.')+'</p></div><button type="button" data-pro-action="booking">'+E(preview||agendaReady?'Ver agenda':'Consultar')+' <span aria-hidden="true">›</span></button></section>':'';
  const reviews=review?'<section class="tqv78-panel tqv78-review"><h2>'+icon('star')+' Opiniones de clientes</h2><div class="tqv78-review-content">'+(reviewScore>=1&&reviewScore<=5?'<strong>★ '+E(String(reviewScore))+' / 5</strong>':'')+'<blockquote>“'+E(review)+'”'+(reviewName?'<cite>'+E(reviewName)+'</cite>':'')+'</blockquote></div></section>':
  (preview?'<section class="tqv78-panel tqv78-review tqv78-empty-review"><h2>'+icon('star')+' Opiniones de clientes</h2><p>Agrega una reseña real, autorizada y verificable para mostrarla aquí.</p></section>':'');
+ const detailValues=info?.details||info?.detail_fields||{};
+ const categoryFields=(PROFILE_CATEGORIES.find(x=>x.id===categoryId)?.fields||[]).filter(x=>x.id!=='hours');
+ const detailRows=categoryFields.filter(x=>preview||strip(detailValues[x.id])).map(x=>'<div class="tq-sector-detail"><span>'+E(x.label)+'</span><strong>'+E(strip(detailValues[x.id])||'Por configurar')+'</strong></div>').join('');
+ const professionalDetails=detailRows?'<section class="tqv78-panel tq-sector-details"><h2>'+icon('contact')+' Información profesional</h2>'+detailRows+'</section>':'';
  const contactItems=[phone?'<button type="button" data-pro-action="phone">'+icon('phone')+' '+E(phone)+'</button>':'',email?'<button type="button" data-pro-action="mail">'+icon('mail')+' '+E(email)+'</button>':'',address?'<button type="button" data-pro-action="map">'+icon('map')+' '+E(address)+'</button>':''].filter(Boolean);
  const contact='<div class="tqv78-bottom-grid"><section class="tqv78-panel tqv78-contact"><h2>'+icon('contact')+' Contacto directo</h2>'+ (contactItems.length?contactItems.join(''):'<p>Información de contacto disponible al configurar la ficha.</p>')+'</section>'+
  '<section class="tqv78-panel tqv78-social"><h2>'+icon('share')+' Redes y plataformas</h2><div class="tqv78-social-buttons">'+socials.filter(x=>preview||x[2]).map(([label,kind,active,href])=>href?'<a href="'+E(href)+'" target="_blank" rel="noopener noreferrer" title="'+E(label)+'" aria-label="'+E(label)+'">'+(brandIcon(kind,'tqv78-icon')||icon(kind))+'</a>':'<button type="button" title="'+E(label)+'" aria-label="'+E(label)+'" class="'+(!active?'tqv78-disabled':'')+'" '+(!active?'disabled':'data-pro-action="'+kind+'"')+'>'+(brandIcon(kind,'tqv78-icon')||icon(kind))+'</button>').join('')+'</div>'+
@@ -111,5 +121,5 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
  '<button type="button" class="tqv78-final-cta" data-pro-action="'+E(t.action)+'">'+icon(actionIcon(t.action))+' '+E(mainCTA)+' →</button>';
  return '<article class="tqv78-card tqv78-look-'+E(t.look)+' tqv78-rubro-'+E(categoryId)+'" data-profession-profile data-preview="'+(preview?'1':'0')+'" data-rubro="'+E(categoryId)+'" style="'+accentStyle+'">'+
  (preview?'<div class="tqv78-demo-warning">DISEÑO DE REFERENCIA · '+E(t.name)+' · Datos ilustrativos, no publicados</div>':'')+
- '<div class="tqv78-glow"></div>'+header+hero+'<p class="tqv78-intro">'+E(intro||'Presentación profesional y servicios de contacto.')+'</p>'+actions+aboutCard+services+gallery+specialtiesHTML+quickSection+hoursHTML+reviews+contact+footer+'<div class="tqp-toast" role="status" aria-live="polite" hidden></div>'+ '</article>';
+ '<div class="tqv78-glow"></div>'+header+hero+'<p class="tqv78-intro">'+E(intro||'Presentación profesional y servicios de contacto.')+'</p>'+actions+agendaSection+aboutCard+services+professionalDetails+gallery+specialtiesHTML+quickSection+hoursHTML+reviews+contact+footer+'<div class="tqp-toast" role="status" aria-live="polite" hidden></div>'+ '</article>';
 }

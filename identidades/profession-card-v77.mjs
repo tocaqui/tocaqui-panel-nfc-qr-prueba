@@ -3,6 +3,7 @@
  */
 import {professionForCategory} from './profession-templates-v77.mjs';
 import {templateForCategory} from './profession-series-v78.mjs';
+import {openProfileBooking} from './profile-booking.mjs';
 import {brandIcon,SOCIAL_BRANDS} from './social-brand-v79.mjs';
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const URL_OK=x=>typeof x==='string'&&/^https:\/\/[^\s<>"']+$/i.test(x)?x:'';
@@ -151,7 +152,7 @@ export function attachProfessionActions(container,info,categoryId,profileVcard,s
  root.addEventListener('click',async e=>{
   const target=e.target.closest('[data-pro-action]');if(!target)return;
   const action=target.dataset.proAction;
-  if(action==='booking')booking?open(booking):waOpen('agendar '+t.name);
+  if(action==='booking'){if(!openProfileBooking(info,categoryId))booking?open(booking):waOpen('consultar disponibilidad para '+t.name);}
   else if(action==='whatsapp')waOpen('los servicios');
   else if(action==='website')website?open(website):waOpen('el catálogo o portafolio');
   else if(action==='map')address?open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address)):toast('La ubicación aún no está configurada');

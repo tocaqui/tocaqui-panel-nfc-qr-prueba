@@ -1,0 +1,30 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+test('19 rubros: agenda y ejemplos de servicio específicos, iconos originales locales',async()=>{
+ const {SERIES_19}=await import('../identidades/profession-series-v78.mjs');
+ const {sectorFor,bookingTarget,sectorIcon}=await import('../identidades/sector-actions.mjs');
+ const {referenceSeriesMarkup}=await import('../identidades/profession-series-card-v78.mjs');
+ assert.equal(SERIES_19.length,19);
+ for(const t of SERIES_19){const s=sectorFor(t.id);assert.ok(s?.label&&s.services.length>=3&&s.icon,t.id);const html=referenceSeriesMarkup({name:'Ejemplo'},t.id,{preview:true});assert.match(html,/data-pro-action="booking"/,t.id);assert.match(html,/assets\/social\/whatsapp.svg/,t.id);assert.ok(html.includes(sectorIcon(t.id)),t.id);assert.ok(fs.existsSync(path.join(__dirname,'..',sectorIcon(t.id).slice(1))),t.id);const live=referenceSeriesMarkup({name:'Real'},t.id,{});assert.ok(!live.includes(s.services[0]),t.id+' muestra dato ficticio');}
+ assert.equal(bookingTarget('https://catalogos.tocaqui.store/preview/index.html?negocio=barberia-uno').slug,'barberia-uno');
+ for(const href of ['https://evil.test/preview/index.html?negocio=barberia-uno','https://catalogos.tocaqui.store.evil.test/preview/index.html?negocio=barberia-uno','https://catalogos.tocaqui.store/otro?negocio=barberia-uno','https://catalogos.tocaqui.store/preview/index.html?negocio=../otro']) assert.equal(bookingTarget(href),null);
+});
+test('galería de 19 perfiles: agenda funcional de muestra, cierre y viewport',async t=>{
+ const {chromium}=require('playwright'),{SERIES_19}=await import('../identidades/profession-series-v78.mjs');
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:414,height:800},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ let external=0;const root=path.resolve(__dirname,'..');
+ await page.route('**/*',async r=>{let u=new URL(r.request().url());if(u.hostname==='test.local'){const f=path.join(root,u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname);if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f})}external++;return r.abort()});
+ await page.goto('https://test.local/identidades/');await page.locator('.identity-option').first().waitFor();
+ assert.equal(await page.locator('.identity-option').count(),19);
+ for(const x of SERIES_19){await page.locator('.identity-option').filter({hasText:x.name}).click();const modal=page.locator('.identity-modal');await modal.locator('.tq-sector-agenda button').click();const book=page.locator('dialog.tq-booking');await book.getByRole('heading',{name:'Selecciona un servicio'}).waitFor();await book.locator('.bk-list-button').first().click();await book.getByRole('heading',{name:'Elige un profesional'}).waitFor();await book.locator('.bk-list-button').first().click();await book.getByRole('heading',{name:'Fecha y horario'}).waitFor();await book.locator('.bk-day:not([disabled])').nth(1).click();await book.locator('.bk-time').first().waitFor();await book.locator('.bk-time').first().click();await book.getByText('No se guardó ninguna cita.',{exact:false}).waitFor();assert.equal(await book.locator('form').count(),0);assert.ok(await book.evaluate(e=>e.scrollWidth<=e.clientWidth+2));await book.getByRole('button',{name:'Cerrar',exact:true}).click();await modal.getByRole('button',{name:'Cerrar',exact:true}).click();}
+ assert.equal(external,0);assert.deepEqual(errors,[]);
+});
+test('perfil publicado conectado: reserva en la misma ventana, ninguna escritura real',async t=>{
+ const {chromium}=require('playwright');const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:414,height:800},isMobile:true,hasTouch:true});
+ const root=path.resolve(__dirname,'..');let requests=[];const now=new Date(Date.now()+86400000).toISOString();
+ await page.route('**/*',async r=>{const u=new URL(r.request().url());if(u.hostname==='test.local'){const f=path.join(root,u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname);if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f})}
+ if(u.pathname.includes('tocaqui_preview_public_profiles'))return r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:[{category_id:'barberia',slug:'barbero-ficticio',public_data:{name:'Barbero Ficticio',presentationVariant:'profession-v77',bookingUrl:'https://catalogos.tocaqui.store/preview/index.html?negocio=barberia-test'}}]});
+ if(u.pathname.endsWith('catalog_booking_public')){const q=r.request().postDataJSON();requests.push(q);assert.equal(q.p_slug,'barberia-test');let result=q.p_action==='list'?{enabled:true,services:[{id:'s',name:'Corte de prueba',duration:30,price:10000}],staff:[{id:'p',name:'Profesional de prueba'}]}:q.p_action==='slots'?{slots:[now]}:{token:'11111111-1111-4111-8111-111111111111',status:'pending',service:'Corte de prueba',staff:'Profesional de prueba',start:now,price:10000};return r.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:result})}
+ return r.abort()});
+ await page.goto('https://test.local/perfil/?slug=barbero-ficticio');await page.locator('.tq-sector-agenda button').click();const b=page.locator('dialog.tq-booking');await b.getByText('Corte de prueba',{exact:true}).click();await b.getByText('Profesional de prueba',{exact:true}).click();await b.locator('.bk-time').first().click();await b.locator('[name=name]').fill('Prueba ficticia');await b.locator('[name=phone]').fill('+56912345678');await b.locator('[name=consent]').check();await b.getByRole('button',{name:'Reservar hora',exact:true}).click();await b.getByRole('heading',{name:'Por confirmar',exact:true}).waitFor();assert.equal(requests.filter(x=>x.p_action==='request').length,1);assert.match(page.url(),/#cita=/);assert.equal(page.context().pages().length,1);
+});

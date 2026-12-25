@@ -1,0 +1,12 @@
+/* Official Lucide local assets retain their exact geometry; tint via masks. */
+.tq-sector-icon{display:inline-block!important;background-color:currentColor;mask:var(--tq-icon) center/contain no-repeat;-webkit-mask:var(--tq-icon) center/contain no-repeat;flex-shrink:0;vertical-align:middle}
+.tqv78-card .tq-sector-agenda{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:14px;align-items:center;padding:17px 14px;margin:14px 0 20px;border:1px solid color-mix(in srgb,var(--tqv78-accent) 55%,#24334a);border-radius:12px;background:linear-gradient(112deg,#12253d,#0a192c)}
+.tq-sector-agenda-icon{height:42px;display:grid;place-items:center;border-radius:10px;background:#1b344e}
+.tq-sector-agenda h2{font-size:16px;line-height:1.25;color:#f4f8ff;margin-bottom:5px!important}
+.tq-sector-agenda p{font-size:12px;color:#b2c4da;line-height:1.5}
+.tq-sector-agenda button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 12px;background:#28466b;border:1px solid #567da8;border-radius:8px;font-weight:750!important;text-align:center}
+.identity-sector-glyph{width:24px;height:24px;filter:invert(91%) sepia(9%) saturate(395%);flex:none}
+.tqv78-card .tqv78-gallery-demo .tq-sector-icon{width:34px!important;height:34px!important}
+@media(max-width:480px){.tqv78-card .tq-sector-agenda{grid-template-columns:36px minmax(0,1fr);gap:10px;padding:14px 12px}.tq-sector-agenda-icon{height:36px}.tq-sector-agenda button{grid-column:1/-1;width:100%}}
+.tq-sector-detail{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:7px 16px;border-top:1px solid #294564;padding:10px 0;font-size:12px}
+.tq-sector-detail span{color:#afc4db}.tq-sector-detail strong{color:#f4f8ff;overflow-wrap:anywhere;text-align:right}
