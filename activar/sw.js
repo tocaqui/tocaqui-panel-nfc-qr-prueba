@@ -1,5 +1,5 @@
-const CACHE='tocaqui-activador-2026.12.18.activador-banner-historial-1';
-const STATIC=['./','./manifest.webmanifest','../icon-180.png','../icon-192.png','../icon-512.png'];
+const CACHE='tocaqui-activador-2026.12.24.activador-seguro-1';
+const STATIC=['./','./manifest.webmanifest','./activation-safety.js','../icon-180.png','../icon-192.png','../icon-512.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(STATIC)).catch(()=>{}));
   self.skipWaiting();

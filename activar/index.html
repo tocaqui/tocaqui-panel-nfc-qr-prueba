@@ -347,7 +347,8 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
 #recentDetail dd{font-weight:650;font-size:14px;margin:3px 0 0;overflow-wrap:anywhere}
 #recentDetailCard{user-select:all;-webkit-user-select:all}
 #recentDetailStatus{min-height:17px;margin:6px 0 0}
-#wifiWrap.hidden{display:none!important}#wifiWrap label{font-size:12px}#wifiWrap input{min-width:0}#wifiWrap [aria-pressed="true"]{outline:2px solid #3978be}</style><script src="../destinations.js?v=1"></script></head>
+#wifiWrap.hidden{display:none!important}#wifiWrap label{font-size:12px}#wifiWrap input{min-width:0}#wifiWrap [aria-pressed="true"]{outline:2px solid #3978be}#recoveryPanel{margin:10px 0}#recoveryPanel p,#nfcReadMessage{font-size:13px;line-height:1.4}#recoveryPanel .bottom-actions{margin-top:8px;grid-template-columns:1fr!important}#recoveryPanel button{width:100%;white-space:normal}#nfcReadDialog{width:min(92vw,440px);max-height:85dvh;border-radius:16px;margin:auto;padding:14px;color:var(--field-ink,#e2e8f0);background:var(--field-surface,#18283e);border:1px solid #64748b}#nfcReadDialog .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#nfcReadDialog input{width:100%;min-width:0}#nfcReadDialog p,#nfcReadDialog label{font-size:13px;line-height:1.45}#nfcReadDialog .btn{margin-top:8px;width:100%}#nfcReadDialog::backdrop{background:#02102299}#physicalChecks{display:grid;gap:8px;margin-top:10px}#physicalChecks .physical-status{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}#physicalChecks .physical-status span{overflow-wrap:anywhere}#nfcStatus.ok{color:#166534!important}body.tq-field-activator #nfcReadDialog{background:#e4ebf4;color:#17263b}
+</style><script src="../destinations.js?v=1"></script><script src="./activation-safety.js?v=1"></script></head>
 <body class="tq-field-activator">
 <div class="app">
 <header class="topbar">
@@ -416,6 +417,7 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
     <button id="openCardChoices" class="studio-card-picker" type="button"><i class="fa-solid fa-credit-card" aria-hidden="true"></i><span><strong>Seleccionar tarjeta</strong><small id="studioAvailable">Cargando tarjetas…</small></span><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
   </section>
 
+  <section id="recoveryPanel" class="panel hidden" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">Comprobar activación</h2><p id="recoveryMessage" role="status" aria-live="polite">Consultando el estado guardado…</p><div class="bottom-actions"><button id="checkActivationBtn" class="btn primary" type="button">Comprobar estado</button><button id="retryActivationBtn" class="btn primary hidden" type="button">Reintentar</button><button id="dismissRecoveryBtn" class="btn ghost hidden" type="button">Volver a configurar</button></div></section>
   <section id="configPanel" class="panel hidden">
     <div class="panel-head"><h2>Revisar activación</h2></div>
     <div class="review-row"><div id="selectedCardBox" class="chosen"></div><button id="changeStudioCard" class="mini-btn" type="button">‹ Volver a tarjetas</button></div><div class="review-row review-business"><div><small>Negocio</small><strong id="reviewBusiness"></strong></div><button id="changeReviewBusiness" class="mini-btn" type="button">Cambiar negocio</button></div><div id="summaryBox" class="summary"><div class="summary-label">Destino</div><div id="summaryMain" class="summary-main"></div><div id="summarySub" class="summary-sub"></div><a id="testDestination" class="tq-test-destination hidden" target="_blank" rel="noopener noreferrer">Probar enlace ↗</a></div><details id="advancedActivation"><summary>Cambiar destino y opciones</summary>
@@ -429,13 +431,16 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
     <div id="wifiWrap" class="hidden" style="margin-top:10px;display:grid;gap:8px"><label for="wifiSsid">Nombre de red de invitados</label><input id="wifiSsid" class="input" autocomplete="off" placeholder="Red del local"><div style="display:flex;gap:8px"><button id="wifiSecure" type="button" class="mini-btn" aria-pressed="true">Con contraseña</button><button id="wifiOpen" type="button" class="mini-btn" aria-pressed="false">Red abierta</button></div><label id="wifiPasswordLabel" for="wifiPassword">Contraseña</label><input id="wifiPassword" type="password" class="input" autocomplete="new-password" placeholder="8–63 caracteres"><label style="display:flex;gap:8px;align-items:flex-start;font-size:12px"><input id="wifiConfirmed" type="checkbox"> Red pública de invitados. Quien escanee la tarjeta podrá conocer el acceso. No uses la red interna.</label><p style="font-size:11px;line-height:1.5">Abre la página de conexión con internet; desde ahí se obtiene también el QR directo, independiente del TAG.</p></div>
     <div class="compact-row" style="margin-top:8px"><button id="clientBtn" class="filter"><small>Cliente opcional</small><strong>Asignar cliente</strong></button></div>
     </details>
-    <div id="physicalStatus" class="physical-status"><span id="physicalStatusText">QR físico aún no verificado</span><button id="verifyPhysicalBtn" class="mini-btn">Verificar QR</button></div>
+    <div id="physicalChecks"><div id="physicalStatus" class="physical-status"><span id="physicalStatusText">QR físico aún no verificado</span><button id="verifyPhysicalBtn" class="mini-btn" type="button">Verificar QR</button></div>
+    <div id="nfcStatus" class="physical-status"><span id="nfcStatusText">NFC físico aún no verificado</span><button id="verifyNfcBtn" class="mini-btn" type="button">Verificar NFC</button></div>
+    <p style="font-size:12px;line-height:1.4;margin:0">Ambas lecturas deben coincidir con la tarjeta seleccionada. La lectura manual de NFC se registra como tal.</p></div>
   </section>
 
   <button id="recentToggle" class="recent-toggle" type="button" aria-expanded="false" aria-controls="recentList"><span>Últimas activaciones</span><span id="recentCount">0</span><span class="recent-chevron" aria-hidden="true">›</span></button>
   <ul id="recentList" class="recent" hidden></ul>
 </main>
 
+<dialog id="nfcReadDialog" aria-labelledby="nfcReadTitle"><header class="sheet-head"><strong id="nfcReadTitle">Verificar NFC físico</strong><button id="closeNfcRead" class="mini-btn" type="button">Cerrar</button></header><p id="nfcReadHelp">Acerca la etiqueta a un teléfono compatible o, en iPhone, abre NFC Tools → Leer y copia la URL original grabada en la etiqueta. No copies el destino final ni el QR.</p><button id="startNfcRead" class="btn primary" type="button">Leer etiqueta NFC</button><label for="nfcReadUrl" style="display:block;margin:12px 0 5px">URL leída desde la etiqueta (manual)</label><input id="nfcReadUrl" class="input" type="url" autocomplete="off" placeholder="https://go.tocaqui.store/t/?tag=…"><button id="confirmNfcManual" class="btn ghost" type="button">Comprobar lectura manual</button><p id="nfcReadMessage" role="status" aria-live="polite"></p></dialog>
 <dialog id="recentDetail" aria-labelledby="recentDetailTitle">
   <header><h2 id="recentDetailTitle">Detalle de activación</h2><form method="dialog"><button class="btn ghost" type="submit" autofocus>Cerrar</button></form></header>
   <dl>
@@ -474,11 +479,11 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
 <script>
 (function(){
 'use strict';
-var BUILD='2026.12.18.activador-banner-historial-1';
+var BUILD='2026.12.24.activador-seguro-1';
 var API='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-private-workshop';
 var DEVICE='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-device-activation';
 var KEY='sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3';
-var state={credential:'',session:'',cards:[],clients:[],templates:[],business:null,card:null,destination:'google_review',clientId:'',batch:localStorage.getItem('tocaqui_activator_batch_v2')||'all',batchLocked:localStorage.getItem('tocaqui_activator_batch_locked_v2')==='1',design:'all',category:'Todos',page:1,pageSize:5,scannerStream:null,scannerTimer:null,torchTrack:null,torchOn:false,recent:[],lastActivatedUrl:'',analytics:{perCard:{},perBusiness:{},totalScans:0},physicalVerified:false,physicalMismatch:'',scanPurpose:'select',requestedCardCode:'',externalHandoff:false,externalHandoffStatus:'',handoffChecking:false};
+var state={credential:'',session:'',cards:[],clients:[],templates:[],business:null,card:null,destination:'google_review',clientId:'',batch:localStorage.getItem('tocaqui_activator_batch_v2')||'all',batchLocked:localStorage.getItem('tocaqui_activator_batch_locked_v2')==='1',design:'all',category:'Todos',page:1,pageSize:5,scannerStream:null,scannerTimer:null,torchTrack:null,torchOn:false,recent:[],lastActivatedUrl:'',analytics:{perCard:{},perBusiness:{},totalScans:0},physicalVerified:false,physicalMismatch:'',qrTag:'',nfcTag:'',nfcMethod:'',nfcMismatch:'',sessionReady:false,pendingActivation:null,pendingPayload:null,recoveryChecking:false,scanPurpose:'select',requestedCardCode:'',externalHandoff:false,externalHandoffStatus:'',handoffChecking:false};
 var $=function(id){return document.getElementById(id)};
 function show(id,on){var el=$(id);if(!el)return;if(id==='pickerOverlay'){if(on&&!el.open)el.showModal();if(!on&&el.open)el.close();return}el.classList.toggle('hidden',!on)}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -522,11 +527,11 @@ async function resume(){
  var out=await call(API,{action:'resume',credential:state.credential});
  state.session=out.session;sessionValidatedAt=Date.now();
  try{sessionStorage.setItem('tocaqui_activator_session_v1',out.session);localStorage.setItem('tocaqui_activator_fast_session_v1',JSON.stringify({token:out.session,expiresAt:Date.now()+7.5*60*60*1000}))}catch(e){}
- if(out.handoffCard&&out.handoffCard.id){
+ if(out.handoffCard&&out.handoffCard.id&&!state.card&&!state.pendingActivation){
   var found=false;
   state.cards=state.cards.map(function(c){if(c.id===out.handoffCard.id){found=true;return out.handoffCard}return c});
   if(!found)state.cards.push(out.handoffCard);
-  rememberCardPicker();state.card=out.handoffCard;state.physicalVerified=true;state.physicalMismatch='';
+  rememberCardPicker();state.card=out.handoffCard;clearPhysicalChecks();
   if(out.handoffCard.batchId){state.batch=out.handoffCard.batchId;state.batchLocked=true;localStorage.setItem('tocaqui_activator_batch_v2',out.handoffCard.batchId);localStorage.setItem('tocaqui_activator_batch_locked_v2','1')}
   cacheSet('tocaqui_activator_cards_v1',state.cards);
  }
@@ -534,32 +539,33 @@ async function resume(){
 }
 function restoreSession(){try{var token=sessionStorage.getItem('tocaqui_activator_session_v1')||'';if(token&&token.length>=32){state.session=token;return true}var saved=JSON.parse(localStorage.getItem('tocaqui_activator_fast_session_v1')||'null');if(saved&&saved.token&&saved.token.length>=32&&Number(saved.expiresAt||0)>Date.now()){state.session=saved.token;try{sessionStorage.setItem('tocaqui_activator_session_v1',saved.token)}catch(e){}return true}localStorage.removeItem('tocaqui_activator_fast_session_v1')}catch(e){}return false}
 
-function cachedBoot(){state.cards=cacheGet('tocaqui_activator_cards_v1',[]);state.clients=cacheGet('tocaqui_activator_clients_v1',[]);state.templates=cacheGet('tocaqui_activator_templates_v1',[]);state.recent=cacheGet('tocaqui_activator_recent_v2',[]);if(!state.requestedCardCode){var pending=readPendingHandoff();if(pending)state.requestedCardCode=pending}}
+function cachedBoot(){var previous=cacheGet('tocaqui_activation_pending_v1',null);if(previous&&typeof previous.id==='string'&&typeof previous.requestId==='string')state.pendingActivation=previous;state.cards=cacheGet('tocaqui_activator_cards_v1',[]);state.clients=cacheGet('tocaqui_activator_clients_v1',[]);state.templates=cacheGet('tocaqui_activator_templates_v1',[]);state.recent=cacheGet('tocaqui_activator_recent_v2',[]);if(!state.requestedCardCode){var pending=readPendingHandoff();if(pending)state.requestedCardCode=pending}}
 function notifyCoreChange(card){
  try{localStorage.setItem('tocaqui_core_signal_v1',JSON.stringify({at:Date.now(),cardId:card&&card.id||''}))}catch(e){}
  try{var bc=new BroadcastChannel('tocaqui-sync-v1');bc.postMessage({type:'card',id:card&&card.id||''});bc.close()}catch(e){}
 }
 function applyRequestedCard(){
+ if(state.pendingActivation)return false;
  var code=String(state.requestedCardCode||'').trim().toUpperCase();if(!code)return false;
  var c=state.cards.find(function(x){return [x.id,x.trackingCode,x.serialNumber].some(function(v){return String(v||'').toUpperCase()===code})});
  if(!c)return false;
  if(c.status==='active'){toast(cardNo(c)+' ya está activa.');state.requestedCardCode='';clearPendingHandoff();return true}
- rememberCardPicker();state.card=c;state.physicalVerified=state.externalHandoff&&state.externalHandoffStatus==='ok';state.physicalMismatch='';
+ rememberCardPicker();state.card=c;clearPhysicalChecks();
  if(c.batchId){state.batch=c.batchId;state.batchLocked=true;localStorage.setItem('tocaqui_activator_batch_v2',c.batchId);localStorage.setItem('tocaqui_activator_batch_locked_v2','1')}
  state.requestedCardCode='';
  return true;
 }
 
 async function claimActivationHandoff(){
- if(!state.session)return false;
+ if(!state.session||state.pendingActivation||state.card)return false;
  state.handoffChecking=true;renderBusiness();
  try{
   var out=await api({action:'claimActivationHandoffFast'});
-  if(!out||!out.card){state.handoffChecking=false;renderBusiness();return false;}
+  if(!out||!out.card||state.pendingActivation||state.card){state.handoffChecking=false;renderBusiness();return false;}
   var found=false;
   state.cards=state.cards.map(function(c){if(c.id===out.card.id){found=true;return out.card}return c});
   if(!found)state.cards.push(out.card);
-  rememberCardPicker();state.card=out.card;state.physicalVerified=true;state.physicalMismatch='';
+  rememberCardPicker();state.card=out.card;clearPhysicalChecks();
   if(out.card.batchId){state.batch=out.card.batchId;state.batchLocked=true;localStorage.setItem('tocaqui_activator_batch_v2',out.card.batchId);localStorage.setItem('tocaqui_activator_batch_locked_v2','1')}
   cacheSet('tocaqui_activator_cards_v1',state.cards);
   state.handoffChecking=false;renderBusiness();
@@ -610,8 +616,8 @@ function filteredCards(){
  }).sort(function(a,b){return String(a.batchName||a.batchId||'').localeCompare(String(b.batchName||b.batchId||''),'es',{numeric:true})||String(cardNo(a)).localeCompare(String(cardNo(b)),'es',{numeric:true})})
 }
 function lockBatch(id){if(state.batch!==id){state.design='all';state.category='Todos';$('cardSearch').value=''}state.batch=id;state.batchLocked=id!=='all';state.page=1;if(id==='all'){localStorage.removeItem('tocaqui_activator_batch_v2');localStorage.removeItem('tocaqui_activator_batch_locked_v2')}else{localStorage.setItem('tocaqui_activator_batch_v2',id);localStorage.setItem('tocaqui_activator_batch_locked_v2','1')}renderAll()}
-function renderOnline(){var on=navigator.onLine;if($('main').classList.contains('hidden'))return;$('devicePill').classList.toggle('offline',!on);$('deviceText').textContent=on?'Listo':'Sin conexión'}
-function onConnectivity(){renderOnline();renderConfig()}window.addEventListener('online',onConnectivity);window.addEventListener('offline',onConnectivity);
+function renderOnline(){var on=navigator.onLine;if($('main').classList.contains('hidden'))return;$('devicePill').classList.toggle('offline',!on||!state.sessionReady);$('deviceText').textContent=!on?'Sin conexión':state.sessionReady?'Listo':'Validando sesión…'}
+function onConnectivity(){renderOnline();renderConfig();renderRecovery();if(navigator.onLine&&state.sessionReady&&state.pendingActivation&&!state.activating)recoverActivation()}window.addEventListener('online',onConnectivity);window.addEventListener('offline',onConnectivity);
 function renderProgress(){var card=$('progressCard');if(state.batch==='all'){card.style.display='none';return}var b=batches().find(function(x){return x.id===state.batch});if(!b){card.style.display='none';return}card.style.display='block';$('progressTitle').textContent=(state.batchLocked?'🔒 ':'')+b.label;$('progressText').textContent=b.active+'/'+b.total+' activadas';$('progressFill').style.width=(b.total?Math.round(b.active/b.total*100):0)+'%'}
 function renderSteps(){var hasB=!!state.business,hasC=!!state.card;$('step1').className='step '+(hasB?'done':'on');$('step2').className='step '+(hasC?'done':hasB?'on':'');$('step3').className='step '+(hasB&&hasC?'on':'');show('quickActions',!hasC);show('manualCardBtn',!hasB);show('businessPanel',!hasB);show('cardPanel',hasB&&!hasC);show('configPanel',hasB&&hasC);show('bottom',hasB&&hasC);show('scanFab',false)}
 function renderBusiness(){if(state.business){show('businessSearchWrap',false);show('businessChosen',true);$('businessName').textContent=state.business.name;$('cardBusinessName').textContent=state.business.name;$('businessAddress').textContent=state.business.address||state.business.placeId}else{show('businessSearchWrap',true);show('businessChosen',false)}var detected=!!state.card&&!state.business;show('preselectedCardHint',false);show('handoffBanner',detected);show('handoffSearching',false);if(detected){$('handoffTitle').textContent=state.physicalVerified?'QR leído':'Tarjeta seleccionada';$('preselectedCardHint').textContent='Tarjeta '+cardNo(state.card)+' detectada. Ahora selecciona el negocio.';$('handoffCardNo').textContent=cardNo(state.card);$('handoffCardMeta').textContent=(state.card.batchName||state.card.batchId||'Sin lote')+' · '+(state.card.trackingCode||state.card.id||'');}renderSteps()}
@@ -631,9 +637,9 @@ function rememberCardPicker(){
  };
 }
 function returnToCards(){
- if(state.activating)return;
+ if(state.activating||state.pendingActivation)return;
  var previous=state.cardPickerBefore;
- state.card=null;state.physicalVerified=false;state.physicalMismatch='';clearGuestWifi();
+ state.card=null;clearPhysicalChecks();clearGuestWifi();
  state.cardPickerBefore=null;state.requestedCardCode='';clearPendingHandoff();
  setActivationStatus('','');
  if(previous){
@@ -649,11 +655,11 @@ function returnToCards(){
  }
  openCardSelector();
 }
-function selectCard(id){var c=state.cards.find(function(x){return x.id===id});if(!c||c.status==='active')return;rememberCardPicker();var dlg=$('studioCardDialog');if(dlg.open)dlg.close();state.card=c;clearGuestWifi();state.physicalVerified=false;state.physicalMismatch='';if(state.batch==='all'&&c.batchId)lockBatch(c.batchId);renderAll();if(state.business)$('configPanel').scrollIntoView({block:'nearest'});else $('businessPanel').scrollIntoView({block:'nearest'})}
+function selectCard(id){if(state.activating||state.pendingActivation)return;var c=state.cards.find(function(x){return x.id===id});if(!c||c.status==='active')return;rememberCardPicker();var dlg=$('studioCardDialog');if(dlg.open)dlg.close();state.card=c;clearGuestWifi();clearPhysicalChecks();if(state.batch==='all'&&c.batchId)lockBatch(c.batchId);renderAll();if(state.business)$('configPanel').scrollIntoView({block:'nearest'});else $('businessPanel').scrollIntoView({block:'nearest'})}
 var wifiSecurity='WPA';
 function clearGuestWifi(){wifiSecurity='WPA';$('wifiSsid').value='';$('wifiPassword').value='';$('wifiConfirmed').checked=false;}
 function makeDestination(){if(state.destination==='wifi_guest')return TocaquiDestinations.wifiUrl($('wifiSsid').value,$('wifiPassword').value,wifiSecurity,$('wifiConfirmed').checked);if(state.destination==='payment')return TocaquiDestinations.paymentUrl($('customUrl').value);if(state.destination==='google_review'||state.destination==='review_gate')return state.business&&state.business.placeId?'https://search.google.com/local/writereview?placeid='+encodeURIComponent(state.business.placeId):'';var raw=$('customUrl').value.trim();if(state.destination==='whatsapp'){var digits=raw.replace(/\D/g,'');if(digits.length<8)return '';return 'https://wa.me/'+digits}if(state.destination==='instagram'){var user=raw.replace(/^@/,'');if(/^[a-z0-9_.]{1,30}$/i.test(user))return 'https://www.instagram.com/'+user+'/';try{var u=new URL(raw);return u.protocol==='https:'&&['instagram.com','www.instagram.com'].includes(u.hostname)?u.href:''}catch(e){return ''}}return /^https:\/\//i.test(raw)?raw:''}
-function renderConfig(){if(!state.card||!state.business)return;$('reviewBusiness').textContent=state.business.name;var t=templateFor(state.card);$('selectedCardBox').innerHTML='<div class="check">✓</div><div class="copy"><strong>'+esc(cardNo(state.card))+'</strong><span>'+esc((state.card.batchName||state.card.batchId||'Sin lote')+' · '+(t?t.name:'Sin diseño'))+'</span></div>';Array.from(document.querySelectorAll('.dest')).forEach(function(b){b.classList.toggle('active',b.getAttribute('data-dest')===state.destination)});show('customWrap',['custom_url','whatsapp','instagram','payment'].includes(state.destination));show('paymentHelp',state.destination==='payment');show('wifiWrap',state.destination==='wifi_guest');show('wifiPassword',wifiSecurity==='WPA');show('wifiPasswordLabel',wifiSecurity==='WPA');$('wifiSecure').setAttribute('aria-pressed',String(wifiSecurity==='WPA'));$('wifiOpen').setAttribute('aria-pressed',String(wifiSecurity==='nopass'));$('customUrl').placeholder=state.destination==='whatsapp'?'+56 9 1234 5678':state.destination==='instagram'?'@usuario o enlace':'https://…';var cl=state.clients.find(function(c){return c.id===state.clientId});$('clientBtn').querySelector('strong').textContent=cl?(cl.name+(cl.company?' · '+cl.company:'')):'Asignar cliente';var url=makeDestination();var destLabel={google_review:'Google Reseñas',review_gate:'Experiencia + reseña',whatsapp:'WhatsApp',instagram:'Instagram',custom_url:'URL / Catálogo',wifi_guest:'Wi-Fi de invitados',payment:'Enlace de pago'}[state.destination]||state.destination;$('summaryMain').textContent=destLabel;$('summarySub').textContent=state.destination==='wifi_guest'?(url?'Red de invitados configurada':'Completa los datos de la red'):url||'Completa el destino';var test=$('testDestination');if(url){test.href=url;show('testDestination',true)}else{test.removeAttribute('href');show('testDestination',false)}var ps=$('physicalStatus'),pst=$('physicalStatusText');ps.className='physical-status '+(state.physicalVerified?'ok':state.physicalMismatch?'bad':'');pst.textContent=state.physicalVerified?'QR leído · '+cardNo(state.card):(state.physicalMismatch||'QR físico aún no verificado');$('verifyPhysicalBtn').textContent=state.physicalVerified?'Verificado ✓':'Verificar QR';$('bottomSummary').textContent=state.business.name+' · '+cardNo(state.card)+' · '+destLabel+(state.physicalVerified?' · QR verificado':'');$('activateBtn').disabled=!url||!!state.activating||state.card.status==='active'||!!state.physicalMismatch||!navigator.onLine}
+function renderConfig(){if(!state.card||!state.business)return;$('reviewBusiness').textContent=state.business.name;var t=templateFor(state.card);$('selectedCardBox').innerHTML='<div class="check">✓</div><div class="copy"><strong>'+esc(cardNo(state.card))+'</strong><span>'+esc((state.card.batchName||state.card.batchId||'Sin lote')+' · '+(t?t.name:'Sin diseño'))+'</span></div>';Array.from(document.querySelectorAll('.dest')).forEach(function(b){b.classList.toggle('active',b.getAttribute('data-dest')===state.destination)});show('customWrap',['custom_url','whatsapp','instagram','payment'].includes(state.destination));show('paymentHelp',state.destination==='payment');show('wifiWrap',state.destination==='wifi_guest');show('wifiPassword',wifiSecurity==='WPA');show('wifiPasswordLabel',wifiSecurity==='WPA');$('wifiSecure').setAttribute('aria-pressed',String(wifiSecurity==='WPA'));$('wifiOpen').setAttribute('aria-pressed',String(wifiSecurity==='nopass'));$('customUrl').placeholder=state.destination==='whatsapp'?'+56 9 1234 5678':state.destination==='instagram'?'@usuario o enlace':'https://…';var cl=state.clients.find(function(c){return c.id===state.clientId});$('clientBtn').querySelector('strong').textContent=cl?(cl.name+(cl.company?' · '+cl.company:'')):'Asignar cliente';var url=makeDestination();var destLabel={google_review:'Google Reseñas',review_gate:'Experiencia + reseña',whatsapp:'WhatsApp',instagram:'Instagram',custom_url:'URL / Catálogo',wifi_guest:'Wi-Fi de invitados',payment:'Enlace de pago'}[state.destination]||state.destination;$('summaryMain').textContent=destLabel;$('summarySub').textContent=state.destination==='wifi_guest'?(url?'Red de invitados configurada':'Completa los datos de la red'):url||'Completa el destino';var test=$('testDestination');if(url){test.href=url;show('testDestination',true)}else{test.removeAttribute('href');show('testDestination',false)}var ps=$('physicalStatus'),pst=$('physicalStatusText');ps.className='physical-status '+(state.physicalVerified?'ok':state.physicalMismatch?'bad':'');pst.textContent=state.physicalVerified?'QR leído · '+cardNo(state.card):(state.physicalMismatch||'QR físico aún no verificado');$('verifyPhysicalBtn').textContent=state.physicalVerified?'Leer otra vez':'Verificar QR';var ns=$('nfcStatus');ns.className='physical-status '+(state.nfcTag?'ok':state.nfcMismatch?'bad':'');$('nfcStatusText').textContent=state.nfcTag?(state.nfcMethod==='web_nfc'?'NFC coincide · lectura directa':'NFC coincide · lectura manual'):(state.nfcMismatch||'NFC físico aún no verificado');$('verifyNfcBtn').textContent=state.nfcTag?'Leer otra vez':'Verificar NFC';$('bottomSummary').textContent=state.business.name+' · '+cardNo(state.card)+' · '+destLabel+(state.physicalVerified?' · QR verificado':'');$('activateBtn').disabled=!url||!!state.activating||!!state.pendingActivation||state.card.status!=='pending'||!!state.physicalMismatch||!!state.nfcMismatch||!physicalProof()||!navigator.onLine||!state.sessionReady}
 function recentDate(r){var d=new Date(Number(r.at));return Number(r.at)>0&&!isNaN(d.getTime())?d:null}
 function renderRecent(){
  state.recent=state.recent.slice(0,5);
@@ -676,11 +682,11 @@ function openRecentDetail(r){
  $('recentCopy').disabled=!r.card;
  $('recentDetail').showModal();
 }
-function renderAll(){renderBusiness();if((state.business&&!state.card)||$('studioCardDialog').open)renderCards();renderConfig();renderRecent();renderProgress()}
+function renderAll(){renderBusiness();renderRecovery();if((state.business&&!state.card)||$('studioCardDialog').open)renderCards();renderConfig();renderRecent();renderProgress()}
 function picker(title,items,current,onPick){$('pickerTitle').textContent=title;$('pickerBody').innerHTML=items.map(function(x){var img=x.thumb?'<span class="thumb-sm"><img loading="lazy" decoding="async" src="'+esc(x.thumb)+'" alt=""></span>':'';return '<button class="choice '+(String(x.id)===String(current)?'active':'')+'" data-choice="'+esc(x.id)+'">'+img+'<span class="copy"><strong>'+esc(x.label)+'</strong><small>'+esc(x.sub||'')+'</small></span><em>'+esc(x.count==null?'':x.count)+'</em></button>'}).join('');Array.from($('pickerBody').querySelectorAll('[data-choice]')).forEach(function(b){b.onclick=function(){onPick(b.getAttribute('data-choice'));show('pickerOverlay',false)}});show('pickerOverlay',true)}
 var businessTimer=null,businessSearchSeq=0;
 function returnToBusinessSearch(){
- if(state.activating||!state.business)return;
+ if(state.activating||state.pendingActivation||!state.business)return;
  clearTimeout(businessTimer);
  ++businessSearchSeq;
  var field=$('businessSearch');
@@ -735,7 +741,7 @@ $('businessSearch').addEventListener('input',function(){
   }
  },220)
 });
-$('backToCards').onclick=returnToCards;$('changeStudioCard').onclick=returnToCards;$('clearStudioFilters').onclick=function(){state.design='all';state.category='Todos';$('cardSearch').value='';state.page=1;renderCards()};function openCardSelector(){renderAll();renderCards();var dlg=$('studioCardDialog');if(!dlg.open)dlg.showModal()}$('openCardChoices').onclick=openCardSelector;$('manualCardBtn').onclick=openCardSelector;$('closeCardChoices').onclick=function(){$('studioCardDialog').close()};$('studioCardDialog').addEventListener('close',function(){if(!state.card){var trigger=$(state.business?'openCardChoices':'manualCardBtn');if(trigger)trigger.focus({preventScroll:true})}});$('changeReviewBusiness').onclick=returnToBusinessSearch;
+$('backToCards').onclick=returnToCards;$('changeStudioCard').onclick=returnToCards;$('clearStudioFilters').onclick=function(){state.design='all';state.category='Todos';$('cardSearch').value='';state.page=1;renderCards()};function openCardSelector(){if(state.pendingActivation||state.activating)return;renderAll();renderCards();var dlg=$('studioCardDialog');if(!dlg.open)dlg.showModal()}$('openCardChoices').onclick=openCardSelector;$('manualCardBtn').onclick=openCardSelector;$('closeCardChoices').onclick=function(){$('studioCardDialog').close()};$('studioCardDialog').addEventListener('close',function(){if(!state.card){var trigger=$(state.business?'openCardChoices':'manualCardBtn');if(trigger)trigger.focus({preventScroll:true})}});$('changeReviewBusiness').onclick=returnToBusinessSearch;
 $('changeCardBusiness').onclick=returnToBusinessSearch;
 $('changeBusiness').onclick=returnToBusinessSearch;
 $('cardSearch').addEventListener('input',function(){state.page=1;renderCards()});$('prevPage').onclick=function(){state.page=Math.max(1,state.page-1);renderCards()};$('nextPage').onclick=function(){state.page++;renderCards()};
@@ -745,36 +751,101 @@ $('designFilterBtn').onclick=function(){picker('Filtrar por diseño',[{id:'all',
 $('clientBtn').onclick=function(){picker('Cliente opcional',[{id:'',label:'Sin cliente',sub:'Asignar después'}].concat(state.clients.map(function(c){return {id:c.id,label:c.name,sub:c.company||c.email||c.phone||''}})),state.clientId,function(id){state.clientId=id;renderConfig()})};
 Array.from(document.querySelectorAll('.dest')).forEach(function(b){b.onclick=function(){var next=b.getAttribute('data-dest');if(next!==state.destination){$('customUrl').value='';clearGuestWifi()}state.destination=next;renderConfig()}});$('customUrl').addEventListener('input',renderConfig);['wifiSsid','wifiPassword','wifiConfirmed'].forEach(id=>$(id).addEventListener('input',renderConfig));$('wifiSecure').onclick=function(){wifiSecurity='WPA';renderConfig()};$('wifiOpen').onclick=function(){wifiSecurity='nopass';$('wifiPassword').value='';renderConfig()};
 $('pickerClose').onclick=function(){show('pickerOverlay',false)};$('pickerOverlay').onclick=function(e){if(e.target===this)show('pickerOverlay',false)};
-function resetFlow(keepBusiness){if(state.activating)return;state.cardPickerBefore=null;setActivationStatus('','');state.card=null;state.clientId='';state.destination='google_review';state.physicalVerified=false;state.physicalMismatch='';$('customUrl').value='';clearGuestWifi();if(!keepBusiness){state.business=null;$('businessSearch').value=''}renderAll()}
+function resetFlow(keepBusiness){if(state.activating||state.pendingActivation)return;state.cardPickerBefore=null;setActivationStatus('','');state.card=null;state.clientId='';state.destination='google_review';clearPhysicalChecks();$('customUrl').value='';clearGuestWifi();if(!keepBusiness){state.business=null;$('businessSearch').value=''}renderAll()}
 $('resetBtn').onclick=function(){resetFlow(false);window.scrollTo({top:0,behavior:'smooth'})};
-function destinationLabel(){return {google_review:'Google Reseñas',review_gate:'Experiencia + reseña',whatsapp:'WhatsApp',instagram:'Instagram',custom_url:'URL / Catálogo',wifi_guest:'Wi-Fi de invitados',payment:'Enlace de pago'}[state.destination]||state.destination}
+function destinationLabel(kind){kind=kind||state.destination;return {google_review:'Google Reseñas',review_gate:'Experiencia + reseña',whatsapp:'WhatsApp',instagram:'Instagram',custom_url:'URL / Catálogo',wifi_guest:'Wi-Fi de invitados',payment:'Enlace de pago'}[kind]||kind}
 function nextPendingSameBatch(){var batch=state.batch!=='all'?state.batch:(state.card&&state.card.batchId);if(!batch)return null;return state.cards.filter(function(c){return c.status!=='active'&&(c.batchId||'legacy')===batch}).sort(function(a,b){return String(cardNo(a)).localeCompare(String(cardNo(b)),'es',{numeric:true})})[0]||null}
 function setActivationStatus(text,tone){var el=$('activationStatus');el.textContent=text;el.dataset.tone=tone;$('bottom').classList.toggle('is-saving',tone==='pending')}
-$('activateBtn').onclick=async function(){
- var url=makeDestination();if(state.activating||state.physicalMismatch||!navigator.onLine||!url||!state.card||!state.business||state.card.status==='active')return;
- var button=this;state.activating=true;button.disabled=true;button.textContent='Activando…';setActivationStatus('Guardando la tarjeta…','pending');
+function persistPending(pending){
+ var existing=cacheGet('tocaqui_activation_pending_v1',null);if(existing&&existing.requestId!==pending.requestId)throw Error('Otra operación está pendiente en este dispositivo');
+ localStorage.setItem('tocaqui_activation_pending_v1',JSON.stringify(pending));
+ state.pendingActivation=pending
+}
+function clearPendingActivation(){
+ try{var stored=cacheGet('tocaqui_activation_pending_v1',null);if(stored&&state.pendingActivation&&stored.requestId===state.pendingActivation.requestId)localStorage.removeItem('tocaqui_activation_pending_v1')}catch(e){}
+ state.pendingActivation=null;state.pendingPayload=null;state.recoveryKind='';state.recoveryMessage=''
+}
+function renderRecovery(){
+ var blocked=!!state.pendingActivation;
+ show('recoveryPanel',blocked);
+ $('configPanel').inert=blocked;$('businessPanel').inert=blocked;$('cardPanel').inert=blocked;
+ $('resetBtn').disabled=blocked;
+ if(!blocked)return;
+ $('recoveryMessage').textContent=state.recoveryMessage||'Hay una activación cuya respuesta aún no se confirmó. Comprueba el estado guardado antes de continuar.';
+ $('checkActivationBtn').disabled=!!state.recoveryChecking||!!state.activating||!navigator.onLine;
+ show('retryActivationBtn',state.recoveryKind==='pending'&&!!state.pendingPayload);
+ $('retryActivationBtn').disabled=!!state.recoveryChecking||!!state.activating||!navigator.onLine;
+ show('dismissRecoveryBtn',state.recoveryKind==='pending'||state.recoveryKind==='conflict');
+ $('dismissRecoveryBtn').textContent=state.recoveryKind==='conflict'?'Cerrar revisión':'Volver a configurar';
+ if(state.card&&state.business)renderConfig()
+}
+function confirmedActivation(card){
+ var pending=state.pendingActivation,receipt=card.activationReceipt,mode=receipt.nfcMethod;
+ var businessName=card.businessName||'Negocio',destName=destinationLabel(card.destinationType||card.functionType);
+ if(state.pendingPayload)destName=state.pendingPayload._label;
+ inventoryRevision++;state.cards=state.cards.map(function(c){return c.id===card.id?card:c});if(!state.cards.some(function(c){return c.id===card.id}))state.cards.push(card);
+ state.card=card;state.cardPickerBefore=null;clearPendingHandoff();clearPendingActivation();
+ cacheSet('tocaqui_activator_cards_v1',state.cards);notifyCoreChange(card);
+ if(!state.recent.some(function(r){return r.requestId===pending.requestId})){
+  state.recent.unshift({requestId:pending.requestId,card:cardNo(card),business:businessName,destination:destName,at:receipt.confirmedAt||Date.now(),batch:card.batchId||'',batchName:card.batchName||''});state.recent=state.recent.slice(0,5);cacheSet('tocaqui_activator_recent_v2',state.recent)
+ }
+ state.lastActivatedUrl=baseTagUrl(card,true);
+ $('successCopy').textContent=cardNo(card)+' activada para '+businessName+' · QR coincide · NFC '+(mode==='manual'?'lectura manual':'lectura directa');
+ $('successCardScans').textContent=String(Number(state.analytics.perCard[card.id]||0));
+ $('successBusinessScans').textContent=String(Number(state.analytics.perBusiness[businessName]||0));
+ $('viewOnlineBtn').disabled=!state.lastActivatedUrl;
+ var next=state.business&&nextPendingSameBatch();$('nextCardBtn').disabled=!next;$('nextCardBtn').textContent=next?'Siguiente tarjeta':'Finalizar revisión';
+ setActivationStatus('','');renderAll();show('successOverlay',true);$('finishBtn').focus();
+ loadAnalytics().then(function(){
+  if(state.card&&state.card.id===card.id){$('successCardScans').textContent=String(Number(state.analytics.perCard[card.id]||0));$('successBusinessScans').textContent=String(Number(state.analytics.perBusiness[businessName]||0))}
+ }).catch(function(){})
+}
+function classifyRecovery(cards){
+ var outcome=TocaquiActivationSafety.result(state.pendingActivation,cards);
+ if(outcome.kind==='confirmed'&&state.pendingPayload&&outcome.card.dynamicUrl!==state.pendingPayload.card.dynamicUrl)outcome.kind='conflict';
+ if(outcome.kind==='confirmed'){confirmedActivation(outcome.card);return}
+ state.recoveryKind=outcome.kind;
+ if(outcome.kind==='conflict'){
+  if(outcome.card){inventoryRevision++;state.cards=state.cards.map(function(c){return c.id===outcome.card.id?outcome.card:c});cacheSet('tocaqui_activator_cards_v1',state.cards)}
+  state.recoveryMessage='La tarjeta ya está activa mediante otra activación o cambió de estado. No se sobrescribió.';
+ }else if(outcome.kind==='pending')state.recoveryMessage='El servidor aún muestra la tarjeta pendiente. Puedes comprobar otra vez o reintentar la misma solicitud.';
+ else state.recoveryMessage='No se pudo comprobar la tarjeta. No vuelvas a activarla hasta confirmar el estado.';
+}
+async function recoverActivation(){
+ if(!state.pendingActivation||state.recoveryChecking||!navigator.onLine)return;
+ state.recoveryChecking=true;state.recoveryMessage='Consultando el estado guardado…';renderRecovery();
  try{
-  var original=state.card,now=Date.now(),businessName=state.business.name,destName=destinationLabel();
-  var card=Object.assign({},original,{status:'active',clientId:state.clientId||null,businessName:businessName,businessAddress:state.business.address||'',placeId:state.business.placeId||null,functionType:(state.destination==='google_review'||state.destination==='review_gate')?state.destination:'custom_url',destinationType:state.destination,dynamicUrl:url,updatedAt:now});
-  var out=await api({action:'activateCard',card:card});
-  if(!out.card||out.card.id!==original.id||out.card.status!=='active'||out.card.dynamicUrl!==url)throw new Error('No se pudo confirmar el estado de esta tarjeta.');
-  inventoryRevision++;state.cards=state.cards.map(function(c){return c.id===out.card.id?out.card:c});state.card=out.card;state.cardPickerBefore=null;clearPendingHandoff();
-  cacheSet('tocaqui_activator_cards_v1',state.cards);notifyCoreChange(out.card);renderAll();
-  state.recent.unshift({card:cardNo(out.card),business:businessName,destination:destName,at:Date.now(),batch:out.card.batchId||'',batchName:out.card.batchName||''});state.recent=state.recent.slice(0,5);cacheSet('tocaqui_activator_recent_v2',state.recent);
-  state.lastActivatedUrl=baseTagUrl(out.card,true);
-  $('successCopy').textContent=cardNo(out.card)+' activada para '+businessName;
-  $('successCardScans').textContent=String(Number(state.analytics.perCard[out.card.id]||0));
-  $('successBusinessScans').textContent=String(Number(state.analytics.perBusiness[businessName]||0));
-  $('viewOnlineBtn').disabled=!state.lastActivatedUrl;
-  var next=nextPendingSameBatch();$('nextCardBtn').disabled=!next;$('nextCardBtn').textContent=next?'Siguiente tarjeta':'Lote terminado';
-  setActivationStatus('','');show('successOverlay',true);$('finishBtn').focus();renderRecent();renderProgress();
-  loadAnalytics().then(function(){
-    $('successCardScans').textContent=String(Number(state.analytics.perCard[out.card.id]||0));
-    $('successBusinessScans').textContent=String(Number(state.analytics.perBusiness[businessName]||0));
-  }).catch(function(){});
+  var out;try{out=await api({action:'listCore'})}catch(err){if(!state.credential||!/sesión|session|acceso requerido|revocado|autorizado|401|403/i.test(String(err.message||err)))throw err;await ensureSession(true);out=await api({action:'listCore'})}
+  if(!out||!Array.isArray(out.cards))throw Error('Respuesta incompleta');
+  classifyRecovery(out.cards);
+ }catch(e){state.recoveryKind='unknown';state.recoveryMessage='Activación aún no confirmada. Comprueba el estado cuando vuelva la conexión.'}
+ finally{state.recoveryChecking=false;renderRecovery();if(state.pendingActivation)$('recoveryPanel').scrollIntoView({block:'nearest'})}
+}
+async function submitPending(){
+ if(!state.pendingActivation||!state.pendingPayload||state.activating||state.recoveryChecking||!navigator.onLine)return;
+ state.activating=true;state.recoveryKind='';state.recoveryMessage='Guardando activación segura…';$('activateBtn').textContent='Activando…';renderRecovery();
+ try{
+  var out=await api({action:'activateCard',card:state.pendingPayload.card});
+  if(!out||!out.card||out.card.dynamicUrl!==state.pendingPayload.card.dynamicUrl||TocaquiActivationSafety.result(state.pendingActivation,[out.card]).kind!=='confirmed')throw Error('Respuesta no confirmada');
+  confirmedActivation(out.card);
  }catch(e){
-  setActivationStatus('No se pudo activar: '+e.message,'error');
- }finally{state.activating=false;button.textContent='Activar tarjeta';renderConfig();}
+  state.activating=false;
+  if(state.pendingActivation){state.recoveryMessage='Respuesta interrumpida. Comprobando el estado real…';renderRecovery();await recoverActivation()}
+ }finally{state.activating=false;$('activateBtn').textContent='Activar tarjeta';renderRecovery();renderConfig()}
+}
+$('activateBtn').onclick=async function(){
+ var url=makeDestination(),proof=physicalProof();
+ if(state.activating||state.pendingActivation||!navigator.onLine||!state.sessionReady||!url||!state.card||!state.business||state.card.status!=='pending'||!proof)return;
+ var requestId=typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),function(x){return x.toString(16).padStart(2,'0')}).join('').replace(/^(........)(....)(....)(....)(............)$/,'$1-$2-$3-$4-$5');
+ try{persistPending({id:state.card.id,requestId:requestId,at:Date.now()})}catch(e){var previous=cacheGet('tocaqui_activation_pending_v1',null);if(previous){state.pendingActivation=previous;renderRecovery();recoverActivation()}else toast('No se pudo guardar la recuperación de esta operación. Activa el almacenamiento del navegador antes de continuar.','error');return}
+ var card=Object.assign({},state.card,{status:'active',clientId:state.clientId||null,businessName:state.business.name,businessAddress:state.business.address||'',placeId:state.business.placeId||null,functionType:(state.destination==='google_review'||state.destination==='review_gate')?state.destination:'custom_url',destinationType:state.destination,dynamicUrl:url,updatedAt:Date.now(),_activationAttempt:Object.assign({requestId:requestId},proof)});
+ state.pendingPayload={card:card,_label:destinationLabel()};await submitPending()
+};
+$('checkActivationBtn').onclick=recoverActivation;
+$('retryActivationBtn').onclick=function(){if(state.recoveryKind==='pending')submitPending()};
+$('dismissRecoveryBtn').onclick=function(){
+ if(state.recoveryChecking||state.activating||!['pending','conflict'].includes(state.recoveryKind))return;
+ clearPendingActivation();resetFlow(false);renderRecovery();window.scrollTo({top:0,behavior:'smooth'})
 };
 $('viewOnlineBtn').onclick=function(){
   if(!state.lastActivatedUrl)return;
@@ -784,13 +855,13 @@ $('backBtn').onclick=function(){
   if(!$('successOverlay').classList.contains('hidden')){show('successOverlay',false);return}
   if(!$('scannerOverlay').classList.contains('hidden')){stopScanner();return}
   if($('pickerOverlay').open){show('pickerOverlay',false);return}
-  if(state.activating)return;
+  if(state.activating||state.pendingActivation)return;
   if(state.business){returnToBusinessSearch();return}
   if(state.card){returnToCards();return}
   toast('Acceso restringido · Este acceso solo permite activación y verificación.');
 };
 $('finishBtn').onclick=function(){show('successOverlay',false);resetFlow(false);window.scrollTo({top:0,behavior:'smooth'})};
-$('nextCardBtn').onclick=function(){var next=nextPendingSameBatch();if(!next){show('successOverlay',false);toast('No quedan tarjetas pendientes en este lote.');return}show('successOverlay',false);rememberCardPicker();state.card=next;state.clientId='';state.destination='google_review';state.physicalVerified=false;state.physicalMismatch='';$('customUrl').value='';clearGuestWifi();renderAll();setTimeout(function(){$('configPanel').scrollIntoView({behavior:'smooth',block:'start'})},60)};
+$('nextCardBtn').onclick=function(){var next=nextPendingSameBatch();if(!next){show('successOverlay',false);toast('No quedan tarjetas pendientes en este lote.');return}show('successOverlay',false);rememberCardPicker();state.card=next;state.clientId='';state.destination='google_review';clearPhysicalChecks();$('customUrl').value='';clearGuestWifi();renderAll();setTimeout(function(){$('configPanel').scrollIntoView({behavior:'smooth',block:'start'})},60)};
 $('recentToggle').onclick=function(){
  var list=$('recentList');list.hidden=!list.hidden;this.setAttribute('aria-expanded',String(!list.hidden));
 };
@@ -803,6 +874,51 @@ $('recentCopy').onclick=async function(){
  catch(e){$('recentDetailStatus').textContent='No se pudo copiar automáticamente. Mantén presionado el folio para copiarlo.'}
 };
 function resolveCard(raw){raw=String(raw||'');var tag=(raw.match(/TAG-[A-Z0-9-]+/i)||[])[0],serial=(raw.match(/TQ-\d+/i)||[])[0];return state.cards.find(function(c){return (tag&&[c.id,c.trackingCode].some(function(v){return String(v||'').toUpperCase()===tag.toUpperCase()}))||(serial&&String(c.serialNumber||'').toUpperCase()===serial.toUpperCase())})}
+function clearPhysicalChecks(){state.physicalVerified=false;state.physicalMismatch='';state.qrTag='';state.nfcTag='';state.nfcMethod='';state.nfcMismatch='';stopNfcRead()}
+function readQrForCard(raw){
+ var tag=TocaquiActivationSafety.readTag(raw);
+ state.qrTag=state.card&&tag===state.card.trackingCode?tag:'';
+ state.physicalVerified=!!state.qrTag;
+ state.physicalMismatch=state.qrTag?'':'El QR leído no coincide con la tarjeta seleccionada.';
+ renderConfig();return !!state.qrTag
+}
+function physicalProof(){return TocaquiActivationSafety.proof(state.card,state.qrTag,state.nfcTag,state.nfcMethod)}
+var nfcController=null;
+function stopNfcRead(){if(nfcController){nfcController.abort();nfcController=null}}
+function readNfcForCard(raw,method){
+ var tag=TocaquiActivationSafety.readTag(raw);
+ state.nfcTag=state.card&&tag===state.card.trackingCode?tag:'';
+ state.nfcMethod=state.nfcTag?method:'';
+ state.nfcMismatch=state.nfcTag?'':'La etiqueta leída no coincide con la tarjeta seleccionada.';
+ renderConfig();
+ $('nfcReadMessage').textContent=state.nfcTag?'La etiqueta coincide.':state.nfcMismatch;
+ if(state.nfcTag){stopNfcRead();$('nfcReadDialog').close()}
+ return !!state.nfcTag
+}
+$('verifyNfcBtn').onclick=function(){
+ if(state.activating||state.pendingActivation||!state.card)return;
+ stopNfcRead();$('nfcReadUrl').value='';$('nfcReadMessage').textContent='';
+ $('startNfcRead').hidden=!('NDEFReader' in window);$('nfcReadDialog').showModal()
+};
+$('closeNfcRead').onclick=function(){$('nfcReadDialog').close()};
+$('nfcReadDialog').addEventListener('close',function(){stopNfcRead();$('nfcReadUrl').value=''});
+$('confirmNfcManual').onclick=function(){stopNfcRead();readNfcForCard($('nfcReadUrl').value,'manual')};
+$('startNfcRead').onclick=async function(){
+ if(!('NDEFReader' in window)||!state.card)return;
+ stopNfcRead();var controller=new AbortController();nfcController=controller;
+ try{
+  var reader=new NDEFReader();
+  reader.addEventListener('reading',function(e){
+   if(nfcController!==controller||controller.signal.aborted)return;
+   var records=Array.from(e.message.records||[]).filter(function(r){return r.recordType==='url'});
+   var raw=records.length===1?new TextDecoder().decode(records[0].data):'';
+   readNfcForCard(raw,'web_nfc')
+  });
+  reader.addEventListener('readingerror',function(){if(nfcController===controller)$('nfcReadMessage').textContent='No se pudo leer la etiqueta. Acércala nuevamente o usa lectura manual.'});
+  await reader.scan({signal:controller.signal});
+  if(nfcController===controller)$('nfcReadMessage').textContent='Acerca ahora la etiqueta NFC.';
+ }catch(e){if(nfcController===controller)$('nfcReadMessage').textContent='Lectura NFC no disponible. Usa la lectura manual.';}
+};
 async function toggleTorch(){
  var track=state.torchTrack;if(!track)return;
  var next=!state.torchOn;
@@ -814,7 +930,7 @@ async function toggleTorch(){
  }catch(e){toast('La linterna no está disponible con esta cámara.','error');$('scannerMessage').textContent='Linterna no disponible en esta cámara. Puedes seguir escaneando.'}
 }
 async function startScanner(purpose){
- if(state.scannerStream||state.scannerOpening)return;var generation=(state.scanGeneration||0)+1;state.scanGeneration=generation;state.scannerOpening=true;$('scannerOverlay').classList.remove('detected');state.scanPurpose=purpose||'select';state.torchOn=false;state.torchTrack=null;
+ if(state.pendingActivation||state.activating||state.scannerStream||state.scannerOpening)return;var generation=(state.scanGeneration||0)+1;state.scanGeneration=generation;state.scannerOpening=true;$('scannerOverlay').classList.remove('detected');state.scanPurpose=purpose||'select';state.torchOn=false;state.torchTrack=null;
  show('scannerOverlay',true);show('torchBtn',false);$('torchBtn').classList.remove('on');$('torchBtn').textContent='🔦 Encender linterna';
  $('scannerMessage').textContent=state.scanPurpose==='verify'?'Escanea el QR de la tarjeta física seleccionada.':'Iniciando cámara…';
  try{
@@ -839,18 +955,18 @@ async function startScanner(purpose){
     if(!raw&&window.jsQR&&video.videoWidth){var max=640,scale=Math.min(1,max/video.videoWidth);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);ctx.drawImage(video,0,0,canvas.width,canvas.height);var px=ctx.getImageData(0,0,canvas.width,canvas.height),found=window.jsQR(px.data,px.width,px.height,{inversionAttempts:'attemptBoth'});raw=found&&found.data||''}
     if(state.scanGeneration!==generation)return;
     if(raw){
-     var c=resolveCard(raw);
-     if(c){
+     var c=resolveCard(raw), scannedTag=TocaquiActivationSafety.readTag(raw);
+     if(c&&scannedTag===c.trackingCode){
       if(state.scanPurpose==='verify'||c.status!=='active'){$('scannerOverlay').classList.add('detected');$('scannerMessage').textContent='QR detectado';await new Promise(function(resolve){setTimeout(resolve,250)});if(state.scanGeneration!==generation)return;}
       if(state.scanPurpose==='verify'){
        stopScanner();
-       if(!state.card){rememberCardPicker();state.card=c;state.physicalVerified=true;state.physicalMismatch='';if(c.batchId)lockBatch(c.batchId);renderAll();return}
-       if(c.id===state.card.id){state.physicalVerified=true;state.physicalMismatch='';renderConfig();toast('QR leído · '+cardNo(c)+' coincide con esta tarjeta.');return}
-       state.physicalVerified=false;state.physicalMismatch='El QR físico corresponde a '+cardNo(c)+', no a '+cardNo(state.card)+'.';renderConfig();toast(state.physicalMismatch,'error');return
+       if(!state.card){rememberCardPicker();state.card=c;clearPhysicalChecks();readQrForCard(raw);if(c.batchId)lockBatch(c.batchId);renderAll();return}
+       if(c.id===state.card.id){readQrForCard(raw);toast('QR leído · '+cardNo(c)+' coincide con esta tarjeta.');return}
+       readQrForCard(raw);toast(state.physicalMismatch,'error');return
       }
-      if(c.status!=='active'){stopScanner();rememberCardPicker();state.card=c;state.physicalVerified=true;state.physicalMismatch='';if(c.batchId)lockBatch(c.batchId);renderAll();if(!state.business){$('preselectedCardHint').textContent='Tarjeta '+cardNo(c)+' detectada. Ahora selecciona el negocio.';$('businessPanel').scrollIntoView({behavior:'smooth',block:'start'})}return}
+      if(c.status==='pending'){stopScanner();rememberCardPicker();state.card=c;clearPhysicalChecks();readQrForCard(raw);if(c.batchId)lockBatch(c.batchId);renderAll();if(!state.business){$('preselectedCardHint').textContent='Tarjeta '+cardNo(c)+' detectada. Ahora selecciona el negocio.';$('businessPanel').scrollIntoView({behavior:'smooth',block:'start'})}return}
       $('scannerMessage').textContent='Esta tarjeta ya está activa.'
-     }else $('scannerMessage').textContent='QR leído, pero no corresponde a una tarjeta cargada.'
+     }else {if(state.scanPurpose==='verify'&&state.card){stopScanner();readQrForCard(raw);return} $('scannerMessage').textContent='QR no corresponde a un enlace TOCAQUI válido del inventario.'}
     }
    }catch(e){}
    if(state.scanGeneration===generation&&state.scannerStream)state.scannerTimer=setTimeout(tick,110)
@@ -882,19 +998,19 @@ async function launch(){
   try{
    await ensureSession(false);
    var sync=loadData();
-   if(!state.card&&!selected)claimActivationHandoff().then(function(){renderAll()}).catch(function(){});
-   renderOnline();$('deviceText').textContent=navigator.onLine?'Listo':'Sin conexión';renderAll();
+   if(!state.card&&!selected&&!state.pendingActivation)claimActivationHandoff().then(function(){renderAll()}).catch(function(){});
+   state.sessionReady=true;renderOnline();renderAll();if(state.pendingActivation)recoverActivation();
    
    sync.catch(function(e){console.warn(e);toast('Sincronización secundaria pendiente; puedes seguir trabajando.')});
   }catch(e){
-   try{await ensureSession(true);if(!state.card)await claimActivationHandoff();renderOnline();renderAll();loadData().then(function(){renderAll()}).catch(function(){})}
+   try{await ensureSession(true);state.sessionReady=true;if(!state.card&&!state.pendingActivation)await claimActivationHandoff();renderOnline();renderAll();if(state.pendingActivation)recoverActivation();loadData().then(function(){renderAll()}).catch(function(){})}
    catch(finalError){show('main',false);show('setup',true);renderSetupMode();$('deviceText').textContent='Por autorizar'}
   }
  })();
 }
 async function boot(){cachedBoot();var params=new URLSearchParams(location.search),code=params.get('vincular'),requested=params.get('card'),source=params.get('source'),handoff=params.get('handoff');if(requested&&/^(TAG-[A-Z0-9]{5,32}|TQ-\d+)$/i.test(requested))state.requestedCardCode=requested;state.externalHandoff=source==='tag'&&!!state.requestedCardCode;state.externalHandoffStatus=handoff||'';if(state.externalHandoff&&state.externalHandoffStatus==='ok')rememberPendingHandoff(state.requestedCardCode);state.credential=localStorage.getItem('tocaqui_activator_credential_v1')||localStorage.getItem('tocaqui_device_credential_v1')||'';if(code&&/^[a-f0-9]{64}$/i.test(code)){try{await pair(code);history.replaceState(null,'',location.pathname+'?v='+BUILD+(state.requestedCardCode?'&card='+encodeURIComponent(state.requestedCardCode):''))}catch(e){console.warn(e)}}if(state.credential)await launch();else{show('loading',false);show('setup',true);renderSetupMode();$('deviceText').textContent=state.externalHandoff?'Tarjeta enviada':'Por autorizar'}if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js?v='+BUILD).catch(function(){})}}
 var lastStudioRefresh=0,studioRefreshBusy=false;
-async function refreshActivator(force){if(!state.session||document.visibilityState==='hidden'||studioRefreshBusy||(!force&&Date.now()-lastStudioRefresh<30000))return;studioRefreshBusy=true;lastStudioRefresh=Date.now();try{await ensureSession(false);await loadData();if(!state.card&&!state.business)await claimActivationHandoff();renderAll()}catch(e){}finally{studioRefreshBusy=false}}
+async function refreshActivator(force){if(state.activating||state.recoveryChecking)return;if(!state.session||document.visibilityState==='hidden'||studioRefreshBusy||(!force&&Date.now()-lastStudioRefresh<30000))return;studioRefreshBusy=true;lastStudioRefresh=Date.now();try{await ensureSession(false);await loadData();if(state.pendingActivation)await recoverActivation();else if(!state.card&&!state.business)await claimActivationHandoff();renderAll()}catch(e){}finally{studioRefreshBusy=false}}
 window.addEventListener('focus',function(){refreshActivator()});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')refreshActivator()});
 window.addEventListener('storage',function(e){if(e.key==='tocaqui_core_signal_v1')refreshActivator(true)});

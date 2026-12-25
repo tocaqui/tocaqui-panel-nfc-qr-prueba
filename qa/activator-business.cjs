@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const source = readFileSync(process.env.ACTIVATOR_HTML || require('node:path').join(__dirname, '../activar/index.html'), 'utf8');
 
-const html = source.replace('\nboot();', '\nObject.assign(window, {$, show, state, selectCard, renderAll, renderConfig, makeDestination, setApiFixture: fn => api=fn, setPlacesFixture: fn => placesApi = fn});\nboot();');
+const html = source.replace('\nboot();', '\nObject.assign(window, {$, show, state, selectCard, renderAll, renderConfig, makeDestination, readQrForCard: typeof readQrForCard==="function"?readQrForCard:null, setApiFixture: fn => api=fn, setPlacesFixture: fn => placesApi = fn});\nboot();');
 assert.notEqual(html, source);
 
 async function fixture(t, width) {
@@ -15,6 +15,7 @@ async function fixture(t, width) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.route('**/*', route => {
+    if (route.request().url().includes('/activation-safety.js'))return route.fulfill({path:require('node:path').join(__dirname,'../activar/activation-safety.js'),contentType:'text/javascript'});
     if (route.request().url().includes('/destinations.js'))return route.fulfill({path:require('node:path').join(__dirname,'../destinations.js'),contentType:'text/javascript'});
     if (route.request().url() === 'http://localhost/activar/') return route.fulfill({ contentType: 'text/html', body: html });
     if (route.request().method() !== 'GET') external.push(route.request().url());
@@ -22,8 +23,8 @@ async function fixture(t, width) {
   });
   await page.goto('http://localhost/activar/', { waitUntil: 'load' });
   await page.evaluate(() => {
-    window.show('setup', false); window.show('main', true);
-    window.state.cards = [{id:'fixture-card', serialNumber:'TQ-123', status:'pending', batchId:'Demo'}];
+    window.show('setup', false); window.show('main', true); window.state.sessionReady=true;
+    window.state.cards = [{id:'TAG-FIXTURE01', trackingCode:'TAG-FIXTURE01', serialNumber:'TQ-123', status:'pending', batchId:'Demo'}];
     window.setPlacesFixture(async p => p.action === 'placesAutocomplete'
       ? {suggestions:[{placeId:p.input, mainText:p.input}]}
       : {place:{placeId:p.placeId,name:p.placeId,address:'Comuna de prueba'}});
@@ -46,13 +47,13 @@ test('320 px: volver desde tarjetas, editar la búsqueda y elegir otro negocio',
   assert.equal(await searchBox.evaluate(el => el === document.activeElement), true);
   await search(page, 'Segundo local');
   await page.getByRole('button', {name:/Seleccionar tarjeta/}).tap();
-  await page.locator('[data-card="fixture-card"]').tap();
+  await page.locator('[data-card="TAG-FIXTURE01"]').tap();
   assert.equal(await page.locator('#reviewBusiness').innerText(), 'Segundo local');
 });
 test('390 px: cambiar negocio desde revisión conserva tarjeta y QR, sin reutilizar destino ni cliente', async t => {
   const page = await fixture(t, 390);
   await page.evaluate(() => {
-    window.selectCard('fixture-card');
+    window.selectCard('TAG-FIXTURE01');
     window.state.physicalVerified = true;
   });
   await search(page, 'Local equivocado');
@@ -127,7 +128,7 @@ test('320 px: consultar y copiar folio de una activación anterior sin perder el
 
 test('390: Wi-Fi and payment selectors validate without writing, network data clears on change',async t=>{
  const page=await fixture(t,390);
- await page.evaluate(()=>window.selectCard('fixture-card'));
+ await page.evaluate(()=>window.selectCard('TAG-FIXTURE01'));
  await search(page,'Negocio demo');
  await page.locator('#advancedActivation summary').click();
  await page.locator('[data-dest="wifi_guest"]').click();
@@ -143,21 +144,122 @@ test('390: Wi-Fi and payment selectors validate without writing, network data cl
  assert.equal(await page.evaluate(()=>window.makeDestination()),'');
  await page.locator('#customUrl').fill('https://mpago.la/TEST');
  assert.equal(await page.evaluate(()=>window.makeDestination()),'https://mpago.la/TEST');
- assert.equal(await page.locator('#activateBtn').isEnabled(),true);
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
 });
 
 test('Wi-Fi and payment payloads retain canonical TAG, only save on explicit click',async t=>{
  for(const type of ['wifi_guest','payment']){
   const page=await fixture(t,390);
-  await page.evaluate(()=>{window.state.cards[0].trackingCode='TAG-FIXTURE01';window.selectCard('fixture-card');window.setApiFixture(async p=>{if(p.action==='activateCard'){window.saved=p.card;return {card:p.card}}return {ok:true}})});
+  await page.evaluate(()=>{window.state.cards[0].trackingCode='TAG-FIXTURE01';window.selectCard('TAG-FIXTURE01');window.setApiFixture(async p=>{if(p.action==='activateCard'){window.saved=p.card;return {card:{...p.card,activationReceipt:p.card._activationAttempt}}}return {ok:true}})});
   await search(page,'Comercio ficticio');await page.locator('#advancedActivation summary').click();await page.locator('[data-dest="'+type+'"]').click();
   if(type==='wifi_guest'){await page.locator('#wifiSsid').fill('Red Demo');await page.locator('#wifiPassword').fill('demo1234');await page.locator('#wifiConfirmed').check();}
   else await page.locator('#customUrl').fill('https://mpago.la/TEST');
   assert.equal(await page.evaluate(()=>window.saved),undefined);
+  await verifyBoth(page);
   await page.locator('#activateBtn').click();await page.waitForFunction(()=>!!window.saved);
   const saved=await page.evaluate(()=>window.saved);
   assert.equal(saved.functionType,'custom_url');assert.equal(saved.destinationType,type);
   assert.equal(saved.trackingCode,'TAG-FIXTURE01');assert.equal(saved.status,'active');
   assert.match(saved.dynamicUrl,type==='wifi_guest'?/^https:\/\/go.tocaqui.store\/wifi\/#/:/^https:\/\/mpago.la\/TEST$/);
  }
+});
+
+const fixtureUrl='https://go.tocaqui.store/t/?tag=TAG-FIXTURE01';
+async function verifyBoth(page){
+ await page.evaluate(url=>window.readQrForCard(url),fixtureUrl);
+ await page.locator('#verifyNfcBtn').click();
+ await page.locator('#nfcReadUrl').fill(fixtureUrl);
+ await page.locator('#confirmNfcManual').click();
+}
+test('activation blocked until QR and NFC both match; mismatch, manual label, reset',async t=>{
+ const page=await fixture(t,320);await search(page,'Negocio de prueba');
+ await page.evaluate(()=>window.selectCard('TAG-FIXTURE01'));
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await page.evaluate(url=>window.readQrForCard(url),fixtureUrl);
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await page.locator('#verifyNfcBtn').click();
+ await page.locator('#nfcReadUrl').fill('https://go.tocaqui.store/t/?tag=TAG-WRONG01');
+ await page.locator('#confirmNfcManual').click();
+ assert.match(await page.locator('#nfcReadMessage').innerText(),/no coincide/i);
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await page.locator('#nfcReadUrl').fill(fixtureUrl);
+ await page.locator('#confirmNfcManual').click();
+ assert.match(await page.locator('#nfcStatusText').innerText(),/manual/i);
+ assert.equal(await page.locator('#activateBtn').isEnabled(),true);
+ await page.locator('#changeStudioCard').click();
+ await page.locator('[data-card="TAG-FIXTURE01"]').click();
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+});
+test('lost activation response recovers from server receipt without a second write',async t=>{
+ const page=await fixture(t,390);await search(page,'Negocio demo');
+ await page.evaluate(()=>{window.selectCard('TAG-FIXTURE01');window.writeCount=0;window.setApiFixture(async p=>{
+  if(p.action==='activateCard'){window.writeCount++;window.actual={...p.card,activationReceipt:p.card._activationAttempt};throw Error('conexión interrumpida')}
+  if(p.action==='listCore')return {cards:[window.actual],clients:[]};
+  return {ok:true};
+ })});
+ await verifyBoth(page);
+ await page.locator('#activateBtn').click();
+ await page.locator('#successOverlay').waitFor();
+ assert.equal(await page.evaluate(()=>window.writeCount),1);
+ assert.match(await page.locator('#successCopy').innerText(),/activada/i);
+});
+test('unknown activation stays blocked until read-only verification; another receipt never reports success',async t=>{
+ const page=await fixture(t,390);await search(page,'Negocio demo');
+ await page.evaluate(()=>{window.selectCard('TAG-FIXTURE01');window.writeCount=0;window.setApiFixture(async p=>{
+  if(p.action==='activateCard'){window.writeCount++;window.actual={...p.card,activationReceipt:{...p.card._activationAttempt,requestId:'different'}};throw Error('conexión interrumpida')}
+  if(p.action==='listCore'){if(!window.canRead)throw Error('sin conexión');return {cards:[window.actual],clients:[]}}
+  return {ok:true};
+ })});
+ await verifyBoth(page);await page.locator('#activateBtn').click();
+ await page.locator('#recoveryPanel').waitFor();
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ assert.equal(await page.locator('#successOverlay').isVisible(),false);
+ await page.evaluate(()=>window.canRead=true);
+ await page.locator('#checkActivationBtn').click();
+ assert.match(await page.locator('#recoveryMessage').innerText(),/otra activación|ya está activa/i);
+ assert.equal(await page.evaluate(()=>window.writeCount),1);
+ assert.equal(await page.locator('#successOverlay').isVisible(),false);
+});
+test('simulated camera reading and Web NFC reading use two independent physical inputs',async t=>{
+ const page=await fixture(t,390);await search(page,'Negocio demo');await page.evaluate(url=>{
+  window.selectCard('TAG-FIXTURE01');
+  Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>new MediaStream()}});
+  window.$('scannerVideo').play=async()=>{};
+  window.BarcodeDetector=class {async detect(){return [{rawValue:url}]}};
+  window.NDEFReader=class extends EventTarget {async scan(){window.nfcReader=this}};
+ },fixtureUrl);
+ await page.locator('#verifyPhysicalBtn').click();
+ await page.waitForFunction(()=>window.state.physicalVerified);
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await page.locator('#verifyNfcBtn').click();await page.locator('#startNfcRead').click();
+ await page.evaluate(url=>{const e=new Event('reading');e.message={records:[{recordType:'url',data:new DataView(new TextEncoder().encode(url).buffer)}]};window.nfcReader.dispatchEvent(e)},fixtureUrl);
+ assert.match(await page.locator('#nfcStatusText').innerText(),/directa/);
+ assert.equal(await page.locator('#activateBtn').isEnabled(),true);
+});
+test('server still pending: retry preserves the same operation identifier and exact payload',async t=>{
+ const page=await fixture(t,390);await search(page,'Negocio demo');
+ await page.evaluate(()=>{window.selectCard('TAG-FIXTURE01');window.writes=[];window.setApiFixture(async p=>{
+  if(p.action==='activateCard'){window.writes.push(p.card);if(window.writes.length===1)throw Error('cortado');return {card:{...p.card,activationReceipt:p.card._activationAttempt}};}
+  if(p.action==='listCore')return {cards:[window.state.cards[0]],clients:[]};return {ok:true};
+ })});
+ await verifyBoth(page);await page.locator('#activateBtn').click();
+ await page.locator('#retryActivationBtn').waitFor();await page.locator('#retryActivationBtn').click();
+ await page.locator('#successOverlay').waitFor();
+ const writes=await page.evaluate(()=>window.writes);assert.equal(writes.length,2);assert.deepEqual(writes[0],writes[1]);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('tocaqui_activation_pending_v1')),null);
+});
+test('reload retains only pending reference; confirms receipt without resending',async t=>{
+ const page=await fixture(t,390);await search(page,'Negocio demo');
+ await page.evaluate(()=>{window.selectCard('TAG-FIXTURE01');window.setApiFixture(async p=>{throw Error('conexión perdida')})});
+ await verifyBoth(page);await page.locator('#activateBtn').click();await page.locator('#recoveryPanel').waitFor();
+ await page.waitForFunction(()=>!window.state.activating&&!window.state.recoveryChecking);
+ const raw=await page.evaluate(()=>localStorage.getItem('tocaqui_activation_pending_v1'));
+ assert.deepEqual(Object.keys(JSON.parse(raw)).sort(),['at','id','requestId']);
+ const pending=JSON.parse(raw);await page.reload();
+ await page.evaluate(p=>{window.show('setup',false);window.show('main',true);window.state.sessionReady=true;window.setApiFixture(async q=>{
+  if(q.action==='listCore')return {cards:[{id:p.id,trackingCode:p.id,status:'active',businessName:'Negocio demo',activationReceipt:{requestId:p.requestId,qrTag:p.id,nfcTag:p.id,nfcMethod:'manual'}}],clients:[]};
+  if(q.action==='activateCard')throw Error('unexpected write');return {ok:true}
+ });window.renderAll()},pending);
+ await page.locator('#checkActivationBtn').click();await page.locator('#successOverlay').waitFor();
+ assert.equal(await page.evaluate(()=>localStorage.getItem('tocaqui_activation_pending_v1')),null);
 });
