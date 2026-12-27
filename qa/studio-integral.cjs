@@ -495,11 +495,11 @@ test('mixed A4 adds two selected 8 cm TAGs without resizing or duplicating the f
  await nav('Estudio Impresión A4');
  await page.getByRole('button',{name:/Placa 10 × 10/}).click();await page.getByRole('button',{name:/Seleccionar todas/}).click();
  const preview=page.locator('#studio-print-preview'),sheet=preview.locator('.a4-sheet-preview').first();
- await preview.getByText('Aprovechar franja inferior',{exact:true}).click();
- await preview.getByRole('button',{name:'Diseño 8 cm',exact:true}).click();
- await preview.getByRole('button',{name:/Lote 8 cm/}).click();
- await preview.getByRole('button',{name:/TAG 11|11 ·|TAG-SMALL0/}).first().click();
- await preview.getByRole('button',{name:/TAG 12|12 ·|TAG-SMALL1/}).first().click();
+ await preview.getByRole('button',{name:'Completar franja inferior',exact:true}).click();
+ const add=page.getByRole('dialog',{name:'Agregar otro lote'});
+ await add.getByRole('button',{name:/Lote 8 cm/}).click();
+ await add.getByRole('button',{name:/Diseño 8 cm/}).click();
+ await add.getByRole('button',{name:'Agregar 2 placas a la hoja'}).click();
  assert.equal(await sheet.locator('.card-plaque-10x10').count(),4);
  assert.equal(await sheet.locator('.card-plaque-8x8').count(),2);
  assert.equal(await sheet.locator('.sheet-cut-guides rect').count(),12);
@@ -520,4 +520,38 @@ test('mixed A4 adds two selected 8 cm TAGs without resizing or duplicating the f
  assert.equal(await preview.locator('.a4-sheet-preview .card-plaque-10x10').count(),0);
  const measured=await sheet.evaluate(e=>{const b=e.getBoundingClientRect(),r=e.querySelector('.card-plaque-8x8').getBoundingClientRect();return [(r.x-b.x)/b.width*210,(r.y-b.y)/b.height*297,r.width/b.width*210,r.height/b.height*297]});
  for(const [i,v] of [23,24.5,80,80].entries())assert.ok(Math.abs(measured[i]-v)<.6,JSON.stringify(measured));
+});
+
+test('add another lot directly from composition, choose the appropriate template and preserve the original four TAGs',async t=>{
+ const big=Array.from({length:4},(_,i)=>({...cards[0],id:'TAG-MAIN'+i,trackingCode:'TAG-MAIN'+i,serialNumber:21+i,batchId:'main',batchName:'Principal 10 cm',productType:'plaque-10x10'}));
+ const small=Array.from({length:4},(_,i)=>({...cards[0],id:'TAG-PLUS'+i,trackingCode:'TAG-PLUS'+i,serialNumber:31+i,batchId:'plus',batchName:'Complementario 8 cm',productType:'plaque-8x8'}));
+ const {page,nav,actions}=await fixture(t,390,'dark',false,false,0,[...big,...small],[{id:'design10',name:'Diseño principal',category:'plaque-10x10'},{id:'design8',name:'Diseño complementario',category:'plaque-8x8'}]);
+ await nav('Estudio Impresión A4');await page.getByRole('button',{name:/Placa 10 × 10/}).click();
+ // The first compatible base lot and its template auto-select.
+ const assign=page.getByRole('button',{name:/Asignar a 1 TAG/});await assign.waitFor();
+ const qty=page.locator('input[type=number]').first();await qty.fill('4');
+ await page.getByRole('button',{name:/Asignar a 4 TAG/}).click();
+ const preview=page.locator('#studio-print-preview'), sheet=preview.locator('.a4-sheet-preview').first();
+ assert.equal(await sheet.locator('.card-plaque-10x10').count(),4);
+ const mainIds=await sheet.locator('.card-plaque-10x10 [data-identifier-ink]').allTextContents();
+ const add=page.getByRole('button',{name:'Agregar otro lote',exact:true});
+ await add.click({timeout:3500});
+ const dialog=page.getByRole('dialog',{name:'Agregar otro lote'});await dialog.waitFor();
+ const box=await dialog.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=390&&box.y>=0&&box.y+box.height<=760,JSON.stringify(box));
+ await dialog.getByRole('button',{name:/Complementario 8 cm/}).click();
+ await dialog.getByRole('button',{name:/Diseño complementario/}).click();
+ assert.equal(await dialog.getByRole('button',{name:'Agregar 2 placas a la hoja'}).isEnabled(),true);
+ if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/agregar-otro-lote.png'});
+ await dialog.getByRole('button',{name:'Agregar 2 placas a la hoja'}).click();
+ assert.equal(await dialog.count(),0); assert.equal(await preview.locator('.a4-sheet-preview').count(),1);
+ assert.deepEqual(await sheet.locator('.card-plaque-10x10 [data-identifier-ink]').allTextContents(),mainIds);
+ assert.deepEqual(await sheet.locator('.card-plaque-8x8 [data-identifier-ink]').allTextContents(),['31','32']);
+ await page.getByRole('button',{name:'Editar lote complementario',exact:true}).click();
+ await dialog.getByRole('button',{name:/TAG 31/}).click();
+ await dialog.getByRole('button',{name:'Cancelar',exact:true}).click();
+ assert.deepEqual(await sheet.locator('.card-plaque-8x8 [data-identifier-ink]').allTextContents(),['31','32']);
+ await page.getByRole('button',{name:'Quitar lote complementario',exact:true}).click();
+ assert.equal(await sheet.locator('.card-plaque-8x8').count(),0);
+ assert.deepEqual(await sheet.locator('.card-plaque-10x10 [data-identifier-ink]').allTextContents(),mainIds);
+ assert.ok(!actions.includes('markCardsExposed'));
 });

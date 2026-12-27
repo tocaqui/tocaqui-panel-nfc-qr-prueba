@@ -3353,11 +3353,26 @@ const resetTestInventory = async () => {
                 const [smallBatch,setSmallBatch]=useState('');
                 const [smallTemplate,setSmallTemplate]=useState('');
                 const [smallIds,setSmallIds]=useState([]);
+                const [smallDraft,setSmallDraft]=useState(null);
                 const smallEnabled=printConfig.templateType==='plaque-10x10';
                 const smallCapacity=smallEnabled?Math.ceil(selectedItems.length/4)*2:0;
                 const smallLots=printLotChoices.filter(b=>!b.reserved&&b.productType==='plaque-8x8'&&!printLotRegistry.some(m=>m.batchId===b.id&&m.archived));
                 const smallDesigns=templates.filter(t=>t.category==='plaque-8x8'||t.category==='plaque-10x10');
-                const smallCards=qrs.filter(q=>q.productType==='plaque-8x8'&&q.batchId===smallBatch&&smallLots.some(b=>b.id===smallBatch));
+                const cardsForSmallLot=batch=>qrs.filter(q=>q.productType==='plaque-8x8'&&q.batchId===batch&&smallLots.some(b=>b.id===batch)).sort((a,b)=>String(cardNumber(a)).localeCompare(String(cardNumber(b)),undefined,{numeric:true}));
+                const draftCards=smallDraft?cardsForSmallLot(smallDraft.batch):[];
+                const draftValid=Boolean(smallDraft&&smallCapacity&&smallDesigns.some(t=>t.id===smallDraft.template)&&smallLots.some(b=>b.id===smallDraft.batch)&&smallDraft.ids.length>0&&smallDraft.ids.length<=smallCapacity&&new Set(smallDraft.ids).size===smallDraft.ids.length&&smallDraft.ids.every(id=>draftCards.some(c=>c.id===id)));
+                const startSmallDraft=()=>{
+                    if(!smallCapacity)return;
+                    setSmallDraft({batch:smallBatch,template:smallTemplate,ids:[...smallIds]});
+                };
+                const confirmSmallDraft=()=>{
+                    if(!draftValid)return;
+                    setSmallBatch(smallDraft.batch);
+                    setSmallTemplate(smallDraft.template);
+                    setSmallIds([...smallDraft.ids]);
+                    setSmallDraft(null);
+                };
+                const toggleDraftTag=id=>setSmallDraft(d=>d?{...d,ids:d.ids.includes(id)?d.ids.filter(x=>x!==id):d.ids.length<smallCapacity?[...d.ids,id]:d.ids}:d);
                 const smallItems=useMemo(()=>{
                     if(!smallCapacity||!smallBatch||!smallTemplate||!smallLots.some(b=>b.id===smallBatch))return [];
                     const tpl=templates.find(t=>t.id===smallTemplate&&['plaque-8x8','plaque-10x10'].includes(t.category));
@@ -3365,7 +3380,7 @@ const resetTestInventory = async () => {
                     const ids=smallIds.slice(0,smallCapacity);
                     return ids.map(id=>qrs.find(q=>q.id===id&&q.productType==='plaque-8x8'&&q.batchId===smallBatch)).filter(Boolean).map(q=>({...q,_printTemplate:tpl,_printFormat:'plaque-8x8'}));
                 },[smallCapacity,smallBatch,smallTemplate,smallIds,qrs,templates,printLotRegistry,printBatches]);
-                useEffect(()=>{setSmallIds(prev=>prev.length>smallCapacity?prev.slice(0,smallCapacity):prev)},[smallCapacity]);
+                useEffect(()=>{setSmallIds(prev=>prev.length>smallCapacity?prev.slice(0,smallCapacity):prev);if(!smallCapacity)setSmallDraft(null)},[smallCapacity]);
                 const allPrintItems=useMemo(()=>[...selectedItems,...smallItems],[selectedItems,smallItems]);
                 printSelectionRef.current=allPrintItems.map(item=>item.id);
                 const artworkSourceFor=(item,side)=>item._printTemplate
@@ -3624,7 +3639,7 @@ const resetTestInventory = async () => {
                         <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                             <div>
                                 <h1 className="text-2xl font-bold text-white tracking-tight">Estudio de Impresión Masiva en Hoja A4</h1>
-                                <p className="text-slate-400 text-sm mt-1">{plaqueFormat?(`Placa ${isLargePlaque?"12 × 12":"10 × 10"} cm · una cara · ${itemsPerPage} piezas por hoja.`):singleSidePoster?"Letreros de 10 × 15 cm: una sola cara, dos espacios por hoja.":"Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado."}</p>
+                                <p className="text-slate-400 text-sm mt-1">{plaqueFormat?(`Placa ${isLargePlaque?"12 × 12":printConfig.templateType==='plaque-8x8'?"8 × 8":"10 × 10"} cm · una cara · ${itemsPerPage} piezas por hoja.`):singleSidePoster?"Letreros de 10 × 15 cm: una sola cara, dos espacios por hoja.":"Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado."}</p>
                             </div>
                             <div className="studio-print-actions"><button type="button" className="studio-back" onClick={()=>document.getElementById("studio-print-preview")?.scrollIntoView({block:"start",inline:"nearest",behavior:"smooth"})}><i className="fa-solid fa-eye"/> Ver vista previa</button><button
                                 onClick={printA4Sheets} disabled={!pages.length||!artworkReady}
@@ -3633,6 +3648,33 @@ const resetTestInventory = async () => {
                                 <i className="fa-solid fa-print text-sm"></i> Imprimir {printConfig.activeSide==='front'?'ANVERSO':'REVERSO'} · {pages.length} hoja{pages.length===1?'':'s'}
                             </button>{selectedPosterKey&&<button type="button" aria-pressed={duplicatePoster} className="studio-paper-fit studio-duplicate-poster" onClick={()=>setDuplicatePosterKey(duplicatePoster?'':selectedPosterKey)}><i className="fa-solid fa-copy" aria-hidden="true"/> {duplicatePoster?'Quitar copia':'Duplicar letrero'}</button>}</div>
                         </div>
+                        {smallDraft&&<TqTopDialog label="Agregar otro lote" onClose={()=>setSmallDraft(null)}>
+                            <div className="p-4 sm:p-5 space-y-4">
+                                <header className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0"><h2 className="text-lg font-bold text-white">Agregar otro lote</h2><p className="text-xs text-slate-400 mt-1">Misma hoja A4 · {selectedItems.length} placas de 10 × 10 conservadas</p></div>
+                                    <button type="button" aria-label="Cerrar" onClick={()=>setSmallDraft(null)} className="shrink-0 w-9 h-9 rounded-xl border border-slate-700 text-slate-300"><i className="fa-solid fa-xmark" aria-hidden="true"/></button>
+                                </header>
+                                <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3 flex items-center gap-3">
+                                    <div className="shrink-0 grid grid-cols-2 gap-0.5 w-14 border border-slate-600 rounded-md p-1" aria-hidden="true">{[0,1,2,3].map(i=><span key={i} className="aspect-square rounded-sm bg-blue-500/60"/>)}{[0,1].map(i=><span key={i} className="aspect-square w-4 mx-auto rounded-sm bg-cyan-400/60"/>)}</div>
+                                    <div className="min-w-0"><strong className="block text-xs text-cyan-200">Hasta 2 placas 8 × 8 por hoja</strong><p className="text-[11px] text-slate-400 mt-1">{Math.ceil(selectedItems.length/4)} A4 · {smallCapacity} espacios inferiores disponibles.</p></div>
+                                </div>
+                                <section className="space-y-2"><h3 className="text-xs font-bold text-white">1 · Selecciona el lote 8 × 8</h3>
+                                    <div className="max-h-40 overflow-y-auto overscroll-contain space-y-1.5">{smallLots.map(b=><button type="button" key={b.id} aria-pressed={smallDraft.batch===b.id} onClick={()=>setSmallDraft(d=>({...d,batch:b.id,ids:cardsForSmallLot(b.id).slice(0,smallCapacity).map(q=>q.id)}))} className={`w-full min-h-[42px] px-3 py-2 rounded-xl border text-left flex items-center gap-2 ${smallDraft.batch===b.id?'border-cyan-400 bg-cyan-500/15':'border-slate-700 bg-slate-950/40'}`}><i className="fa-solid fa-layer-group text-cyan-300" aria-hidden="true"/><span className="flex-1 min-w-0"><strong className="block text-xs text-white break-words">{b.name}</strong><small className="text-slate-400">{b.total} TAG disponibles · 8 × 8</small></span>{smallDraft.batch===b.id&&<i className="fa-solid fa-check text-cyan-300" aria-hidden="true"/>}</button>)}</div>
+                                    {!smallLots.length&&<p className="text-xs text-amber-200">No hay lotes 8 × 8 emitidos. Emite uno en Centro de Lotes y vuelve a esta composición. Tus placas base no se modifican.</p>}
+                                </section>
+                                <section className="space-y-2"><h3 className="text-xs font-bold text-white">2 · Elige su plantilla</h3>
+                                    <div className="max-h-44 overflow-y-auto overscroll-contain space-y-1.5">{[...smallDesigns].sort((a,b)=>Number(b.category==='plaque-8x8')-Number(a.category==='plaque-8x8')).map(t=><button type="button" key={t.id} aria-pressed={smallDraft.template===t.id} onClick={()=>setSmallDraft(d=>({...d,template:t.id}))} className={`w-full min-h-[44px] rounded-xl border p-2 text-left flex items-center gap-2 ${smallDraft.template===t.id?'border-cyan-400 bg-cyan-500/15':'border-slate-700 bg-slate-950/40'}`}>{t.frontBg?<img src={t.frontBg} alt="" className="w-10 h-10 object-contain rounded-md bg-slate-950 shrink-0"/>:<i className="fa-solid fa-image text-violet-300 w-10 text-center" aria-hidden="true"/>}<span className="min-w-0 flex-1"><strong className="block text-xs text-white break-words">{t.name}</strong><small className="text-slate-400">{t.category==='plaque-8x8'?'8 × 8 cm':'10 × 10 · adaptación a 8 × 8'}</small></span>{smallDraft.template===t.id&&<i className="fa-solid fa-check text-cyan-300" aria-hidden="true"/>}</button>)}</div>
+                                    {!smallDesigns.length&&<p className="text-xs text-slate-400">Crea una plantilla 8 × 8 en Biblioteca de Plantillas.</p>}
+                                </section>
+                                {smallDraft.batch&&<section className="space-y-2"><h3 className="text-xs font-bold text-white">3 · TAG seleccionados · {smallDraft.ids.length}/{smallCapacity}</h3><p className="text-[11px] text-slate-400">Seleccionamos los primeros disponibles. Puedes cambiar cuáles imprimir.</p>
+                                    <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto overscroll-contain">{draftCards.map(q=><button type="button" key={q.id} aria-pressed={smallDraft.ids.includes(q.id)} disabled={!smallDraft.ids.includes(q.id)&&smallDraft.ids.length>=smallCapacity} onClick={()=>toggleDraftTag(q.id)} className={`min-w-0 p-2 rounded-lg border text-xs text-left break-all disabled:opacity-40 ${smallDraft.ids.includes(q.id)?'border-cyan-400 text-cyan-100 bg-cyan-500/15':'border-slate-700 text-slate-400'}`}>TAG {cardNumber(q)} {smallDraft.ids.includes(q.id)?'✓':''}</button>)}</div>
+                                </section>}
+                                <footer className="grid grid-cols-[1fr_1.5fr] gap-2 border-t border-slate-700 pt-3">
+                                    <button type="button" onClick={()=>setSmallDraft(null)} className="min-h-[44px] rounded-xl border border-slate-700 text-slate-300 text-xs font-semibold">Cancelar</button>
+                                    <button type="button" disabled={!draftValid} onClick={confirmSmallDraft} className="min-h-[44px] rounded-xl bg-cyan-600 text-white text-xs font-bold disabled:opacity-40">Agregar {smallDraft.ids.length} {smallDraft.ids.length===1?'placa':'placas'} a la hoja</button>
+                                </footer>
+                            </div>
+                        </TqTopDialog>}
                         {!artworkReady&&<div role="status" className="no-print text-xs text-amber-300">{fitCurrent&&fittedArtwork.error?<>No se pudo adaptar la imagen. <button type="button" className="underline" onClick={()=>setArtworkRetry(v=>v+1)}>Reintentar</button></>:'Adaptando imagen al formato seleccionado…'}</div>}
                         {singleSidePoster&&selectedItems.length>0&&<div className="studio-poster-count no-print" role="status"><strong>{allPrintItems.length} TAG · {printItems.length+smallItems.length} {printItems.length+smallItems.length===1?'copia':'copias'} · {pages.length} {pages.length===1?'hoja':'hojas'}</strong>{duplicatePoster&&<span>Mismo identificador y QR en ambas piezas.</span>}</div>}
 
@@ -3776,7 +3818,7 @@ const resetTestInventory = async () => {
                                     <div className="flex items-center justify-between gap-3">
                                         <div className="min-w-0">
                                             <h3 className="text-xs font-bold text-cyan-300 uppercase"><i className="fa-solid fa-layer-group mr-2"></i>Distribuir lote por diseños</h3>
-                                            <p className="text-[10px] text-slate-500 mt-1">Asigna plantillas distintas a TAG únicos del mismo lote: Google, Catálogo, WiFi, redes u otros.</p>
+                                            <p className="text-[10px] text-slate-500 mt-1">Selecciona lote, plantilla y cantidad. Luego completa la hoja con otro lote compatible.</p>
                                         </div>
                                         <div className="shrink-0 text-right">
                                             <div className="text-lg font-bold text-white">{compositionItems.length}<span className="text-xs text-slate-500">/{mixBatchCards.length||0}</span></div>
@@ -3866,6 +3908,15 @@ const resetTestInventory = async () => {
                                         </div>
                                     )}
 
+                                    {smallEnabled&&<section aria-label="Lote complementario" className="border-t border-slate-700 pt-3 space-y-2">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="min-w-0"><strong className="block text-sm text-white">Completar la misma A4</strong><span className="block text-[10px] text-slate-400">{selectedItems.length} placas 10 × 10 · {smallItems.length}/{smallCapacity} adicionales 8 × 8</span></div>
+                                            <span className="shrink-0 rounded-lg bg-cyan-500/10 px-2 py-1 text-xs font-semibold text-cyan-200">{allPrintItems.length} piezas</span>
+                                        </div>
+                                        {smallItems.length>0&&<div className="p-2 rounded-lg bg-slate-950/40 border border-cyan-500/20 text-xs"><strong className="block text-cyan-200">{smallLots.find(b=>b.id===smallBatch)?.name}</strong><span className="block text-slate-300">{smallDesigns.find(t=>t.id===smallTemplate)?.name} · {smallItems.length} placas 8 × 8</span><span className="block text-slate-400 mt-1 break-words">{smallItems.map(q=>cardNumber(q)).join(' · ')}</span></div>}
+                                        <button type="button" disabled={!smallCapacity} onClick={startSmallDraft} className="w-full min-h-[44px] rounded-xl border border-cyan-400/50 bg-cyan-600/15 text-cyan-200 text-xs font-bold disabled:opacity-40"><i className="fa-solid fa-plus mr-2" aria-hidden="true"/>{smallItems.length?'Editar lote complementario':'Agregar otro lote'}</button>
+                                        {smallItems.length>0?<button type="button" onClick={()=>{setSmallIds([]);setSmallBatch('');setSmallTemplate('')}} className="w-full p-2 text-rose-300 text-xs">Quitar lote complementario</button>:<p className="text-[10px] text-slate-400">{smallCapacity?'Elige un lote 8 × 8 y su plantilla sin alterar los TAG del lote base.':'Primero asigna las placas de 10 × 10.'}</p>}
+                                    </section>}
                                     {printTemplatePickerOpen&&(
                                         <section aria-label="Biblioteca de diseños" className="rounded-xl border border-violet-500/30 bg-slate-950 p-3 space-y-3">
                                             <div className="flex items-center justify-between gap-2"><div><div className="text-sm font-bold text-white">Elegir diseño</div><div className="text-[10px] text-slate-400">{mixTemplates.length} diseños · toca una imagen para seleccionarla</div></div><button type="button" onClick={()=>setPrintTemplatePickerOpen(false)} className="w-9 h-9 rounded-lg bg-slate-800 text-slate-300" aria-label="Cerrar selector de diseños"><i className="fa-solid fa-xmark"></i></button></div>
@@ -3885,8 +3936,8 @@ const resetTestInventory = async () => {
                                     <div className="flex items-center justify-between gap-2">
                                         <div>
                                             <h3 className="text-[11px] font-bold text-slate-300 uppercase">Selección directa</h3>
-                                            <p className="text-[9px] text-slate-500 mt-0.5">{printComposition.length ? 'En pausa mientras exista una composición mixta.' : selectedItems.length + ' tarjeta(s) seleccionada(s).'}</p>
-                                            {!printComposition.length&&selectedPrintBatch&&<p className="text-[9px] text-cyan-300 mt-1"><i className="fa-solid fa-lock mr-1"></i>Lote bloqueado: {selectedPrintBatch.name}. No se imprimirán tarjetas de otros lotes.</p>}
+                                            <p className="text-[9px] text-slate-500 mt-0.5">{printComposition.length ? 'La composición por lotes está activa.' : selectedItems.length + ' tarjeta(s) seleccionada(s).'}</p>
+                                            {!printComposition.length&&selectedPrintBatch&&<p className="text-[9px] text-cyan-300 mt-1"><i className="fa-solid fa-lock mr-1"></i>Lote bloqueado: {selectedPrintBatch.name}. La selección directa se limita a este lote base.</p>}
                                         </div>
                                         {printComposition.length
                                             ? <button type="button" onClick={()=>setPrintComposition([])} className="min-h-[32px] px-2.5 rounded-lg border border-slate-700 text-[9px] text-slate-300">Usar selección directa</button>
@@ -4042,21 +4093,7 @@ const resetTestInventory = async () => {
                                     <span className="block text-slate-400 mt-2">Activa una o ambas: rectas de esquina a esquina para cortes largos y curvas de radio 3,18 mm para rematar. Imprime al 100%.</span>
                                 </section>
                                 {plaqueFormat&&printConfig.templateType!=='plaque-8x8'&&<div className="w-full max-w-[780px] rounded-xl border border-cyan-500/20 bg-slate-900/75 p-3 no-print text-xs" role="note"><strong className="block text-cyan-200">Distribución compacta · {itemsPerPage} placas por hoja</strong><span className="block text-slate-400 mt-1">{isLargePlaque?'Franja libre de 8,2 cm a la derecha de las placas.':'Franja libre de 9 cm en la parte inferior de la hoja.'} Se conserva libre salvo que selecciones placas complementarias.</span></div>}
-                                {smallEnabled&&<details className="tq-fold w-full max-w-[780px] rounded-xl border border-cyan-500/30 bg-slate-900/75 p-3 no-print">
-                                    <summary>Aprovechar franja inferior</summary>
-                                    <div className="space-y-3 text-xs mt-2 text-slate-300">
-                                        <p>Hasta 2 placas de 8 × 8 por cada hoja de 10 × 10. Con seis piezas utilizas el 84,7% de la A4. No se crean ni reutilizan TAG automáticamente.</p>
-                                        <p className="font-semibold text-white">1. Diseño de las placas pequeñas</p>
-                                        <div className="max-h-36 overflow-y-auto space-y-1">{smallDesigns.map(t=><button type="button" key={t.id} aria-pressed={smallTemplate===t.id} onClick={()=>{setSmallTemplate(t.id);setSmallIds([])}} className={`block w-full p-2 text-left rounded-lg border ${smallTemplate===t.id?'border-cyan-400 bg-cyan-500/15':'border-slate-700'}`}>{t.name}</button>)}</div>
-                                        {!smallDesigns.length&&<p>Crea una plantilla 8 × 8 o 10 × 10 en Biblioteca.</p>}
-                                        <p className="font-semibold text-white">2. Lote emitido de 8 × 8</p>
-                                        <div className="max-h-36 overflow-y-auto space-y-1">{smallLots.map(b=><button type="button" key={b.id} aria-pressed={smallBatch===b.id} onClick={()=>{setSmallBatch(b.id);setSmallIds([])}} className={`block w-full p-2 text-left rounded-lg border ${smallBatch===b.id?'border-cyan-400 bg-cyan-500/15':'border-slate-700'}`}>{b.name} · {b.total} TAG</button>)}</div>
-                                        {!smallLots.length&&<button type="button" onClick={()=>{setBatchFormatRequest('plaque-8x8');setAdminTab('batch')}} className="rounded-lg border border-cyan-500/40 p-2 text-cyan-200">Crear lote 8 × 8</button>}
-                                        <p className="font-semibold text-white">3. Seleccionar TAG · {smallItems.length}/{smallCapacity}</p>
-                                        <div className="max-h-40 overflow-y-auto space-y-1">{smallCards.map(q=><button type="button" key={q.id} aria-pressed={smallIds.includes(q.id)} disabled={!smallTemplate||(!smallIds.includes(q.id)&&smallIds.length>=smallCapacity)} onClick={()=>setSmallIds(prev=>prev.includes(q.id)?prev.filter(id=>id!==q.id):prev.length<smallCapacity?[...prev,q.id]:prev)} className={`block w-full p-2 text-left rounded-lg border disabled:opacity-40 ${smallIds.includes(q.id)?'border-cyan-400 bg-cyan-500/15':'border-slate-700'}`}>TAG {cardNumber(q)} · {q.trackingCode}</button>)}</div>
-                                        {smallItems.length>0&&<button type="button" onClick={()=>setSmallIds([])} className="text-cyan-200 underline">Quitar placas complementarias</button>}
-                                    </div>
-                                </details>}
+                                {smallEnabled&&<button type="button" disabled={!smallCapacity} onClick={startSmallDraft} className="w-full max-w-[780px] no-print min-h-[42px] rounded-xl border border-cyan-400/40 bg-cyan-500/10 text-cyan-200 text-xs font-semibold disabled:opacity-40">{smallItems.length?`Franja inferior · ${smallItems.length} placas 8 × 8`:'Completar franja inferior'}</button>}
                                 <div className="studio-paper-toolbar no-print">
                                     <div className="studio-paper-scale"><span>Vista previa</span><strong>{effectiveZoom}%</strong><button type="button" aria-pressed={fitPreview} className="studio-paper-fit" onClick={()=>setFitPreview(true)}>Ajustar a pantalla</button></div>
                                     <input aria-label="Escala de previsualización" type="range" min="10" max="85" step="1" value={effectiveZoom} onChange={e=>{setFitPreview(false);setPreviewZoom(Number(e.target.value))}} className="accent-blue-500"/>
