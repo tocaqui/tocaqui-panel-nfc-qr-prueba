@@ -348,7 +348,20 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
 #recentDetailCard{user-select:all;-webkit-user-select:all}
 #recentDetailStatus{min-height:17px;margin:6px 0 0}
 #wifiWrap.hidden{display:none!important}#wifiWrap label{font-size:12px}#wifiWrap input{min-width:0}#wifiWrap [aria-pressed="true"]{outline:2px solid #3978be}#recoveryPanel{margin:10px 0}#recoveryPanel p,#nfcReadMessage{font-size:13px;line-height:1.4}#recoveryPanel .bottom-actions{margin-top:8px;grid-template-columns:1fr!important}#recoveryPanel button{width:100%;white-space:normal}#nfcReadDialog{width:min(92vw,440px);max-height:85dvh;border-radius:16px;margin:auto;padding:14px;color:var(--field-ink,#e2e8f0);background:var(--field-surface,#18283e);border:1px solid #64748b}#nfcReadDialog .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#nfcReadDialog input{width:100%;min-width:0}#nfcReadDialog p,#nfcReadDialog label{font-size:13px;line-height:1.45}#nfcReadDialog .btn{margin-top:8px;width:100%}#nfcReadDialog::backdrop{background:#02102299}#physicalChecks{display:grid;gap:8px;margin-top:10px}#physicalChecks .physical-status{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}#physicalChecks .physical-status span{overflow-wrap:anywhere}#nfcStatus.ok{color:#166534!important}body.tq-field-activator #nfcReadDialog{background:#e4ebf4;color:#17263b}
-</style><script src="../destinations.js?v=1"></script><script src="./activation-safety.js?v=1"></script><script src="./dashboard.js?v=1"></script><link rel="stylesheet" href="./dashboard.css?v=1"><style id="tq-nfc-link-style">#nfcLinkBar{min-width:0;max-width:100%;padding:10px 12px;margin:8px 0;background:#162b46;border:1px solid #385b80;border-radius:12px;color:#edf5ff}#nfcLinkBar .nfc-link-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700}#nfcLinkBar .nfc-link-head strong{color:#8bd5ff;overflow-wrap:anywhere}#nfcLinkBar .nfc-link-line{display:block;margin-top:7px;min-width:0}#nfcLinkUrl{display:block;min-width:0;width:100%;box-sizing:border-box;resize:none;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,monospace;padding:10px 8px;border-radius:8px;background:#0b1b30;color:#e0efff;border:1px solid #385b80;user-select:all;-webkit-user-select:all}#copyNfcLink{flex:none;min-height:36px;padding:7px 9px;border-radius:8px;border:1px solid #3b82f6;background:#1d4ed8;color:#fff;font-size:12px;font-weight:700}#nfcLinkBar p{margin:6px 0 0;font-size:11px;line-height:1.4;color:#c2d5ee}html[data-tq-theme=light] #nfcLinkBar{background:#dbeafe;color:#172b44;border-color:#8bb3d9}html[data-tq-theme=light] #nfcLinkBar .nfc-link-head strong{color:#1e40af}html[data-tq-theme=light] #nfcLinkUrl{background:#eaf2fc;color:#172b44;border-color:#8bb3d9}html[data-tq-theme=light] #nfcLinkBar p{color:#35506b}</style></head>
+</style><script src="../destinations.js?v=1"></script><script src="./activation-safety.js?v=1"></script><script src="./dashboard.js?v=1"></script><link rel="stylesheet" href="./dashboard.css?v=1"><style id="tq-nfc-link-style">
+#nfcLinkBar{min-width:0;max-width:100%;margin:0;padding:0;color:inherit}
+#nfcLinkBar .nfc-link-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700}
+#nfcLinkBar .nfc-link-head strong{overflow-wrap:anywhere;color:inherit}
+#nfcLinkUrl{display:block;width:100%;box-sizing:border-box;min-width:0;resize:none;overflow-wrap:anywhere;font:12px/1.45 ui-monospace,monospace;padding:5px 0;margin:3px 0;border:0;background:transparent;color:inherit;user-select:all;-webkit-user-select:all}
+#copyNfcLink{flex:none;min-height:36px;padding:6px 9px;border-radius:8px;border:1px solid #527aaa;background:transparent;color:inherit;font-size:12px;font-weight:700}
+#nfcLinkBar p,#nfcInlineRead p{margin:4px 0 0;font-size:11px;line-height:1.4;color:inherit}
+#nfcInlineRead{min-width:0;display:grid;gap:6px}
+#nfcReadUrl{width:100%;min-width:0;font-size:16px}
+#nfcReadMessage{min-height:1.2em;margin:0!important;font-size:12px!important}
+#nfcReadMessage:empty{display:none}
+#nfcReadMessage[data-state=ok]{color:#16a34a!important;font-weight:700}
+#nfcReadMessage[data-state=bad]{color:#dc2626!important;font-weight:700}
+</style></head>
 <body class="tq-field-activator">
 <div class="app">
 <header class="topbar">
@@ -378,7 +391,7 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
     <div class="copy"><div class="ey" id="handoffTitle">Tarjeta seleccionada</div><strong id="handoffCardNo">—</strong><small id="handoffCardMeta">Lista para asignar negocio.</small></div><button id="backToCards" type="button" class="mini-btn card-close" aria-label="Volver al selector de tarjetas" title="Volver al selector"><span aria-hidden="true">×</span></button>
   </div>
 
-  <div id="nfcLinkBeforeBusiness"><div id="nfcLinkBar" class="hidden" aria-label="Enlace NFC de la tarjeta"><div class="nfc-link-head"><span>URL para grabar NFC<br><strong id="nfcLinkFolio"></strong></span><button id="copyNfcLink" type="button">Copiar URL</button></div><div class="nfc-link-line"><textarea id="nfcLinkUrl" aria-label="URL original del NFC" readonly rows="2" autocomplete="off" spellcheck="false"></textarea></div><p>Enlace fijo de esta tarjeta. Copiarlo no verifica el chip: compruébalo mediante una lectura física.</p><p id="nfcLinkStatus" role="status" aria-live="polite" hidden></p></div></div>
+
   <section id="legacyHero" class="hero tq-dynamic-activator" hidden>
     <i class="fa-solid fa-credit-card tq-activator-art" aria-hidden="true"></i><div class="eyebrow">Estación de activación</div>
     <h1>Activation Studio</h1>
@@ -432,7 +445,7 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
   <section id="recoveryPanel" class="panel hidden" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">Comprobar activación</h2><p id="recoveryMessage" role="status" aria-live="polite">Consultando el estado guardado…</p><div class="bottom-actions"><button id="checkActivationBtn" class="btn primary" type="button">Comprobar estado</button><button id="retryActivationBtn" class="btn primary hidden" type="button">Reintentar</button><button id="dismissRecoveryBtn" class="btn ghost hidden" type="button">Volver a configurar</button></div></section>
   <section id="configPanel" class="panel hidden">
     <div class="panel-head"><h2>Revisar activación</h2></div>
-    <div class="review-row"><div id="selectedCardBox" class="chosen"></div><button id="changeStudioCard" class="mini-btn" type="button">‹ Volver a tarjetas</button></div><div id="nfcLinkInConfig"></div><div class="review-row review-business"><div><small>Negocio</small><strong id="reviewBusiness"></strong></div><button id="changeReviewBusiness" class="mini-btn" type="button">Cambiar negocio</button></div><div id="summaryBox" class="summary"><div class="summary-label">Destino</div><div id="summaryMain" class="summary-main"></div><div id="summarySub" class="summary-sub"></div><a id="testDestination" class="tq-test-destination hidden" target="_blank" rel="noopener noreferrer">Probar enlace ↗</a></div><details id="advancedActivation"><summary>Cambiar destino y opciones</summary>
+    <div class="review-row"><div id="selectedCardBox" class="chosen"></div><button id="changeStudioCard" class="mini-btn" type="button">‹ Volver a tarjetas</button></div><div class="review-row review-business"><div><small>Negocio</small><strong id="reviewBusiness"></strong></div><button id="changeReviewBusiness" class="mini-btn" type="button">Cambiar negocio</button></div><div id="summaryBox" class="summary"><div class="summary-label">Destino</div><div id="summaryMain" class="summary-main"></div><div id="summarySub" class="summary-sub"></div><a id="testDestination" class="tq-test-destination hidden" target="_blank" rel="noopener noreferrer">Probar enlace ↗</a></div><details id="advancedActivation"><summary>Cambiar destino y opciones</summary>
     <div class="destinations">
       <button class="dest active" data-dest="google_review"><img class="tq-official-brand" src="./assets/google.png" loading="lazy" decoding="async" alt="" aria-hidden="true"> Google Reseñas<small>Directo a reseña</small></button>
       <button class="dest" data-dest="review_gate"><i class="fa-solid fa-star-half-stroke" aria-hidden="true"></i> Experiencia<small>Experiencia + reseña</small></button>
@@ -445,7 +458,7 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
     </details>
     <div id="physicalChecks"><div id="physicalStatus" class="physical-status"><span id="physicalStatusText">QR físico aún no verificado</span><button id="verifyPhysicalBtn" class="mini-btn" type="button">Verificar QR</button></div>
     <div id="nfcStatus" class="physical-status"><span id="nfcStatusText">NFC físico aún no verificado</span><button id="verifyNfcBtn" class="mini-btn" type="button">Verificar NFC</button></div>
-    <p style="font-size:12px;line-height:1.4;margin:0">Ambas lecturas deben coincidir con la tarjeta seleccionada. La lectura manual de NFC se registra como tal.</p></div>
+    <div id="nfcLinkBar" class="hidden" aria-label="Enlace NFC de la tarjeta"><div class="nfc-link-head"><span>URL asignada · <strong id="nfcLinkFolio"></strong></span><button id="copyNfcLink" type="button">Copiar URL</button></div><textarea id="nfcLinkUrl" aria-label="URL original del NFC" readonly rows="2" autocomplete="off" spellcheck="false"></textarea><p id="nfcLinkStatus" role="status" aria-live="polite" hidden></p></div><div id="nfcInlineRead"><p id="nfcReadHelp">En iPhone: abre NFC Tools → Leer, acerca la tarjeta y pega aquí la URL leída del chip. No pegues la URL asignada sin leer el chip.</p><label for="nfcReadUrl">Lectura del chip NFC</label><input id="nfcReadUrl" class="input" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega aquí la URL leída"><p id="nfcReadMessage" role="status" aria-live="polite"></p></div><p style="font-size:12px;line-height:1.4;margin:0">Ambas lecturas deben coincidir con la tarjeta seleccionada. La lectura manual de NFC se registra como tal.</p></div>
   </section>
 
   <button id="recentToggle" class="recent-toggle" type="button" aria-expanded="false" aria-controls="recentList"><span>Últimas activaciones</span><span id="recentCount">0</span><span class="recent-chevron" aria-hidden="true">›</span></button>
@@ -453,7 +466,7 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
 </main>
 
 <dialog id="inventoryDetail" aria-labelledby="inventoryDetailTitle"><header class="sheet-head"><strong id="inventoryDetailTitle">Tarjetas activadas</strong><button id="closeInventoryDetail" class="mini-btn" type="button" aria-label="Cerrar inventario">Cerrar</button></header><div class="inventory-detail-body"><input id="inventoryDetailSearch" class="input" aria-label="Buscar en inventario" placeholder="Buscar folio, TAG o negocio"><p id="inventoryDetailCount" role="status"></p><div id="inventoryDetailRows"></div></div></dialog>
-<dialog id="nfcReadDialog" aria-labelledby="nfcReadTitle"><header class="sheet-head"><strong id="nfcReadTitle">Verificar NFC físico</strong><button id="closeNfcRead" class="mini-btn" type="button">Cerrar</button></header><p id="nfcReadHelp">Acerca la etiqueta a un teléfono compatible o, en iPhone, abre NFC Tools → Leer y copia la URL original grabada en la etiqueta. No copies el destino final ni el QR.</p><button id="startNfcRead" class="btn primary" type="button">Leer etiqueta NFC</button><label for="nfcReadUrl" style="display:block;margin:12px 0 5px">URL leída desde la etiqueta (manual)</label><input id="nfcReadUrl" class="input" type="url" autocomplete="off" placeholder="https://go.tocaqui.store/t/?tag=…"><button id="confirmNfcManual" class="btn ghost" type="button">Comprobar lectura manual</button><p id="nfcReadMessage" role="status" aria-live="polite"></p></dialog>
+
 <dialog id="recentDetail" aria-labelledby="recentDetailTitle">
   <header><h2 id="recentDetailTitle">Detalle de activación</h2><form method="dialog"><button class="btn ghost" type="submit" autofocus>Cerrar</button></form></header>
   <dl>
@@ -492,7 +505,7 @@ body.tq-field-activator .recent-toggle{margin-top:12px!important;gap:10px}
 <script>
 (function(){
 'use strict';
-var BUILD='2026.12.27.enlace-nfc-2';
+var BUILD='2026.12.27.nfc-integrado-3';
 var API='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-private-workshop';
 var DEVICE='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-device-activation';
 var KEY='sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3';
@@ -653,11 +666,10 @@ function onConnectivity(){renderOnline();renderDashboard();renderConfig();render
 function renderProgress(){var card=$('progressCard');if(state.batch==='all'){card.style.display='none';return}var b=batches().find(function(x){return x.id===state.batch});if(!b){card.style.display='none';return}card.style.display='block';$('progressTitle').textContent=(state.batchLocked?'🔒 ':'')+b.label;$('progressText').textContent=b.active+'/'+b.total+' activadas';$('progressFill').style.width=(b.total?Math.round(b.active/b.total*100):0)+'%'}
 function selectedNfcLink(card){var tag=String(card&&card.trackingCode||'');if(!card||card.id!==tag||!/^TAG-[A-Z0-9]{5,32}$/.test(tag))return '';return 'https://go.tocaqui.store/t/?tag='+encodeURIComponent(tag)}
 function renderNfcLinkBar(){
- var bar=$('nfcLinkBar'),field=$('nfcLinkUrl'),url=selectedNfcLink(state.card),slot=$(state.business?'nfcLinkInConfig':'nfcLinkBeforeBusiness');
- if(bar.parentNode!==slot)slot.appendChild(bar);
+ var field=$('nfcLinkUrl'),url=selectedNfcLink(state.card);
  if(field.value!==url){field.value=url;field.rows=url.length>52?3:2;$('nfcLinkStatus').textContent='';$('nfcLinkStatus').hidden=true}
  $('nfcLinkFolio').textContent=state.card&&url?cardNo(state.card):'';
- show('nfcLinkBar',!!url&&!state.pendingActivation);
+ show('nfcLinkBar',!!url&&!!state.business&&!state.pendingActivation);
 }
 $('nfcLinkUrl').addEventListener('focus',function(){this.select()});
 $('copyNfcLink').onclick=async function(){
@@ -725,7 +737,7 @@ function selectCard(id){if(state.activating||state.pendingActivation)return;var 
 var wifiSecurity='WPA';
 function clearGuestWifi(){wifiSecurity='WPA';$('wifiSsid').value='';$('wifiPassword').value='';$('wifiConfirmed').checked=false;}
 function makeDestination(){if(state.destination==='wifi_guest')return TocaquiDestinations.wifiUrl($('wifiSsid').value,$('wifiPassword').value,wifiSecurity,$('wifiConfirmed').checked);if(state.destination==='payment')return TocaquiDestinations.paymentUrl($('customUrl').value);if(state.destination==='google_review'||state.destination==='review_gate')return state.business&&state.business.placeId?'https://search.google.com/local/writereview?placeid='+encodeURIComponent(state.business.placeId):'';var raw=$('customUrl').value.trim();if(state.destination==='whatsapp'){var digits=raw.replace(/\D/g,'');if(digits.length<8)return '';return 'https://wa.me/'+digits}if(state.destination==='instagram'){var user=raw.replace(/^@/,'');if(/^[a-z0-9_.]{1,30}$/i.test(user))return 'https://www.instagram.com/'+user+'/';try{var u=new URL(raw);return u.protocol==='https:'&&['instagram.com','www.instagram.com'].includes(u.hostname)?u.href:''}catch(e){return ''}}return /^https:\/\//i.test(raw)?raw:''}
-function renderConfig(){if(!state.card||!state.business)return;$('reviewBusiness').textContent=state.business.name;var t=templateFor(state.card);$('selectedCardBox').innerHTML='<div class="check">✓</div><div class="copy"><strong>'+esc(cardNo(state.card))+'</strong><span>'+esc((state.card.batchName||state.card.batchId||'Sin lote')+' · '+(t?t.name:'Sin diseño'))+'</span></div>';Array.from(document.querySelectorAll('.dest')).forEach(function(b){b.classList.toggle('active',b.getAttribute('data-dest')===state.destination)});show('customWrap',['custom_url','whatsapp','instagram','payment'].includes(state.destination));show('paymentHelp',state.destination==='payment');show('wifiWrap',state.destination==='wifi_guest');show('wifiPassword',wifiSecurity==='WPA');show('wifiPasswordLabel',wifiSecurity==='WPA');$('wifiSecure').setAttribute('aria-pressed',String(wifiSecurity==='WPA'));$('wifiOpen').setAttribute('aria-pressed',String(wifiSecurity==='nopass'));$('customUrl').placeholder=state.destination==='whatsapp'?'+56 9 1234 5678':state.destination==='instagram'?'@usuario o enlace':'https://…';var cl=state.clients.find(function(c){return c.id===state.clientId});$('clientBtn').querySelector('strong').textContent=cl?(cl.name+(cl.company?' · '+cl.company:'')):'Asignar cliente';var url=makeDestination();var destLabel={google_review:'Google Reseñas',review_gate:'Experiencia + reseña',whatsapp:'WhatsApp',instagram:'Instagram',custom_url:'URL / Catálogo',wifi_guest:'Wi-Fi de invitados',payment:'Enlace de pago'}[state.destination]||state.destination;$('summaryMain').textContent=destLabel;$('summarySub').textContent=state.destination==='wifi_guest'?(url?'Red de invitados configurada':'Completa los datos de la red'):url||'Completa el destino';var test=$('testDestination');if(url){test.href=url;show('testDestination',true)}else{test.removeAttribute('href');show('testDestination',false)}var ps=$('physicalStatus'),pst=$('physicalStatusText');ps.className='physical-status '+(state.physicalVerified?'ok':state.physicalMismatch?'bad':'');pst.textContent=state.physicalVerified?'QR leído · '+cardNo(state.card):(state.physicalMismatch||'QR físico aún no verificado');$('verifyPhysicalBtn').textContent=state.physicalVerified?'Leer otra vez':'Verificar QR';var ns=$('nfcStatus');ns.className='physical-status '+(state.nfcTag?'ok':state.nfcMismatch?'bad':'');$('nfcStatusText').textContent=state.nfcTag?(state.nfcMethod==='web_nfc'?'NFC coincide · lectura directa':'NFC coincide · lectura manual'):(state.nfcMismatch||'NFC físico aún no verificado');$('verifyNfcBtn').textContent=state.nfcTag?'Leer otra vez':'Verificar NFC';$('bottomSummary').textContent=state.business.name+' · '+cardNo(state.card)+' · '+destLabel+(state.physicalVerified?' · QR verificado':'');$('activateBtn').disabled=!url||!!state.activating||!!state.pendingActivation||state.card.status!=='pending'||!!state.physicalMismatch||!!state.nfcMismatch||!physicalProof()||!navigator.onLine||!state.sessionReady}
+function renderConfig(){if(!state.card||!state.business)return;$('reviewBusiness').textContent=state.business.name;var t=templateFor(state.card);$('selectedCardBox').innerHTML='<div class="check">✓</div><div class="copy"><strong>'+esc(cardNo(state.card))+'</strong><span>'+esc((state.card.batchName||state.card.batchId||'Sin lote')+' · '+(t?t.name:'Sin diseño'))+'</span></div>';Array.from(document.querySelectorAll('.dest')).forEach(function(b){b.classList.toggle('active',b.getAttribute('data-dest')===state.destination)});show('customWrap',['custom_url','whatsapp','instagram','payment'].includes(state.destination));show('paymentHelp',state.destination==='payment');show('wifiWrap',state.destination==='wifi_guest');show('wifiPassword',wifiSecurity==='WPA');show('wifiPasswordLabel',wifiSecurity==='WPA');$('wifiSecure').setAttribute('aria-pressed',String(wifiSecurity==='WPA'));$('wifiOpen').setAttribute('aria-pressed',String(wifiSecurity==='nopass'));$('customUrl').placeholder=state.destination==='whatsapp'?'+56 9 1234 5678':state.destination==='instagram'?'@usuario o enlace':'https://…';var cl=state.clients.find(function(c){return c.id===state.clientId});$('clientBtn').querySelector('strong').textContent=cl?(cl.name+(cl.company?' · '+cl.company:'')):'Asignar cliente';var url=makeDestination();var destLabel={google_review:'Google Reseñas',review_gate:'Experiencia + reseña',whatsapp:'WhatsApp',instagram:'Instagram',custom_url:'URL / Catálogo',wifi_guest:'Wi-Fi de invitados',payment:'Enlace de pago'}[state.destination]||state.destination;$('summaryMain').textContent=destLabel;$('summarySub').textContent=state.destination==='wifi_guest'?(url?'Red de invitados configurada':'Completa los datos de la red'):url||'Completa el destino';var test=$('testDestination');if(url){test.href=url;show('testDestination',true)}else{test.removeAttribute('href');show('testDestination',false)}var ps=$('physicalStatus'),pst=$('physicalStatusText');ps.className='physical-status '+(state.physicalVerified?'ok':state.physicalMismatch?'bad':'');pst.textContent=state.physicalVerified?'QR leído · '+cardNo(state.card):(state.physicalMismatch||'QR físico aún no verificado');$('verifyPhysicalBtn').textContent=state.physicalVerified?'Leer otra vez':'Verificar QR';var ns=$('nfcStatus');ns.className='physical-status '+(state.nfcTag?'ok':state.nfcMismatch?'bad':'');$('nfcStatusText').textContent=state.nfcTag?(state.nfcMethod==='web_nfc'?'NFC coincide · lectura directa':'NFC coincide · lectura manual'):(state.nfcMismatch||'NFC físico aún no verificado');$('verifyNfcBtn').textContent=state.nfcTag?'Leer otra vez':('NDEFReader' in window?'Leer NFC':'Verificar NFC');$('nfcReadHelp').textContent='NDEFReader' in window?'Pulsa Leer NFC y acerca la tarjeta. También puedes pegar una lectura física.':'En iPhone: abre NFC Tools → Leer, acerca la tarjeta y pega aquí la URL leída del chip. No pegues la URL asignada sin leer el chip.';$('bottomSummary').textContent=state.business.name+' · '+cardNo(state.card)+' · '+destLabel+(state.physicalVerified?' · QR verificado':'');$('activateBtn').disabled=!url||!!state.activating||!!state.pendingActivation||state.card.status!=='pending'||!!state.physicalMismatch||!!state.nfcMismatch||!physicalProof()||!navigator.onLine||!state.sessionReady}
 function recentDate(r){var d=new Date(Number(r.at));return Number(r.at)>0&&!isNaN(d.getTime())?d:null}
 function renderRecent(){
  state.recent=state.recent.slice(0,5);
@@ -941,7 +953,7 @@ $('recentCopy').onclick=async function(){
  catch(e){$('recentDetailStatus').textContent='No se pudo copiar automáticamente. Mantén presionado el folio para copiarlo.'}
 };
 function resolveCard(raw){raw=String(raw||'');var tag=(raw.match(/TAG-[A-Z0-9-]+/i)||[])[0],serial=(raw.match(/TQ-\d+/i)||[])[0];return state.cards.find(function(c){return (tag&&[c.id,c.trackingCode].some(function(v){return String(v||'').toUpperCase()===tag.toUpperCase()}))||(serial&&String(c.serialNumber||'').toUpperCase()===serial.toUpperCase())})}
-function clearPhysicalChecks(){state.physicalVerified=false;state.physicalMismatch='';state.qrTag='';state.nfcTag='';state.nfcMethod='';state.nfcMismatch='';stopNfcRead()}
+function clearPhysicalChecks(){state.physicalVerified=false;state.physicalMismatch='';state.qrTag='';state.nfcTag='';state.nfcMethod='';state.nfcMismatch='';stopNfcRead();$('nfcReadUrl').value='';$('nfcReadMessage').textContent='';$('nfcReadMessage').removeAttribute('data-state')}
 function readQrForCard(raw){
  var tag=TocaquiActivationSafety.readTag(raw);
  state.qrTag=state.card&&tag===state.card.trackingCode?tag:'';
@@ -953,25 +965,33 @@ function physicalProof(){return TocaquiActivationSafety.proof(state.card,state.q
 var nfcController=null;
 function stopNfcRead(){if(nfcController){nfcController.abort();nfcController=null}}
 function readNfcForCard(raw,method){
+ if(state.activating||state.pendingActivation||!state.card||!state.business)return false;
  var tag=TocaquiActivationSafety.readTag(raw);
  state.nfcTag=state.card&&tag===state.card.trackingCode?tag:'';
  state.nfcMethod=state.nfcTag?method:'';
  state.nfcMismatch=state.nfcTag?'':'La etiqueta leída no coincide con la tarjeta seleccionada.';
  renderConfig();
- $('nfcReadMessage').textContent=state.nfcTag?'La etiqueta coincide.':state.nfcMismatch;
- if(state.nfcTag){stopNfcRead();$('nfcReadDialog').close()}
+ var message=$('nfcReadMessage');message.textContent=state.nfcTag?'La etiqueta coincide.':state.nfcMismatch;message.dataset.state=state.nfcTag?'ok':'bad';
+ if(state.nfcTag){stopNfcRead();if(method==='web_nfc')$('nfcReadUrl').value=raw}
  return !!state.nfcTag
 }
+function clearNfcReading(){
+ stopNfcRead();state.nfcTag='';state.nfcMethod='';state.nfcMismatch='';$('nfcReadUrl').value='';$('nfcReadMessage').textContent='';$('nfcReadMessage').removeAttribute('data-state');renderConfig();
+}
 $('verifyNfcBtn').onclick=function(){
- if(state.activating||state.pendingActivation||!state.card)return;
- stopNfcRead();$('nfcReadUrl').value='';$('nfcReadMessage').textContent='';
- $('startNfcRead').hidden=!('NDEFReader' in window);$('nfcReadDialog').showModal()
+ if(state.activating||state.pendingActivation||!state.card||!state.business)return;
+ clearNfcReading();
+ if('NDEFReader' in window){startNfcRead()}else{$('nfcReadUrl').focus()}
 };
-$('closeNfcRead').onclick=function(){$('nfcReadDialog').close()};
-$('nfcReadDialog').addEventListener('close',function(){stopNfcRead();$('nfcReadUrl').value=''});
-$('confirmNfcManual').onclick=function(){stopNfcRead();readNfcForCard($('nfcReadUrl').value,'manual')};
-$('startNfcRead').onclick=async function(){
- if(!('NDEFReader' in window)||!state.card)return;
+$('nfcReadUrl').addEventListener('input',function(){
+ if(state.activating||state.pendingActivation||!state.card||!state.business)return;
+ stopNfcRead();
+ var raw=this.value.trim();
+ if(!raw){clearNfcReading();return}
+ readNfcForCard(raw,'manual');
+});
+async function startNfcRead(){
+ if(!('NDEFReader' in window)||!state.card||!state.business||state.pendingActivation||state.activating)return;
  stopNfcRead();var controller=new AbortController();nfcController=controller;
  try{
   var reader=new NDEFReader();
@@ -985,7 +1005,7 @@ $('startNfcRead').onclick=async function(){
   await reader.scan({signal:controller.signal});
   if(nfcController===controller)$('nfcReadMessage').textContent='Acerca ahora la etiqueta NFC.';
  }catch(e){if(nfcController===controller)$('nfcReadMessage').textContent='Lectura NFC no disponible. Usa la lectura manual.';}
-};
+}
 async function toggleTorch(){
  var track=state.torchTrack;if(!track)return;
  var next=!state.torchOn;

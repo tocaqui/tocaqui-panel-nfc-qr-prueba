@@ -173,7 +173,6 @@ async function verifyBoth(page){
  await page.evaluate(url=>window.readQrForCard(url),fixtureUrl);
  await page.locator('#verifyNfcBtn').click();
  await page.locator('#nfcReadUrl').fill(fixtureUrl);
- await page.locator('#confirmNfcManual').click();
 }
 test('activation blocked until QR and NFC both match; mismatch, manual label, reset',async t=>{
  const page=await fixture(t,320);await search(page,'Negocio de prueba');
@@ -183,11 +182,9 @@ test('activation blocked until QR and NFC both match; mismatch, manual label, re
  assert.equal(await page.locator('#activateBtn').isEnabled(),false);
  await page.locator('#verifyNfcBtn').click();
  await page.locator('#nfcReadUrl').fill('https://go.tocaqui.store/t/?tag=TAG-WRONG01');
- await page.locator('#confirmNfcManual').click();
  assert.match(await page.locator('#nfcReadMessage').innerText(),/no coincide/i);
  assert.equal(await page.locator('#activateBtn').isEnabled(),false);
  await page.locator('#nfcReadUrl').fill(fixtureUrl);
- await page.locator('#confirmNfcManual').click();
  assert.match(await page.locator('#nfcStatusText').innerText(),/manual/i);
  assert.equal(await page.locator('#activateBtn').isEnabled(),true);
  await page.locator('#changeStudioCard').click();
@@ -235,7 +232,7 @@ test('simulated camera reading and Web NFC reading use two independent physical 
  await page.locator('#verifyPhysicalBtn').click();
  await page.waitForFunction(()=>window.state.physicalVerified);
  assert.equal(await page.locator('#activateBtn').isEnabled(),false);
- await page.locator('#verifyNfcBtn').click();await page.locator('#startNfcRead').click();
+ await page.locator('#verifyNfcBtn').click();await page.waitForFunction(()=>!!window.nfcReader);
  await page.evaluate(url=>{const e=new Event('reading');e.message={records:[{recordType:'url',data:new DataView(new TextEncoder().encode(url).buffer)}]};window.nfcReader.dispatchEvent(e)},fixtureUrl);
  assert.match(await page.locator('#nfcStatusText').innerText(),/directa/);
  assert.equal(await page.locator('#activateBtn').isEnabled(),true);
@@ -326,13 +323,14 @@ test('selected card always exposes its own NFC URL without activating or verifyi
  const bar=page.locator('#nfcLinkBar');
  assert.equal(await bar.isVisible(),false);
  await page.evaluate(()=>window.selectCard('TAG-FIXTURE01'));
+ assert.equal(await bar.isVisible(),false);
+ await search(page,'Local demo');
  await bar.waitFor({timeout:2500});
  assert.match(await bar.innerText(),/TQ-123/);
  assert.equal(await bar.locator('textarea').inputValue(),'https://go.tocaqui.store/t/?tag=TAG-FIXTURE01');
  await bar.getByRole('button',{name:'Copiar URL'}).click();
  assert.equal(await page.evaluate(()=>window.copied),'https://go.tocaqui.store/t/?tag=TAG-FIXTURE01');
  assert.equal(await page.evaluate(()=>window.state.nfcTag),'');
- await search(page,'Local demo');
  assert.equal(await bar.locator('textarea').inputValue(),'https://go.tocaqui.store/t/?tag=TAG-FIXTURE01');
  assert.equal(await page.locator('#activateBtn').isEnabled(),false);
  await page.locator('#changeStudioCard').click();
@@ -344,4 +342,34 @@ test('selected card always exposes its own NFC URL without activating or verifyi
  assert.ok(size.s<=size.w+2&&size.d<=size.v+2,JSON.stringify(size));
  assert.equal(await page.evaluate(()=>window.state.nfcTag),'');
  if(process.env.ACTIVATOR_SCREENSHOTS)await page.screenshot({path:process.env.ACTIVATOR_SCREENSHOTS+'/nfc-link.png'});
+});
+
+test('activation review provides inline expected NFC and immediately checks a separately supplied read, without a dialog',async t=>{
+ const page=await fixture(t,320);
+ await page.evaluate(()=>window.selectCard('TAG-FIXTURE01'));
+ assert.equal(await page.locator('#nfcReadUrl').isVisible(),false);
+ await search(page,'Negocio de prueba');
+ const read=page.locator('#nfcReadUrl');
+ await read.waitFor({timeout:2500});
+ assert.equal(await read.inputValue(),'');
+ assert.equal(await page.locator('#physicalChecks #nfcLinkUrl').inputValue(),fixtureUrl);
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await page.evaluate(url=>window.readQrForCard(url),fixtureUrl);
+ await read.fill('https://go.tocaqui.store/t/?tag=TAG-WRONG01');
+ assert.match(await page.locator('#nfcReadMessage').innerText(),/no coincide/i);
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await read.fill(fixtureUrl);
+ assert.match(await page.locator('#nfcStatusText').innerText(),/manual/i);
+ assert.equal(await page.locator('#activateBtn').isEnabled(),true);
+ assert.equal(await page.locator('dialog[open]').count(),0);
+ await read.fill('');
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await read.fill(fixtureUrl);
+ await page.locator('#changeStudioCard').click();
+ await page.locator('[data-card="TAG-FIXTURE01"]').click();
+ assert.equal(await read.inputValue(),'');
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ const dims=await page.locator('#physicalChecks').evaluate(e=>({scroll:e.scrollWidth,width:e.clientWidth,doc:document.documentElement.scrollWidth,v:innerWidth}));
+ assert.ok(dims.scroll<=dims.width+2&&dims.doc<=dims.v+2,JSON.stringify(dims));
+ if(process.env.ACTIVATOR_SCREENSHOTS)await page.screenshot({path:process.env.ACTIVATOR_SCREENSHOTS+'/nfc-inline.png'});
 });
