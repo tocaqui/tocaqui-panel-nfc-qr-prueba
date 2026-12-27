@@ -1,9 +1,10 @@
+import {bookingTarget} from './sector-actions.mjs';
 /** TOCAQUI V77 · 10 fichas profesionales interactivas: mismo HTML en preview y público.
  * Los ejemplos gráficos NUNCA se guardan como datos del cliente.
  */
 import {professionForCategory} from './profession-templates-v77.mjs';
 import {templateForCategory} from './profession-series-v78.mjs';
-import {openProfileBooking} from './profile-booking.mjs?v=editorial95';
+import {openProfileBooking} from './profile-booking.mjs?v=editorial96';
 import {brandIcon,SOCIAL_BRANDS} from './social-brand-v79.mjs';
 import {originalIcon} from './profile-icon-v92.mjs';
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -119,12 +120,13 @@ export function attachProfessionActions(container,info,categoryId,profileVcard,s
   const action=target.dataset.proAction;
   if(action!=='more'&&root.classList.contains('tqp-v90')){root.querySelector('.tqp-menu')?.remove();root.querySelector('[data-pro-action=more]')?.setAttribute('aria-expanded','false')}
   if(action==='booking'){if(!openProfileBooking(info,categoryId)){if((root.hasAttribute('data-editorial-template')||root.hasAttribute('data-barber-template')))toast('La agenda de TOCAQUI no está vinculada.');else booking?open(booking):waOpen('consultar disponibilidad para '+t.name);}}
-  else if(action==='whatsapp')waOpen('los servicios');
+  else if(action==='whatsapp')waOpen(target.dataset.proSubject||'los servicios');
+  else if(action==='catalog'){const c=bookingTarget(booking);if(c&&!c.professional?.invalid){const u=new URL('https://catalogos.tocaqui.store/preview/index.html');u.searchParams.set('negocio',c.slug);location.assign(u.href)}else toast('Catálogo no vinculado');}
   else if(action==='website')website?open(website):waOpen('el catálogo o portafolio');
   else if(action==='map')address?open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address)):toast('La ubicación aún no está configurada');
   else if(action==='vcard')vcard();
   else if(action==='phone')phone?location.href='tel:'+phone.replace(/[^+\d]/g,''):toast('Teléfono no configurado');
-  else if(action==='mail')email?location.href='mailto:'+encodeURIComponent(email):toast('Correo no configurado');
+  else if(action==='mail')email?location.href='mailto:'+encodeURIComponent(email)+(target.dataset.proSubject?'?subject='+encodeURIComponent(target.dataset.proSubject):''):toast('Correo no configurado');
   else if(action==='instagram')open(URL_OK(socials.instagram));
   else if(action==='linkedin')open(URL_OK(socials.linkedin));
   else if(['facebook','tiktok','youtube','spotify','x'].includes(action))open(URL_OK(socials[action]));

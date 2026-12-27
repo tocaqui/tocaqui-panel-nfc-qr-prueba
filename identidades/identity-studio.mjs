@@ -1,8 +1,8 @@
-import {openDemoBooking} from './profile-booking.mjs?v=editorial95';
+import {openDemoBooking} from './profile-booking.mjs?v=editorial96';
 import {sectorFor,sectorIcon} from './sector-actions.mjs';
 import {SERIES_19} from './profession-series-v78.mjs';
-import {referenceSeriesMarkup} from './profession-series-card-v78.mjs?v=editorial95';
-import {mountProfileHub} from './profile-hub.mjs?v=editorial95';
+import {referenceSeriesMarkup} from './profession-series-card-v78.mjs?v=editorial96';
+import {mountProfileHub} from './profile-hub.mjs?v=editorial96';
 import {oldProfileClient,profileAdminAdapter} from './identity-data.mjs';
 const root=document.getElementById('identity-root');
 const original='https://perfil.tocaqui.store/';
@@ -24,7 +24,7 @@ function preview(t){
  dialog.addEventListener('close',()=>{dialog.remove();dialog=null},{once:true});
  dialog.querySelector('.identity-modal-body').innerHTML=referenceSeriesMarkup({display_name:'Nombre del profesional',headline:t.name,presentationVariant:'profession-v77'},t.id,{preview:true,demo:true});if(t.id==='barberia'){const section=dialog.querySelector('.tq-sector-agenda');if(section){const b=document.createElement('button');b.type='button';b.dataset.proAction='booking-personal';b.className='tq-sector-personal-demo';b.textContent='Probar QR personal · Barbero 1';section.append(b);}}
  // Gallery is intentionally visual, without opening dummy contact actions.
- dialog.querySelector('.identity-modal-body').addEventListener('click',e=>{const control=e.target.closest('a,button');if(control){e.preventDefault();if(control.dataset.proAction==='booking')openDemoBooking(t.id);if(control.dataset.proAction==='booking-personal')openDemoBooking(t.id,{personal:true})}});
+ dialog.querySelector('.identity-modal-body').addEventListener('click',e=>{const control=e.target.closest('a,button');if(control){e.preventDefault();if(control.dataset.proAction==='booking')openDemoBooking(t.id);if(control.dataset.proAction==='booking-personal')openDemoBooking(t.id,{personal:true});if(control.dataset.proAction==='services'||control.dataset.proAction==='gallery'){dialog.querySelector(control.dataset.proAction==='services'?'#tqp-servicios':'#tqp-galeria')?.scrollIntoView({behavior:'smooth',block:'start'})}if(control.dataset.proAction==='inquiry-demo'){const consult=document.createElement('dialog');consult.className='tq-booking';consult.innerHTML='<div class="bk-body"><h2>Solicitud de información</h2><p>Vista de muestra. En un perfil publicado, este botón contacta directamente al profesional a través del canal que haya configurado.</p><button class="bk-button primary" type="button">Cerrar</button></div>';document.body.append(consult);consult.querySelector('button').onclick=()=>consult.close();consult.addEventListener('close',()=>consult.remove(),{once:true});consult.showModal()}}});
  dialog.showModal();
 }
 function gallery(body){

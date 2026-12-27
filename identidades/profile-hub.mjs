@@ -1,11 +1,11 @@
 import {identityConfirm} from './identity-confirm.mjs';
 /** TOCAQUI V71 · centro de perfiles: un módulo, no un segundo panel. */
 import {PROFILE_CATEGORIES,PROFILE_THEMES,categoryFor,themeFor} from './profile-categories.mjs';
-import {publicProfileMarkup,escapeProfile as esc} from './profile-public-core.mjs?v=editorial95';
+import {publicProfileMarkup,escapeProfile as esc} from './profile-public-core.mjs?v=editorial96';
 import {optimizeProfileImage,fileBase64,normalizePublicSlug} from './profile-media.mjs';
 import {PROFESSION_TEMPLATES} from './profession-templates-v77.mjs';
 import {templateForCategory,referenceTemplateFor,isExtendedProfessionCategory,ALL_PROFESSION_TEMPLATES} from './profession-series-v78.mjs';
-import {TQ89_MODULES,moduleSettings} from './profile-modules-v89.mjs?v=editorial95';
+import {TQ89_MODULES,moduleSettings} from './profile-modules-v89.mjs?v=editorial96';
 import {profileCompleteness,moduleRecommendations,nameListRecommendations} from './profile-readiness-v89.mjs';
 const names={draft:'Borrador',published:'Publicado',paused:'Pausado'};
 const socialLabels={instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube',linkedin:'LinkedIn',spotify:'Spotify'};

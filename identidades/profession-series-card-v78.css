@@ -288,3 +288,115 @@ body.identity-public .tqv78-card.tq-barber{border:0;border-radius:0;max-width:68
 .tq-editorial.tqv78-rubro-abogacia .tq-ed-identity h1{font-variant:small-caps}
 .tq-editorial.tqv78-rubro-restaurante .tq-ed-identity h1{font-style:italic}
 .tq-editorial .tq-ed-kicker{overflow-wrap:anywhere}
+
+/* V96 — the professional profile becomes a sector-specific mini-site.
+ * Cover artwork is reference imagery, explicitly labelled. Actual gallery data remains separate. */
+.tqv78-card:is(.tq-editorial,.tq-barber)[data-sector-layout]{position:relative;isolation:isolate}
+.tqv78-card[data-sector-layout] .tq-rich-cover{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;min-height:98px;height:clamp(105px,29vw,155px);background:var(--ed-shade,#273c3a);border:1px solid #ffffff2a;margin:0 0 0}
+.tqv78-card[data-sector-layout] .tq-rich-cover img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 47%}
+.tqv78-card[data-sector-layout] .tq-rich-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07111cb8,transparent 63%);pointer-events:none}
+.tqv78-card[data-sector-layout] .tq-rich-cover>span{position:absolute;z-index:1;bottom:7px;right:9px;color:#fff;background:#081521c9;font:500 9px/1.35 system-ui,sans-serif;padding:4px 6px;border-radius:4px}
+.tq-editorial[data-sector-layout] .tq-ed-hero{position:relative;z-index:2;padding:0;margin:0;gap:11px;text-align:left;display:grid;grid-template-columns:minmax(88px,32%) minmax(0,1fr);align-items:center}
+.tq-editorial[data-sector-layout] .tqv78-avatar.tq-ed-avatar{width:100%;height:clamp(105px,30vw,147px);aspect-ratio:auto;border-radius:15px;border:3px solid var(--ed-accent);box-shadow:0 7px 22px #0005;overflow:hidden;margin:0}
+.tq-editorial[data-sector-layout] .tq-ed-avatar img{object-position:center 12%}
+.tq-editorial[data-sector-layout] .tq-ed-identity{margin:0;padding:10px 0;background:none;min-width:0}
+.tq-editorial[data-sector-layout] .tq-ed-identity h1{font-size:clamp(24px,6.8vw,34px);overflow-wrap:anywhere}
+.tq-editorial[data-sector-layout] .tq-ed-company{letter-spacing:.11em;line-height:1.35}
+.tq-editorial[data-sector-layout] .tq-ed-intro{text-align:left;margin:11px 0 15px;font-size:17px}
+.tq-editorial[data-sector-layout] .tq-rich-actions{display:grid;gap:7px;margin:9px 0 14px}
+.tq-editorial[data-sector-layout] .tq-rich-actions .tq-ed-agenda{margin:0}
+.tq-editorial[data-sector-layout] .tq-rich-main{margin:0}
+.tq-editorial[data-sector-layout] .tq-rich-booking-secondary{background:transparent;box-shadow:none;border:1px solid var(--ed-accent);color:var(--ed-accent)!important;min-height:46px}
+.tq-editorial[data-sector-layout] .tq-rich-booking-secondary .tqv78-icon{color:var(--ed-accent)}
+.tq-editorial[data-sector-layout] .tq-rich-quick,.tq-barber[data-sector-layout] .tq-rich-quick{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0}
+.tqv78-card[data-sector-layout] .tq-rich-quick-button{display:flex;flex:1 1 120px;justify-content:flex-start;align-items:center;min-height:44px;gap:7px;padding:8px 10px;border-radius:9px;border:1px solid #ffffff24;color:var(--ed-accent,#e5b987);background:#ffffff0a;font-size:12px;font-weight:700;text-align:left;min-width:0;overflow-wrap:anywhere}
+.tqv78-card[data-sector-layout] .tq-rich-quick-button .tqv78-icon{width:17px;height:17px;flex:0 0 17px}
+.tqv78-card[data-sector-layout] .tq-rich-quick-button span:last-child{margin-left:auto;font-size:18px;line-height:1}
+.tq-editorial[data-sector-layout] .tq-rich-section-heading{display:flex;align-items:center;gap:11px;margin:0 0 10px}
+.tq-editorial[data-sector-layout] .tq-rich-section-heading>.tqv78-icon{width:29px;height:29px;color:var(--ed-accent)}
+.tq-editorial[data-sector-layout] .tq-rich-section-heading p{font:750 9px/1.2 system-ui,sans-serif;letter-spacing:.16em;color:var(--ed-accent);margin:0 0 4px}
+.tq-editorial[data-sector-layout] .tq-rich-section-heading h2{font-size:22px;margin:0!important}
+.tq-editorial[data-sector-layout] .tq-rich-showcase{margin:24px 0;scroll-margin-top:92px}
+.tq-editorial[data-sector-layout] .tq-rich-showcase h2{font:500 23px/1.25 Georgia,serif;text-transform:capitalize;margin:0 0 10px}
+.tq-editorial[data-sector-layout] .tq-rich-showcase figure{margin:0;border:1px solid var(--ed-line);overflow:hidden;border-radius:12px}
+.tq-editorial[data-sector-layout] .tq-rich-showcase img{width:100%;aspect-ratio:2/1;object-fit:cover;display:block}
+.tq-editorial[data-sector-layout] .tq-rich-showcase figcaption{font:11px/1.4 system-ui;color:var(--ed-muted);padding:9px}
+.tq-editorial[data-sector-layout] #tqp-servicios,.tq-editorial[data-sector-layout] #tqp-galeria,.tq-barber[data-sector-layout] #tqp-servicios{scroll-margin-top:85px}
+.tq-editorial[data-sector-layout] .tq-ed-contact{border-top:1px solid var(--ed-line);border-bottom:0;margin-top:18px;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:9px}
+.tq-editorial[data-sector-layout] .tq-ed-contact .tq-ed-contact-action{min-height:50px;color:#d9e0e1}
+.tq-editorial[data-sector-layout] .tq-ed-contact-action:last-child{color:var(--ed-accent)}
+/* Portfolio: image-led editorial composition and the project gallery before service list. */
+.tq-editorial[data-sector-layout=portfolio] .tq-rich-cover{height:clamp(135px,37vw,193px);border-radius:6px 22px 6px 22px}
+.tq-editorial[data-sector-layout=portfolio] .tq-ed-hero{grid-template-columns:104px minmax(0,1fr);margin-top:-23px;padding-left:11px}
+.tq-editorial[data-sector-layout=portfolio] .tqv78-avatar.tq-ed-avatar{height:104px;border-radius:50%;border-color:var(--ed-base)}
+.tq-editorial[data-sector-layout=portfolio] .tq-ed-identity{padding-top:32px}
+.tq-editorial[data-sector-layout=portfolio] .tq-ed-intro{font-style:italic}
+.tq-editorial[data-sector-layout=portfolio] .tq-rich-showcase{padding:0;border:0}
+/* Live music: a two-column dark stage with strong violet accents and media-first CTA. */
+.tq-editorial[data-sector-layout=stage] .tq-rich-cover{height:125px;border-radius:10px;border-color:#b97bf58c}
+.tq-editorial[data-sector-layout=stage] .tq-ed-hero{grid-template-columns:119px minmax(0,1fr);margin-top:-34px;padding-left:9px}
+.tq-editorial[data-sector-layout=stage] .tqv78-avatar.tq-ed-avatar{height:119px;border-radius:10px}
+.tq-editorial[data-sector-layout=stage] .tq-ed-identity{padding-top:35px}
+.tq-editorial[data-sector-layout=stage] .tq-rich-services [data-editorial-services-list]{border-left:2px solid var(--ed-accent);padding-left:13px}
+.tq-editorial[data-sector-layout=stage] .tq-ed-primary{border-radius:999px}
+/* Coaching & learning: purposeful first action and modular program/lesson list. */
+.tq-editorial:is([data-sector-layout=program],[data-sector-layout=academy]) .tq-rich-cover{height:112px;border-radius:9px}
+.tq-editorial:is([data-sector-layout=program],[data-sector-layout=academy]) .tq-ed-hero{margin-top:-20px;padding:0 9px;grid-template-columns:104px minmax(0,1fr)}
+.tq-editorial:is([data-sector-layout=program],[data-sector-layout=academy]) .tqv78-avatar.tq-ed-avatar{height:116px;border-radius:15px 15px 55px 55px;border-color:var(--ed-base)}
+.tq-editorial:is([data-sector-layout=program],[data-sector-layout=academy]) .tq-ed-identity{padding-top:25px}
+.tq-editorial:is([data-sector-layout=program],[data-sector-layout=academy],[data-sector-layout=studio]) [data-editorial-services-list]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.tq-editorial:is([data-sector-layout=program],[data-sector-layout=academy],[data-sector-layout=studio]) .tq-ed-service{align-items:flex-start;flex-direction:column;border:1px solid var(--ed-line);border-radius:12px;padding:12px;background:#ffffff08;min-height:92px}
+.tq-editorial:is([data-sector-layout=program],[data-sector-layout=academy],[data-sector-layout=studio]) .tq-ed-service b{margin-top:auto}
+.tq-editorial[data-sector-layout=academy] .tq-ed-service{border-radius:3px 13px 13px 3px;border-left:3px solid var(--ed-accent)}
+/* Executive: restrained typographic hierarchy, professional credentials and directional action. */
+.tq-editorial[data-sector-layout=executive] .tq-rich-cover{height:94px;min-height:94px;border-radius:4px;border-bottom:3px solid var(--ed-accent)}
+.tq-editorial[data-sector-layout=executive] .tq-ed-hero{margin:12px 0 0;grid-template-columns:34% minmax(0,1fr);gap:13px}
+.tq-editorial[data-sector-layout=executive] .tqv78-avatar.tq-ed-avatar{border:3px solid var(--ed-shade);border-radius:5px;box-shadow:none;height:clamp(115px,34vw,150px)}
+.tq-editorial[data-sector-layout=executive] .tq-ed-primary{border-radius:5px}
+.tq-editorial[data-sector-layout=executive] .tq-rich-services .tq-ed-service{padding-left:13px;border-left:2px solid var(--ed-line)}
+/* Commerce: storefront image, merchant identity first, catalog access. */
+.tq-editorial[data-sector-layout=market] .tq-rich-cover{height:155px;border-radius:14px 14px 0 0}
+.tq-editorial[data-sector-layout=market] .tq-ed-hero{margin-top:-15px;background:var(--ed-base);border:1px solid var(--ed-line);border-radius:14px;padding:12px;grid-template-columns:91px minmax(0,1fr)}
+.tq-editorial[data-sector-layout=market] .tqv78-avatar.tq-ed-avatar{height:91px;border-radius:17px;border-color:var(--ed-accent)}
+.tq-editorial[data-sector-layout=market] .tq-ed-company{font-size:14px;letter-spacing:.04em}
+.tq-editorial[data-sector-layout=market] .tq-ed-identity h1{font-size:23px}
+.tq-editorial[data-sector-layout=market] .tq-ed-primary{border-radius:10px}
+/* Salon and clinical: soft geometry, reassurance, appointment and access. */
+.tq-editorial:is([data-sector-layout=studio],[data-sector-layout=care]) .tq-rich-cover{height:clamp(105px,27vw,149px);border-radius:20px 20px 4px 4px}
+.tq-editorial:is([data-sector-layout=studio],[data-sector-layout=care]) .tq-ed-hero{margin-top:-22px;grid-template-columns:112px minmax(0,1fr);padding-left:9px}
+.tq-editorial:is([data-sector-layout=studio],[data-sector-layout=care]) .tqv78-avatar.tq-ed-avatar{height:112px;border-color:var(--ed-base);border-radius:50%}
+.tq-editorial:is([data-sector-layout=studio],[data-sector-layout=care]) .tq-ed-identity{padding-top:26px}
+.tq-editorial[data-sector-layout=care] .tq-ed-primary{border-radius:22px}
+.tq-editorial[data-sector-layout=care] .tq-rich-services .tq-ed-service{border-bottom:1px solid var(--ed-line);padding-left:0}
+.tq-editorial[data-sector-layout=care] .tq-sector-details{border:1px solid var(--ed-line);padding:14px;border-radius:13px;background:#ffffff06}
+/* Food and hospitality: tabletop photography, menu-style typography, book separately. */
+.tq-editorial[data-sector-layout=tasting] .tq-rich-cover{height:clamp(145px,39vw,204px);border-radius:20px 8px 20px 8px}
+.tq-editorial[data-sector-layout=tasting] .tq-ed-hero{grid-template-columns:86px minmax(0,1fr);margin-top:-13px;padding:0 12px}
+.tq-editorial[data-sector-layout=tasting] .tqv78-avatar.tq-ed-avatar{height:86px;border-color:var(--ed-base);border-radius:50%}
+.tq-editorial[data-sector-layout=tasting] .tq-ed-identity{padding-top:15px}
+.tq-editorial[data-sector-layout=tasting] .tq-ed-identity h1{font-family:Georgia,serif;font-weight:500}
+.tq-editorial[data-sector-layout=tasting] .tq-rich-services{border-block:1px solid var(--ed-line);padding:15px 0}
+.tq-editorial[data-sector-layout=tasting] .tq-ed-primary{border-radius:8px}
+/* Trades: clear job-focused action, not appointment-first; compact technical identity. */
+.tq-editorial[data-sector-layout=technical] .tq-rich-cover{height:100px;min-height:100px;border-radius:8px;border-top:3px solid var(--ed-accent)}
+.tq-editorial[data-sector-layout=technical] .tq-ed-hero{grid-template-columns:91px minmax(0,1fr);padding:9px 0 0}
+.tq-editorial[data-sector-layout=technical] .tqv78-avatar.tq-ed-avatar{height:98px;border-radius:9px;border-color:var(--ed-shade)}
+.tq-editorial[data-sector-layout=technical] .tq-ed-primary{border-radius:6px}
+.tq-editorial[data-sector-layout=technical] .tq-rich-services [data-editorial-services-list]{border-top:2px solid var(--ed-accent)}
+/* The barber retains a clearly separate editorial style, booking flow, and actual service data. */
+.tq-barber[data-sector-layout=studio] .tq-rich-cover{height:125px;border-color:#bc965c77}
+.tq-barber[data-sector-layout=studio] .tq-barber-hero{position:relative;z-index:2;margin-top:-24px}
+.tq-barber[data-sector-layout=studio] .tqv78-avatar.tq-barber-avatar{border-color:#172b28;box-shadow:0 0 0 2px #b99a68,0 8px 25px #0006}
+.tq-barber[data-sector-layout=studio] .tq-rich-quick{margin:10px 0}
+@media(max-width:365px){
+ .tq-editorial[data-sector-layout] .tq-rich-cover{height:94px;min-height:94px}
+ .tq-editorial[data-sector-layout] .tq-ed-hero{grid-template-columns:88px minmax(0,1fr);padding-left:3px;gap:10px}
+ .tq-editorial[data-sector-layout] .tqv78-avatar.tq-ed-avatar{height:100px}
+ .tq-editorial[data-sector-layout] .tq-ed-intro{font-size:15px}
+ .tq-editorial[data-sector-layout] .tq-ed-identity h1{font-size:23px}
+ .tq-editorial[data-sector-layout] .tq-ed-service strong{font-size:13px}
+ .tq-editorial[data-sector-layout] .tq-rich-quick-button{font-size:11px;flex-basis:115px}
+}
+.tq-editorial[data-sector-layout] .tq-rich-project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.tq-editorial[data-sector-layout] .tq-rich-project-grid img{aspect-ratio:1/1}
+.tq-editorial[data-sector-layout] .tq-rich-project-grid figcaption{font-size:12px;font-weight:650;min-height:36px;overflow-wrap:anywhere}

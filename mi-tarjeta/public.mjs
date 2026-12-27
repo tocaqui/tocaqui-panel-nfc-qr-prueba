@@ -1,7 +1,7 @@
 import {call,validTag,ownerLink,addPortrait} from './api.mjs';
-import {publicProfileMarkup,profileVcard} from '../identidades/profile-public-core.mjs?v=editorial95';
-import {attachProfessionActions} from '../identidades/profession-card-v77.mjs?v=editorial95';
-import {attachProfileReviewSummary,openProfileBooking} from '../identidades/profile-booking.mjs?v=editorial95';
+import {publicProfileMarkup,profileVcard} from '../identidades/profile-public-core.mjs?v=editorial96';
+import {attachProfessionActions} from '../identidades/profession-card-v77.mjs?v=editorial96';
+import {attachProfileReviewSummary,openProfileBooking} from '../identidades/profile-booking.mjs?v=editorial96';
 const root=document.getElementById('tqpublic-root');const tag=new URLSearchParams(location.search).get('tag')||'';
 function ownerAccess(){const a=document.createElement('a');a.href=ownerLink(tag);a.className='public-manage';a.textContent='¿Es tu tarjeta? Gestionar perfil';root.append(a);}
 function unavailable(message){root.replaceChildren();const div=document.createElement('div');div.id='tqpublic-error';div.setAttribute('role','status');div.textContent=message;root.append(div);if(validTag(tag))ownerAccess();}

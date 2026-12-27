@@ -1,6 +1,6 @@
 import {sectorFor,bookingTarget} from './sector-actions.mjs?v=3';
 import {N,B,modal,heading,row,dayKey,dateTime,stateName,money,ics,reserveFlow,addReceiptFeedback,reviewSummary,showVerifiedReviews,eligibleServicesFor} from './booking-ui-v1.mjs?v=3';
-import {editorialFor} from './editorial-v94.mjs?v=editorial95';
+import {editorialFor} from './editorial-v94.mjs?v=editorial96';
 import {BARBER_DEMO_SERVICES} from './barber-demo-v93.mjs';
 // Public booking endpoint; no profile admin token or service-role credential is sent.
 const API="https://nasdgjalsfxnwymqicio.supabase.co/rest/v1/rpc/catalog_booking_public";

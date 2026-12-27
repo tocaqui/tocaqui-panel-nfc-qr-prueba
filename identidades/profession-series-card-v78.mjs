@@ -7,7 +7,8 @@ import {referenceTemplateFor} from './profession-series-v78.mjs';
 import {sectorFor,sectorIcon,bookingTarget} from './sector-actions.mjs';
 import {brandIcon} from './social-brand-v79.mjs';
 import {originalMask,originalIcon} from './profile-icon-v92.mjs';
-import {editorialFor} from './editorial-v94.mjs?v=editorial95';
+import {editorialFor} from './editorial-v94.mjs?v=editorial96';
+import {designFor,sectorPrimary} from './sector-design-v96.mjs?v=editorial96';
 import {BARBER_DEMO_SERVICES} from './barber-demo-v93.mjs';
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanHex=s=>/^#[a-fA-F0-9]{6}$/.test(String(s||''))?String(s):'';
@@ -88,21 +89,37 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
   const displayName=demo?ed.name:name,displayTitle=demo?ed.title:title,displayCompany=demo?ed.company:company;
   const displayPortrait=demo?'<img src="/identidades/assets/demo/'+categoryId+'-editorial.jpg" alt="Retrato ilustrativo" loading="eager">':avatar;
   const lead=demo?ed.intro:intro,ownServices=demo?ed.services:serviceTitles.map(name=>({name}));
-  const label=demo||nativeAgenda||preview?ed.cta:({chef:'Solicitar experiencia',electricidad:'Solicitar cotización',telecomunicaciones:'Solicitar cotización',gasfiteria:'Solicitar cotización',comercio:'Consultar por productos',restaurante:'Consultar al restaurante',medicina:'Consultar atención',psicologia:'Consultar atención',inmobiliaria:'Consultar propiedad',abogacia:'Consultar asesoría',contabilidad:'Consultar asesoría'}[categoryId]||'Consultar disponibilidad');
+  const d=designFor(categoryId),scene='/identidades/assets/sector/'+categoryId+'-cover.jpg';
   const contactKind=whatsapp?'whatsapp':email?'mail':phone?'phone':'';
   const showAgenda=preview||nativeAgenda;
-  const action=(kind,label,cls='')=>'<button type="button" class="'+cls+'" data-pro-action="'+kind+'">'+icon(kind)+'<span>'+E(label)+'</span><span aria-hidden="true">›</span></button>';
-  const agenda=showAgenda?'<section class="tq-sector-agenda tq-ed-agenda" aria-label="Agenda TOCAQUI">'+action('booking',label,'tq-ed-primary')+'<p class="tq-ed-agenda-note">'+E(demo?'Agenda TOCAQUI · ejemplo sin reserva real':nativeAgenda?'Selecciona servicio, profesional y horario.':'Vincula la agenda de TOCAQUI para habilitar reservas.')+'</p></section>':contactKind?'<div class="tq-ed-contact-primary">'+action(contactKind,label,'tq-ed-primary')+'</div>':'';
-  const secondary=showAgenda&&contactKind&&['chef','electricidad'].includes(categoryId)?action(contactKind,categoryId==='chef'?'Solicitar experiencia':'Solicitar cotización','tq-ed-secondary'):galleryPaths.length?action('gallery','Ver portafolio','tq-ed-secondary'):'';
-  const visible=socials.filter(x=>x[2]||preview&&['whatsapp','instagram','phone'].includes(x[1]));
+  const main=sectorPrimary(categoryId,{demo,preview,native:nativeAgenda,contact:contactKind,gallery:galleryPaths.length>0,web:!!web,spotify:!!safeLink(social.spotify),youtube:!!safeLink(social.youtube),services:ownServices.length>0});
+  const primaryKind=main?.kind||'',primaryLabel=main?.label||(primaryKind==='booking'?ed.cta:'');
+  const bookLabel=d.primary==='booking'?d.primaryLabel:ed.cta;
+  const action=(kind,label,cls='',subject='')=>'<button type="button" class="'+cls+'" data-pro-action="'+kind+'"'+(subject?' data-pro-subject="'+E(subject)+'"':'')+'>'+icon(kind==='catalog'?'shop':kind==='inquiry-demo'?'mail':kind)+'<span>'+E(label)+'</span><span aria-hidden="true">›</span></button>';
+  const leadAction=main&&primaryKind!=='booking'?'<div class="tq-rich-main">'+action(primaryKind,primaryLabel,'tq-ed-primary',main.subject)+'</div>':'';
+  const agenda=showAgenda?'<section class="tq-sector-agenda tq-ed-agenda" aria-label="Agenda TOCAQUI">'+action('booking',bookLabel,'tq-ed-primary'+(main&&primaryKind!=='booking'?' tq-rich-booking-secondary':''))+'<p class="tq-ed-agenda-note">'+E(demo?'Agenda TOCAQUI · ejemplo sin reserva real':nativeAgenda?'Selecciona servicio, profesional y horario.':'Vincula la agenda de TOCAQUI para habilitar reservas.')+'</p></section>':'';
+  let quick=[];
+  if(primaryKind!=='services'&&(ownServices.length||nativeAgenda))quick.push(['services',d.secondary]);
+  if(primaryKind!=='gallery'&&galleryPaths.length)quick.push(['gallery',d.layout==='portfolio'?'Ver trabajos':'Ver galería']);
+  if(address)quick.push(['map',d.layout==='care'?'Cómo llegar':'Ubicación']);
+  if(web&&primaryKind!=='website'&&primaryKind!=='catalog')quick.push(['website',d.layout==='executive'?'Sitio de la empresa':'Sitio web']);
+  if(d.layout==='stage'&&safeLink(social.youtube)&&primaryKind!=='youtube')quick.push(['youtube','Ver videos']);
+  const secondary=quick.length?'<div class="tq-rich-quick" aria-label="Acciones del rubro">'+quick.slice(0,3).map(([kind,label])=>action(kind,label,'tq-rich-quick-button')).join('')+'</div>':'';
+  const previewChannel=({stage:'spotify',executive:'linkedin',technical:'phone',care:'phone',academy:'mail',market:'instagram',portfolio:'instagram',tasting:'instagram',program:'instagram',studio:'instagram'})[d.layout];
+  const visible=socials.filter(x=>x[1]!==primaryKind&&(x[2]||preview&&['whatsapp',previewChannel].includes(x[1])));
   const contactLink=([label,kind,active,href])=>href?'<a href="'+E(href)+'" target="_blank" rel="noopener noreferrer" class="tq-ed-contact-action" aria-label="'+E(label)+'">'+icon(kind)+'<span>'+E(label)+'</span></a>':'<button type="button" class="tq-ed-contact-action" aria-label="'+E(label)+'" '+(active?'data-pro-action="'+kind+'"':'disabled')+'>'+icon(kind)+'<span>'+E(label)+'</span></button>';
-  const contactNav='<nav class="tq-ed-contact tqv78-contact" aria-label="Contacto y redes">'+visible.map(contactLink).join('')+(web?contactLink(['Sitio web','website',true,web]):'')+contactLink(['Guardar','vcard',true,''])+'</nav>';
+  const contactNav='<nav class="tq-ed-contact tqv78-contact" aria-label="Contacto y redes">'+visible.map(contactLink).join('')+contactLink(['Guardar contacto','vcard',true,''])+'</nav>';
+  const cover='<div class="tq-rich-cover"><img src="'+E(scene)+'" alt="Ambientación referencial del rubro" loading="eager"><span>Imagen referencial del rubro</span></div>';
+  const galleryBlock=galleryPaths.length?gallery.replace(E(t.portfolioLabel),E(d.layout==='portfolio'?d.primaryLabel.replace(/^Ver /,''):t.portfolioLabel)):demo&&d.primary==='gallery'?'<section id="tqp-galeria" class="tq-rich-showcase"><h2>'+E(d.primaryLabel.replace(/^Ver /,''))+'</h2><div class="tq-rich-project-grid">'+({fotografia:['Retrato editorial','Fotografía de producto'],arquitectura:['Residencia contemporánea','Diseño interior'],inmobiliaria:['Vista panorámica','Interior residencial'],chef:['Menú Nikkei','Cena privada']}[categoryId]||['Muestra del rubro']).map((label,i)=>'<figure><img src="/identidades/assets/demo/'+categoryId+'-work-'+(i+1)+'.jpg" alt="'+E(label)+' · imagen ilustrativa" loading="lazy"><figcaption>'+E(label)+'</figcaption></figure>').join('')+'</div><p class="tq-ed-muted">Portafolio ilustrativo · no corresponde a trabajos ni propiedades reales.</p></section>':'';
   const rows=ownServices.map(s=>'<article class="tq-ed-service"><div><strong>'+E(s.name)+'</strong>'+(s.description||s.duration?'<small>'+E(s.description||s.duration+' min')+'</small>':'')+'</div>'+(s.price!=null?'<b>'+E(new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP'}).format(s.price))+'</b>':demo?'<b>Consultar</b>':'')+'</article>').join('');
-  const list='<section class="tq-ed-section" id="tqp-servicios"><h2>'+E(ed.section)+'</h2><div data-editorial-services-list>'+ (rows||'<p class="tq-ed-muted">Consulta los servicios disponibles con el profesional.</p>')+'</div>'+(demo?'<p class="tq-ed-muted">Valores ilustrativos, no constituyen una oferta.</p>':'')+'</section>';
-  return '<article class="tqv78-card tqv78-rubro-'+E(categoryId)+' tq-editorial" data-editorial-template data-profession-profile data-preview="'+(preview?'1':'0')+'" data-rubro="'+E(categoryId)+'">'+(preview?'<div class="tqv78-demo-warning">'+E(demo?'Perfil de muestra · Datos ilustrativos, no publicados':'Vista previa privada')+'</div>':'')+header+
-   '<p class="tq-ed-kicker">'+sectorGlyph+' '+E(ed.group)+'</p><section class="tq-ed-hero"><div class="tqv78-avatar tq-ed-avatar">'+displayPortrait+'</div><div class="tq-ed-identity">'+(displayCompany?'<p class="tq-ed-company">'+E(displayCompany)+'</p>':'')+'<h1>'+E(displayName)+'</h1><p class="tq-ed-role">'+E(displayTitle)+'</p></div></section>'+
-   (lead?'<p class="tq-ed-intro">'+E(lead)+'</p>':'')+agenda+secondary+contactNav+(address?action('map',address,'tq-ed-secondary'):'')+
-   list+(!demo&&about&&about!==intro?'<section class="tq-ed-section"><h2>Sobre mí</h2><p class="tq-ed-muted">'+E(about)+'</p></section>':'')+(galleryPaths.length?gallery:'')+(!demo?professionalDetails+specialtiesHTML+hoursHTML:'')+(review?reviews:'')+
+  const list='<section class="tq-ed-section tq-rich-services" id="tqp-servicios"><div class="tq-rich-section-heading">'+icon(d.icon)+'<div><p>ESPECIALIDADES</p><h2>'+E(d.section)+'</h2></div></div><div data-editorial-services-list>'+ (rows||'<p class="tq-ed-muted">Consulta los servicios disponibles con el profesional.</p>')+'</div>'+(demo?'<p class="tq-ed-muted">Valores ilustrativos, no constituyen una oferta.</p>':'')+'</section>';
+  return '<article class="tqv78-card tqv78-rubro-'+E(categoryId)+' tq-editorial" data-editorial-template data-sector-layout="'+E(d.layout)+'" data-sector-primary="'+E(primaryKind)+'" data-sector-primary-label="'+E(primaryLabel)+'" data-profession-profile data-preview="'+(preview?'1':'0')+'" data-rubro="'+E(categoryId)+'">'+(preview?'<div class="tqv78-demo-warning">'+E(demo?'Perfil de muestra · Datos ilustrativos, no publicados':'Vista previa privada')+'</div>':'')+header+
+   '<p class="tq-ed-kicker">'+sectorGlyph+' '+E(ed.group)+'</p>'+cover+'<section class="tq-ed-hero"><div class="tqv78-avatar tq-ed-avatar">'+displayPortrait+'</div><div class="tq-ed-identity">'+(displayCompany?'<p class="tq-ed-company">'+E(displayCompany)+'</p>':'')+'<h1>'+E(displayName)+'</h1><p class="tq-ed-role">'+E(displayTitle)+'</p></div></section>'+
+   (lead?'<p class="tq-ed-intro">'+E(lead)+'</p>':'')+'<div class="tq-rich-actions">'+leadAction+agenda+secondary+'</div>'+
+   (['care','executive'].includes(d.layout)&&!demo?professionalDetails+hoursHTML:'')+
+   (['portfolio','tasting'].includes(d.layout)?galleryBlock:'')+list+
+   (['portfolio','tasting'].includes(d.layout)?'':galleryBlock)+
+   (!demo&&about&&about!==intro?'<section class="tq-ed-section"><h2>Sobre mí</h2><p class="tq-ed-muted">'+E(about)+'</p></section>':'')+(!demo?specialtiesHTML+(['care','executive'].includes(d.layout)?'':professionalDetails+hoursHTML):'')+(review?reviews:'')+contactNav+
    '<footer class="tq-ed-footer"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><span>tocaqui.store</span></footer><div class="tqp-toast" role="status" aria-live="polite" hidden></div></article>';
  }
  // Barbería has a dedicated editorial skin without a separate data model or booking flow.
@@ -130,11 +147,11 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
   const contactBar='<nav class="tq-barber-contact tqv78-contact" aria-label="Contacto directo">'+primaryContacts.map(x=>socialButton(x)).join('')+(web?'<button class="tq-barber-contact-action" type="button" data-pro-action="website">'+icon('website')+'<span>Sitio web</span></button>':'')+'</nav>';
   const barServices='<section class="tq-barber-section" id="tqp-servicios"><h2>'+icon('scissors')+' Servicios</h2><div data-barber-services-list class="tq-barber-services">'+(serviceRows||'<p class="tq-barber-muted">Consulta los servicios disponibles con el profesional.</p>')+'</div>'+(demo?'<p class="tq-barber-smallnote">Precios ilustrativos, no constituyen una oferta.</p>':'')+'</section>';
   const barDetails=!demo&&professionalDetails?professionalDetails:'';
-  return '<article class="tqv78-card tqv78-rubro-barberia tq-barber" data-barber-template data-profession-profile data-preview="'+(preview?'1':'0')+'" data-rubro="barberia">'+
-   (preview?'<div class="tqv78-demo-warning">BARBERÍA · '+(demo?'Datos ilustrativos, no publicados':'Vista previa privada')+'</div>':'')+header+
+  return '<article class="tqv78-card tqv78-rubro-barberia tq-barber" data-barber-template data-sector-layout="studio" data-sector-primary="'+(preview||barberNative?'booking':whatsapp?'whatsapp':email?'mail':phone?'phone':'')+'" data-sector-primary-label="'+E(bookingLabel)+'" data-profession-profile data-preview="'+(preview?'1':'0')+'" data-rubro="barberia">'+
+   (preview?'<div class="tqv78-demo-warning">BARBERÍA · '+(demo?'Datos ilustrativos, no publicados':'Vista previa privada')+'</div>':'')+header+'<div class="tq-rich-cover"><img src="/identidades/assets/sector/barberia-cover.jpg" alt="Ambientación referencial del rubro"><span>Imagen referencial del rubro</span></div>'+
    '<section class="tq-barber-hero"><div class="tqv78-avatar tq-barber-avatar">'+displayPortrait+'</div><p class="tq-barber-kicker">Barbería · Profesional</p><h1>'+E(displayName)+'</h1><p class="tq-barber-headline">'+E(displayTitle)+'</p>'+(!demo&&company?'<p class="tq-barber-company">'+E(company)+'</p>':'')+
    (detailsAddress?'<button type="button" class="tq-barber-location" data-pro-action="map">'+icon('map')+'<span>'+E(detailsAddress)+'</span></button>':'')+'</section>'+
-   barberAgenda+contactBar+(introText?'<p class="tq-barber-intro">'+E(introText)+'</p>':'')+
+   barberAgenda+'<div class="tq-rich-quick"><button type="button" class="tq-rich-quick-button" data-pro-action="services">'+icon('scissors')+'<span>Ver cortes y estilos</span><span aria-hidden="true">›</span></button>'+(galleryPaths.length?'<button type="button" class="tq-rich-quick-button" data-pro-action="gallery">'+icon('gallery')+'<span>Ver galería</span><span aria-hidden="true">›</span></button>':'')+'</div>'+contactBar+(introText?'<p class="tq-barber-intro">'+E(introText)+'</p>':'')+
    barServices+(aboutText?'<section class="tq-barber-section"><h2>'+icon('person')+' Sobre mí</h2><p class="tq-barber-muted">'+E(aboutText)+'</p></section>':'')+
    (galleryPaths.length?gallery:'')+(!demo?specialtiesHTML:'')+barDetails+(!demo?hoursHTML:'')+(review?reviews:'')+
    '<section class="tq-barber-end"><div class="tq-barber-other-socials">'+remaining.map(x=>socialButton(x,true)).join('')+'</div><button type="button" class="tq-barber-vcard" data-pro-action="vcard">'+icon('contact')+' Guardar contacto</button></section>'+
