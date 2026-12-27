@@ -807,3 +807,69 @@ test('optional signature renders exactly the same in preview and print without c
  assert.equal(payloads.filter(p=>p.action==='markCardsExposed').length,1);
  await page.getByRole('button',{name:'Quitar firma comercial',exact:true}).click();assert.equal(await preview.locator('[data-print-signature]').count(),0);
 });
+
+test('desktop print keeps the exact issued sheet when core data refreshes during printer setup; cancel restores editor',async t=>{
+ const current=cards.map((card,i)=>({...card,serialNumber:'PRINTTEST'+i,productType:'plaque-10x10'}));
+ const {page,nav,actions,payloads}=await fixture(t,1366,'dark',false,true,0,current);
+ await nav('Estudio Impresión A4');await page.getByRole('button',{name:/Placa 10 × 10/}).click();await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ const editor=page.locator('#print-area-wrapper');
+ await page.waitForFunction(()=>[...document.querySelectorAll('#print-area-wrapper img')].every(i=>i.complete&&i.naturalWidth>0));
+ const expected=await editor.locator('[data-identifier-ink]').allTextContents();assert.equal(expected.length,2);
+ const qr=await editor.locator('img[alt="QR Code"]').evaluateAll(nodes=>nodes.map(n=>n.src));
+ await page.evaluate(()=>{window.print=()=>{window.__printed=true;window.dispatchEvent(new Event('beforeprint'))}});
+ await page.getByRole('button',{name:/Imprimir ANVERSO/}).click();await page.waitForFunction(()=>window.__printed===true);
+ assert.equal(payloads.filter(p=>p.action==='markCardsExposed').length,1);
+ // Printer settings may refocus the installed application; reproduce a list refresh
+ // replacing the live source while the operating system is still preparing the job.
+ current.splice(0);
+ await page.waitForTimeout(1000);
+ const before=actions.filter(a=>a==='listCore').length;
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await page.waitForFunction(()=>document.querySelectorAll('#print-area-wrapper .print-page-a4').length===0);
+ assert.ok(actions.filter(a=>a==='listCore').length>before);
+ const frozen=page.locator('#studio-print-snapshot');
+ assert.equal(await frozen.locator('.print-page-a4').count(),1,'printer source must survive live editor refresh');
+ assert.deepEqual(await frozen.locator('[data-identifier-ink]').allTextContents(),expected);
+ assert.deepEqual(await frozen.locator('img[alt="QR Code"]').evaluateAll(nodes=>nodes.map(n=>n.src)),qr);
+ for(const width of [800,1200,600]){
+  await page.setViewportSize({width,height:900});await page.emulateMedia({media:'print'});
+  const dims=await frozen.locator('.print-page-a4').first().evaluate(n=>{const r=n.getBoundingClientRect(),c=n.querySelector('.card-plaque-10x10').getBoundingClientRect();return [r.width,r.height,c.width,c.height]});
+  assert.ok(Math.abs(dims[0]-210*96/25.4)<1&&Math.abs(dims[1]-297*96/25.4)<1&&Math.abs(dims[2]-100*96/25.4)<1&&Math.abs(dims[3]-100*96/25.4)<1,JSON.stringify(dims));
+ }
+ const pdf=await page.pdf({...(process.env.STUDIO_SCREENSHOTS?{path:process.env.STUDIO_SCREENSHOTS+'/desktop-printer-refresh.pdf'}:{}),preferCSSPageSize:true,printBackground:true});
+ assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1);
+ await page.emulateMedia({media:'screen'});await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+ assert.equal(await frozen.count(),0);assert.equal(await page.locator('#root').isVisible(),true);
+});
+
+test('desktop landscape print preserves two duplicate signs, artwork and signatures; cancellation permits a fresh job',async t=>{
+ const poster={...cards[0],id:'TAG-POSTERPRINT',trackingCode:'TAG-POSTERPRINT',serialNumber:'POSTERTEST',productType:'10x15'};
+ const {page,nav,payloads}=await fixture(t,1280,'dark',false,true,0,[poster]);
+ await nav('Estudio Impresión A4');await page.getByRole('button',{name:/10 × 15|10 x 15/}).first().click();
+ await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ await page.getByRole('button',{name:'Duplicar letrero'}).click();
+ const art=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=200;c.height=300;const x=c.getContext('2d');x.fillStyle='#204b72';x.fillRect(0,0,200,300);x.fillStyle='#ffc947';x.fillRect(15,15,170,40);return c.toDataURL().split(',')[1]});
+ await page.locator('input[type=file]').first().setInputFiles({name:'demo-print.png',mimeType:'image/png',buffer:Buffer.from(art,'base64')});
+ await page.getByText('Imagen aplicada al Anverso.',{exact:true}).waitFor();
+ const expectedArt=await page.locator('#print-area-wrapper .print-artwork-img img').evaluateAll(nodes=>nodes.map(n=>n.src));
+ await page.locator('.studio-signature-options summary').click();await page.getByRole('button',{name:'Agregar firma comercial',exact:true}).click();
+ await page.evaluate(()=>{window.print=()=>{window.__printCount=(window.__printCount||0)+1}});
+ await page.getByRole('button',{name:/Imprimir ANVERSO/}).click();await page.waitForFunction(()=>window.__printCount===1);
+ const frozen=page.locator('#studio-print-snapshot');
+ assert.equal(await frozen.locator('.card-poster-10x15').count(),2);
+ assert.deepEqual(await frozen.locator('.print-artwork-img img').evaluateAll(nodes=>nodes.map(n=>n.src)),expectedArt);
+ assert.deepEqual(await frozen.locator('[data-signature-kind="web"]').allTextContents(),['tocaqui.store','tocaqui.store']);
+ await page.emulateMedia({media:'print'});
+ const dims=await frozen.locator('.print-page-a4').evaluate(n=>{const r=n.getBoundingClientRect();return [r.width,r.height]});
+ assert.ok(Math.abs(dims[0]-297*96/25.4)<1&&Math.abs(dims[1]-210*96/25.4)<1);
+ const pdf=await page.pdf({...(process.env.STUDIO_SCREENSHOTS?{path:process.env.STUDIO_SCREENSHOTS+'/desktop-landscape-print.pdf'}:{}),preferCSSPageSize:true,printBackground:true});
+ assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1);
+ await page.emulateMedia({media:'screen'});await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));assert.equal(await frozen.count(),0);
+ assert.equal(await page.locator('#studio-print-preview .card-poster-10x15').count(),2);
+ await page.getByLabel('Web',{exact:true}).fill('nuevo.example');
+ await page.getByRole('button',{name:/Imprimir ANVERSO/}).click();await page.waitForFunction(()=>window.__printCount===2);
+ assert.deepEqual(await frozen.locator('[data-signature-kind="web"]').allTextContents(),['nuevo.example','nuevo.example']);
+ assert.equal(payloads.filter(p=>p.action==='markCardsExposed').length,2);
+ assert.ok(payloads.filter(p=>p.action==='markCardsExposed').every(p=>p.cardIds.length===1&&p.cardIds[0]===poster.id));
+ await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+});

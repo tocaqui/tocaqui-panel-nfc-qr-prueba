@@ -856,6 +856,7 @@ const [resumeChecking,setResumeChecking]=useState(()=>{
 const [authRevision,setAuthRevision]=useState(0);
 const [workshopSession,setWorkshopSession]=useState(()=>sessionStorage.getItem('tocaqui_workshop_session')||'');
 const [cloudReady,setCloudReady]=useState(false);
+useEffect(()=>{if(!workshopSession||!cloudReady)window.TocaquiPrintReadiness?.clearPrintSnapshot()},[workshopSession,cloudReady]);
 const workshopApi=async(payload,accessToken)=>{
  const res=await fetch('https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-private-workshop',{method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3',...(accessToken?{'Authorization':'Bearer '+accessToken}:{})},body:JSON.stringify(payload)});
  const json=await res.json();if(!res.ok||!json.ok){const err=new Error(json.error||'Acceso rechazado');err.status=res.status;throw err;}return json;
@@ -3190,7 +3191,9 @@ const resetTestInventory = async () => {
                     await markCardsExposed(ids,'print');
                     await window.TocaquiIdentifierContrast.waitForLabels(root);
                     if(!intact())throw new Error('La selección o el diseño cambió; vuelve a iniciar la impresión.');
-                    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+                    const job=await window.TocaquiPrintReadiness.preparePrintSnapshot(root,landscapePreview);
+                    if(!intact()){job.dispose();throw new Error('La selección o el diseño cambió; vuelve a iniciar la impresión.');}
+                    try{window.print()}catch(error){job.dispose();throw error;}
                     }catch(error){showToast('No se pudo preparar la impresión: '+(error.message||error),'error');}
                     finally{printInFlight.current=false;}
                 };

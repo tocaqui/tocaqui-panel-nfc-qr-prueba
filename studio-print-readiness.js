@@ -17,5 +17,45 @@
    if(img.complete)loaded();
   })));
  }
- return {waitForPrintImages};
+ // Take a print-only copy after all QR images, artwork and contrast labels are ready.
+ // The browser can re-render its preview when the printer, paper or margins change.
+ // It must not rely on the live React tree or on focus-triggered cloud refreshes.
+ let activeJob=null;
+ function clearPrintSnapshot(){
+  if(activeJob)activeJob.dispose();
+ }
+ async function preparePrintSnapshot(source,landscape){
+  if(!source?.isConnected||!source.querySelector('.print-page-a4'))throw new Error('No hay hojas para imprimir.');
+  clearPrintSnapshot();
+  const doc=source.ownerDocument,win=doc.defaultView;
+  const copy=source.cloneNode(true);
+  copy.id='studio-print-snapshot';
+  copy.setAttribute('aria-hidden','true');
+  copy.querySelectorAll('img').forEach(img=>img.loading='eager');
+  const pageStyle=doc.createElement('style');
+  pageStyle.media='print';
+  pageStyle.textContent='@page { size: A4 '+(landscape?'landscape':'portrait')+'; margin: 0; }';
+  let disposed=false;
+  const dispose=()=>{
+   if(disposed)return;disposed=true;
+   win.removeEventListener('afterprint',dispose);
+   doc.removeEventListener('pointerdown',onReturn,true);
+   doc.removeEventListener('keydown',onReturn,true);
+   copy.remove();pageStyle.remove();
+   if(activeJob?.copy===copy){activeJob=null;doc.body.removeAttribute('data-studio-print-job');}
+  };
+  const onReturn=event=>{if(event.isTrusted&&!win.matchMedia('print').matches)dispose()};
+  activeJob={copy,dispose};
+  doc.body.append(copy,pageStyle);
+  try{
+   await waitForPrintImages(copy.querySelectorAll('img'));
+   if(disposed)throw new Error('El documento de impresión cambió.');
+   doc.body.setAttribute('data-studio-print-job','ready');
+   win.addEventListener('afterprint',dispose,{once:true});
+   doc.addEventListener('pointerdown',onReturn,true);
+   doc.addEventListener('keydown',onReturn,true);
+   return {copy,dispose};
+  }catch(error){dispose();throw error}
+ }
+ return {waitForPrintImages,preparePrintSnapshot,clearPrintSnapshot};
 });
