@@ -218,7 +218,7 @@ test('Studio opens recovered 19 identities in an internal module without loading
  assert.equal(await dialog.count(),0);
  await frame.getByRole('button',{name:'Gestionar perfiles',exact:true}).click();
  await frame.getByRole('heading',{name:'Acceso a perfiles recuperados'}).waitFor({timeout:8000});
- assert.equal(await frame.getByRole('link',{name:'Ver perfil recuperado ↗'}).getAttribute('href'),'https://workshop.test/perfil/?slug=abraham-gonzalez');
+ assert.equal(await frame.getByRole('link',{name:'Abrir mi perfil ↗'}).getAttribute('href'),'https://perfil.tocaqui.store/');
 });
 
 test('new adhesive plaques print at true dimensions with PVC-radius guides and no reverse',async t=>{

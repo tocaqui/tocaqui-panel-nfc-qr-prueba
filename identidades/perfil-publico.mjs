@@ -1,3 +1,4 @@
+import {founderDestination} from './founder-route.mjs?v=1';
 /** Página pública independiente del panel administrativo. */
 import {publicProfileMarkup,profileVcard} from './profile-public-core.mjs?v=editorial96';
 import {attachFounderActions} from './profile-founder.mjs';
@@ -10,6 +11,7 @@ import {getPublishedProfile,slugOK} from './identity-data.mjs';
 const root=document.getElementById('tqpublic-root');
 const slug=new URLSearchParams(location.search).get('slug')||'';
 async function show(){
+ const canonical=founderDestination(slug,location.hash,new URLSearchParams(location.search).get('via'));if(canonical){location.replace(canonical);return}
  if(!slugOK(slug)){root.innerHTML='<div id="tqpublic-error">Enlace de perfil no válido.</div>';return}
  try{
   const record=await getPublishedProfile(slug);

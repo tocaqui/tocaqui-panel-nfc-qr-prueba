@@ -2,16 +2,16 @@ import {openDemoBooking} from './profile-booking.mjs?v=editorial96';
 import {sectorFor,sectorIcon} from './sector-actions.mjs';
 import {SERIES_19} from './profession-series-v78.mjs';
 import {referenceSeriesMarkup} from './profession-series-card-v78.mjs?v=editorial96';
-import {mountProfileHub} from './profile-hub.mjs?v=editorial96';
+import {mountProfileHub} from './profile-hub.mjs?v=founder97';
+import {FOUNDER_PROFILE,FOUNDER_EDITOR} from './founder-route.mjs?v=1';
 import {oldProfileClient,profileAdminAdapter} from './identity-data.mjs';
 const root=document.getElementById('identity-root');
-const original='https://perfil.tocaqui.store/';
-const recovered=location.origin+'/perfil/?slug=abraham-gonzalez';
+const original=FOUNDER_PROFILE;
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let client=null,tab='gallery',generation=0,dialog=null;
 function chrome(){
  root.innerHTML='<header class="identity-head"><div><div class="identity-kicker">MÓDULO RECUPERADO · TOCAQUI</div><h1>Identidades profesionales</h1><p>Perfiles digitales independientes con las plantillas originales.</p></div></header>'+
- '<section class="identity-owner"><div><span class="identity-badge">PERFIL ORIGINAL CONSERVADO</span><h2>Mi presentación · Abraham González</h2><p>Tu enlace oficial permanece intacto.</p></div><div class="identity-actions"><a class="identity-btn primary" href="'+recovered+'" target="_blank" rel="noopener noreferrer">Ver perfil recuperado ↗</a><a class="identity-btn" href="'+original+'" target="_blank" rel="noopener noreferrer">Perfil original ↗</a><button type="button" class="identity-btn" id="identity-copy">Copiar enlace</button></div></section>'+
+ '<section class="identity-owner"><div><span class="identity-badge">PERFIL OFICIAL · ABRAHAM</span><h2>Mi presentación · Abraham González</h2><p>Un solo enlace para tus tarjetas físicas y digitales.</p></div><div class="identity-actions"><a class="identity-btn primary" href="'+original+'" target="_blank" rel="noopener noreferrer">Abrir mi perfil ↗</a><a class="identity-btn" href="'+FOUNDER_EDITOR+'" target="_blank" rel="noopener noreferrer">Editar mi presentación ↗</a><button class="identity-btn" type="button" id="identity-copy">Copiar enlace</button></div></section>'+
  '<nav class="identity-tabs" aria-label="Identidades"><button class="identity-btn" type="button" id="identity-gallery" aria-pressed="'+(tab==='gallery')+'">19 diseños originales</button><button class="identity-btn" type="button" id="identity-manage" aria-pressed="'+(tab==='manage')+'">Gestionar perfiles</button></nav><div id="identity-body"></div>';
  root.querySelector('#identity-copy').onclick=async()=>{try{await navigator.clipboard.writeText(original);root.querySelector('#identity-copy').textContent='Copiado ✓'}catch{root.querySelector('#identity-copy').textContent=original}};
  root.querySelector('#identity-gallery').onclick=()=>show('gallery');root.querySelector('#identity-manage').onclick=()=>show('manage');

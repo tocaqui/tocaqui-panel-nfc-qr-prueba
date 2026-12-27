@@ -1,3 +1,4 @@
+import {FOUNDER_PROFILE,FOUNDER_EDITOR,isFounderArchive} from './founder-route.mjs?v=1';
 import {identityConfirm} from './identity-confirm.mjs';
 /** TOCAQUI V71 · centro de perfiles: un módulo, no un segundo panel. */
 import {PROFILE_CATEGORIES,PROFILE_THEMES,categoryFor,themeFor} from './profile-categories.mjs';
@@ -10,7 +11,7 @@ import {profileCompleteness,moduleRecommendations,nameListRecommendations} from 
 const names={draft:'Borrador',published:'Publicado',paused:'Pausado'};
 const socialLabels={instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube',linkedin:'LinkedIn',spotify:'Spotify'};
 const initial=()=>({presentation_variant:'profession-v77',presentation_content:{},category_id:'emprendimiento',slug:'',display_name:'',headline:'',company:'',intro:'',email:'',phone:'',whatsapp:'',website:'',booking_url:'',address:'',social_links:{},detail_fields:{},theme_id:'midnight',accent_color:'#3B82F6',gallery_paths:[],portrait_path:'',status:'draft',client_id:''});
-const publicPath=p=>location.origin+'/perfil/?slug='+encodeURIComponent(p.slug);
+const publicPath=p=>isFounderArchive(p)?FOUNDER_PROFILE:location.origin+'/perfil/?slug='+encodeURIComponent(p.slug);
 const field=(label,name,value='',opts={})=>'<label class="tqph-field '+(opts.wide?'wide':'')+'">'+esc(label)+(opts.note?'<small class="tqph-optional">'+esc(opts.note)+'</small>':'')+
  (opts.textarea?'<textarea name="'+esc(name)+'" maxlength="'+(opts.max||1100)+'" placeholder="'+esc(opts.placeholder||'')+'">'+esc(value)+'</textarea>':
  '<input name="'+esc(name)+'" type="'+(opts.type||'text')+'" maxlength="'+(opts.max||240)+'" placeholder="'+esc(opts.placeholder||'')+'" value="'+esc(value)+'" '+(opts.required?'required':'')+'>')+'</label>';
@@ -95,7 +96,7 @@ class ProfileHub{
   const rows=shown.map(p=>'<div class="tqph-profile-row"><div class="tqph-profile-icon">'+esc(p.display_name?.[0]||'T')+'</div>'+
    '<div class="tqph-profile-meta"><strong>'+esc(p.display_name)+'</strong><small>'+esc(categoryFor(p.category_id).label)+' · '+esc(p.slug)+'</small></div>'+
    '<span class="tqph-state '+esc(p.status)+'">'+esc(names[p.status]||p.status)+'</span><div class="tqph-row-actions">'+
-   '<button class="tqph-btn" type="button" data-ph="edit" data-id="'+esc(p.id)+'">Editar</button>'+
+   '<button class="tqph-btn" type="button" data-ph="edit" data-id="'+esc(p.id)+'">'+(isFounderArchive(p)?'Contactos e historial':'Editar')+'</button>'+
    (p.status==='published'?'<a class="tqph-btn" href="'+esc(publicPath(p))+'" target="_blank" rel="noopener">Abrir perfil</a>':'')+'</div></div>').join('');
   const cats=PROFILE_CATEGORIES.map(c=>'<button class="tqph-category" type="button" data-ph="choose" data-cat="'+esc(c.id)+'"><span class="tqph-kicker">'+esc(c.group)+'</span><strong>'+esc(c.label)+'</strong><span>'+esc(c.title)+' · '+esc(c.cta)+'</span></button>').join('');
   return '<div class="tqph-stats"><div class="tqph-stat"><span class="tqph-muted">Perfiles cargados</span><strong>'+this.list.length+'</strong></div><div class="tqph-stat"><span class="tqph-muted">Publicados</span><strong>'+active+'</strong></div><div class="tqph-stat"><span class="tqph-muted">Borradores / pausados</span><strong>'+drafts+'</strong></div></div>'+
@@ -107,6 +108,7 @@ class ProfileHub{
  }
  editor(){
   const p=this.value,c=this.cat(),saved=!!p.id;
+  if(isFounderArchive(p))return '<section class="tqph-panel"><h3 class="tqph-section">Mi perfil oficial</h3><p class="tqph-muted">El perfil público y sus datos se administran en tu editor oficial. Aquí se conservan los contactos y estadísticas del perfil anterior, sin crear una segunda presentación.</p><div class="tqph-toolbar"><a class="tqph-btn primary" href="'+FOUNDER_EDITOR+'" target="_blank" rel="noopener">Editar mi presentación ↗</a><a class="tqph-btn" href="'+FOUNDER_PROFILE+'" target="_blank" rel="noopener">Abrir perfil</a></div>'+this.insightsForm(p)+'</section>';
   const founder=p.presentation_variant==='tocaqui-founder';
   const profession=p.presentation_variant==='profession-v77'&&isExtendedProfessionCategory(p.category_id);
   const tabs=(founder?[['datos','01 · Datos y rubro'],['presentacion','02 · Mi presentación'],['diseno','03 · Apariencia'],['archivos','04 · Fotografías y documentos']]:profession?[['datos','01 · Datos y rubro'],['profesion','02 · Secciones profesionales'],['diseno','03 · Apariencia'],['archivos','04 · Fotografías y documentos']]:[['datos','01 · Datos y rubro'],['diseno','02 · Apariencia'],['archivos','03 · Fotografías y documentos']]).concat([['modulos','Funciones opcionales'],...(saved?[['metricas','Estadísticas privadas']]:[])]).map(([tab,label])=>'<button class="'+(this.tab===tab?'active':'')+'" type="button" data-ph="tab" data-tab="'+tab+'">'+label+'</button>').join('');
@@ -181,7 +183,7 @@ class ProfileHub{
   }
   if(action==='edit'){
    const record=this.list.find(x=>x.id===el.dataset.id);if(!record)throw Error('Perfil no encontrado');
-   this.selected=record;this.draft=null;this.tab='datos';this.files=[];this.render();return;
+   this.selected=record;this.draft=null;this.tab='datos';this.files=[];if(isFounderArchive(record)){this.insights=null;await this.loadInsights()}this.render();return;
   }
   if(action==='tab'){
    this.stash();this.tab=el.dataset.tab;
@@ -226,7 +228,7 @@ class ProfileHub{
   const rows=this.list.filter(p=>(!this.catFilter||p.category_id===this.catFilter)&&
    (!this.search||[p.display_name,p.slug,p.company,categoryFor(p.category_id).label].join(' ').toLowerCase().includes(this.search)));
   const root=this.root.querySelector('#tqph-list');if(!root)return;
-  root.innerHTML=rows.map(p=>'<div class="tqph-profile-row"><div class="tqph-profile-icon">'+esc(p.display_name?.[0]||'T')+'</div><div class="tqph-profile-meta"><strong>'+esc(p.display_name)+'</strong><small>'+esc(categoryFor(p.category_id).label)+' · '+esc(p.slug)+'</small></div><span class="tqph-state '+esc(p.status)+'">'+esc(names[p.status]||p.status)+'</span><div class="tqph-row-actions"><button class="tqph-btn" type="button" data-ph="edit" data-id="'+esc(p.id)+'">Editar</button>'+(p.status==='published'?'<a class="tqph-btn" href="'+esc(publicPath(p))+'" target="_blank" rel="noopener">Abrir perfil</a>':'')+'</div></div>').join('')||'<div class="tqph-empty">Sin coincidencias.</div>';
+  root.innerHTML=rows.map(p=>'<div class="tqph-profile-row"><div class="tqph-profile-icon">'+esc(p.display_name?.[0]||'T')+'</div><div class="tqph-profile-meta"><strong>'+esc(p.display_name)+'</strong><small>'+esc(categoryFor(p.category_id).label)+' · '+esc(p.slug)+'</small></div><span class="tqph-state '+esc(p.status)+'">'+esc(names[p.status]||p.status)+'</span><div class="tqph-row-actions"><button class="tqph-btn" type="button" data-ph="edit" data-id="'+esc(p.id)+'">'+(isFounderArchive(p)?'Contactos e historial':'Editar')+'</button>'+(p.status==='published'?'<a class="tqph-btn" href="'+esc(publicPath(p))+'" target="_blank" rel="noopener">Abrir perfil</a>':'')+'</div></div>').join('')||'<div class="tqph-empty">Sin coincidencias.</div>';
  }
  professionForm(p){
   const t=templateForCategory(p.category_id);
