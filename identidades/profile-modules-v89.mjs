@@ -1,4 +1,4 @@
-import {openProfileBooking} from './profile-booking.mjs?v=barber93';
+import {openProfileBooking} from './profile-booking.mjs?v=editorial94';
 import {profileInteraction} from './identity-data.mjs';
 /** TOCAQUI V89 · módulos comerciales reutilizables para cualquier rubro.
  * No redefine el diseño principal ni fabrica enlaces. Todo desactivado por defecto.
@@ -75,7 +75,9 @@ export function optionalModulesMarkup(info={},options={}){
  leadForm+'</section>';
 }
 export const addOptionalModules=(html,info,options={})=>{
- const extra=optionalModulesMarkup(info,options);if(!extra)return html;
+ const content=info.presentationContent||info.presentation_content||{};
+ const native=html.includes('data-editorial-template');
+ const extra=optionalModulesMarkup(native?{...info,presentationContent:{...content,tqModules:{...content.tqModules,booking:false}}}:info,options);if(!extra)return html;
  if(html.includes('<nav class="tq85-utility-bar"'))return html.replace('<nav class="tq85-utility-bar"',extra+'<nav class="tq85-utility-bar"');
  if(html.includes('<div class="tqpp-footer"'))return html.replace('<div class="tqpp-footer"',extra+'<div class="tqpp-footer"');
  const pos=html.lastIndexOf('</article>');return pos<0?html:html.slice(0,pos)+extra+html.slice(pos);

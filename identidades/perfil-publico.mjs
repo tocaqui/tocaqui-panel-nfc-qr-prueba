@@ -1,10 +1,10 @@
 /** Página pública independiente del panel administrativo. */
-import {publicProfileMarkup,profileVcard} from './profile-public-core.mjs?v=barber93';
+import {publicProfileMarkup,profileVcard} from './profile-public-core.mjs?v=editorial94';
 import {attachFounderActions} from './profile-founder.mjs';
 import {attachFounderV83Actions} from './profile-founder-v83.mjs';
-import {attachProfessionActions} from './profession-card-v77.mjs?v=barber93';
-import {attachOptionalModules} from './profile-modules-v89.mjs?v=barber93';
-import {openProfileBooking,attachProfileReviewSummary} from './profile-booking.mjs?v=barber93';
+import {attachProfessionActions} from './profession-card-v77.mjs?v=editorial94';
+import {attachOptionalModules} from './profile-modules-v89.mjs?v=editorial94';
+import {openProfileBooking,attachProfileReviewSummary} from './profile-booking.mjs?v=editorial94';
 import {getPublishedProfile,slugOK} from './identity-data.mjs';
 
 const root=document.getElementById('tqpublic-root');

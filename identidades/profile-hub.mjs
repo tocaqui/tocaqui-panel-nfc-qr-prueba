@@ -1,11 +1,11 @@
 import {identityConfirm} from './identity-confirm.mjs';
 /** TOCAQUI V71 · centro de perfiles: un módulo, no un segundo panel. */
 import {PROFILE_CATEGORIES,PROFILE_THEMES,categoryFor,themeFor} from './profile-categories.mjs';
-import {publicProfileMarkup,escapeProfile as esc} from './profile-public-core.mjs?v=barber93';
+import {publicProfileMarkup,escapeProfile as esc} from './profile-public-core.mjs?v=editorial94';
 import {optimizeProfileImage,fileBase64,normalizePublicSlug} from './profile-media.mjs';
 import {PROFESSION_TEMPLATES} from './profession-templates-v77.mjs';
 import {templateForCategory,referenceTemplateFor,isExtendedProfessionCategory,ALL_PROFESSION_TEMPLATES} from './profession-series-v78.mjs';
-import {TQ89_MODULES,moduleSettings} from './profile-modules-v89.mjs?v=barber93';
+import {TQ89_MODULES,moduleSettings} from './profile-modules-v89.mjs?v=editorial94';
 import {profileCompleteness,moduleRecommendations,nameListRecommendations} from './profile-readiness-v89.mjs';
 const names={draft:'Borrador',published:'Publicado',paused:'Pausado'};
 const socialLabels={instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube',linkedin:'LinkedIn',spotify:'Spotify'};
@@ -133,7 +133,7 @@ class ProfileHub{
   field('Correo','email',p.email,{type:'email'})+field('Teléfono','phone',p.phone,{type:'tel'})+
   field('WhatsApp con código de país','whatsapp',p.whatsapp,{placeholder:'+569...'} )+
   field('Sitio web / catálogo','website',p.website,{type:'url',placeholder:'https://...'})+
-  field('Agenda o reservas HTTPS','booking_url',p.booking_url,{type:'url',placeholder:'https://catalogos.tocaqui.store/preview/index.html?negocio=tu-local',note:'Usa el enlace oficial del catálogo con Agenda de citas publicada para abrir el calendario aquí. Para una tarjeta personal, copia el enlace individual desde Agenda de citas → Configuración → Equipo del negocio. También puedes usar tu agenda HTTPS externa.'})+
+  field('Agenda o reservas HTTPS','booking_url',p.booking_url,{type:'url',placeholder:'https://catalogos.tocaqui.store/preview/index.html?negocio=tu-local',note:'Usa el enlace oficial del catálogo con Agenda de citas publicada para abrir el calendario aquí. Para una tarjeta personal, copia el enlace individual desde Agenda de citas → Configuración → Equipo del negocio. Las cinco plantillas editoriales nuevas usan exclusivamente la agenda de TOCAQUI.'})+
   field('Ubicación de atención','address',p.address,{wide:true})+'</div>'+
   '<h3 class="tqph-section">Información particular de '+esc(c.label)+'</h3><div class="tqph-grid">'+c.fields.map(x=>field(x.label,'details_'+x.id,p.detail_fields?.[x.id]||'',{placeholder:x.placeholder})).join('')+'</div>'+
   '<h3 class="tqph-section">Redes sociales (enlaces HTTPS)</h3><div class="tqph-grid">'+Object.entries(socialLabels).map(([id,label])=>field(label,'social_'+id,p.social_links?.[id]||'',{type:'url',placeholder:'https://...'})).join('')+'</div>';

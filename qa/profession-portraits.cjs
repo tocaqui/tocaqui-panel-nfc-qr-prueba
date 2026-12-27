@@ -28,7 +28,7 @@ test('all 19 personal categories keep every photo in its frame and use original 
    const img=page.locator('.tqv78-avatar img');await img.waitFor();await img.evaluate(e=>e.decode());
    const metrics=await img.evaluate(e=>{const a=e.closest('.tqv78-avatar'),x=e.getBoundingClientRect(),r=a.getBoundingClientRect(),b=parseFloat(getComputedStyle(a).borderLeftWidth),s=getComputedStyle(e),p=getComputedStyle(a);return {outside:x.left<r.left+b-.6||x.top<r.top+b-.6||x.right>r.right-b+.6||x.bottom>r.bottom-b+.6,w:x.width,h:x.height,frameW:r.width,frameH:r.height,fit:s.objectFit,clip:p.overflow,body:document.documentElement.scrollWidth,viewport:innerWidth}});
    assert.equal(metrics.outside,false,label+' '+JSON.stringify(metrics));
-   assert.ok(Math.abs(metrics.w-metrics.h)<1,label+' '+JSON.stringify(metrics));
+   assert.ok(Math.abs(metrics.h-(metrics.frameH-6))<=1,label+' portrait does not fill frame height '+JSON.stringify(metrics));
    assert.ok(Math.abs(metrics.w-(metrics.frameW-6))<=1,label+' portrait does not fill frame '+JSON.stringify(metrics));
    assert.equal(metrics.fit,'cover');assert.equal(metrics.clip,'hidden');
    assert.ok(metrics.body<=metrics.viewport+1,label+' horizontal overflow');

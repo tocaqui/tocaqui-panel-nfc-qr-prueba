@@ -3,7 +3,7 @@
  */
 import {professionForCategory} from './profession-templates-v77.mjs';
 import {templateForCategory} from './profession-series-v78.mjs';
-import {openProfileBooking} from './profile-booking.mjs?v=barber93';
+import {openProfileBooking} from './profile-booking.mjs?v=editorial94';
 import {brandIcon,SOCIAL_BRANDS} from './social-brand-v79.mjs';
 import {originalIcon} from './profile-icon-v92.mjs';
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -118,7 +118,7 @@ export function attachProfessionActions(container,info,categoryId,profileVcard,s
   const target=e.target.closest('[data-pro-action]');if(!target){if(root.classList.contains('tqp-v90')){root.querySelector('.tqp-menu')?.remove();root.querySelector('[data-pro-action=more]')?.setAttribute('aria-expanded','false')}return;}
   const action=target.dataset.proAction;
   if(action!=='more'&&root.classList.contains('tqp-v90')){root.querySelector('.tqp-menu')?.remove();root.querySelector('[data-pro-action=more]')?.setAttribute('aria-expanded','false')}
-  if(action==='booking'){if(!openProfileBooking(info,categoryId))booking?open(booking):waOpen('consultar disponibilidad para '+t.name);}
+  if(action==='booking'){if(!openProfileBooking(info,categoryId)){if(root.hasAttribute('data-editorial-template'))toast('La agenda de TOCAQUI no está vinculada.');else booking?open(booking):waOpen('consultar disponibilidad para '+t.name);}}
   else if(action==='whatsapp')waOpen('los servicios');
   else if(action==='website')website?open(website):waOpen('el catálogo o portafolio');
   else if(action==='map')address?open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address)):toast('La ubicación aún no está configurada');

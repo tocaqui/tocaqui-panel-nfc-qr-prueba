@@ -1,11 +1,11 @@
 /** TOCAQUI V71 · única presentación para preview privado y páginas públicas. */
 import {categoryFor,themeFor,PROFILE_THEMES} from './profile-categories.mjs';
 import {founderV83Markup} from './profile-founder-v83.mjs';
-import {professionProfileMarkup} from './profession-card-v77.mjs?v=barber93';
-import {referenceSeriesMarkup} from './profession-series-card-v78.mjs?v=barber93';
+import {professionProfileMarkup} from './profession-card-v77.mjs?v=editorial94';
+import {referenceSeriesMarkup} from './profession-series-card-v78.mjs?v=editorial94';
 import {referenceTemplateFor} from './profession-series-v78.mjs';
 import {brandIcon} from './social-brand-v79.mjs';
-import {addOptionalModules} from './profile-modules-v89.mjs?v=barber93';
+import {addOptionalModules} from './profile-modules-v89.mjs?v=editorial94';
 export const escapeProfile=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const photoUrl=path=>typeof path==='string'&&/^[a-f0-9-]+\/[a-f0-9-]+\/[a-z0-9-]+\.(webp|jpg|png)$/i.test(path)?
  'https://rbqfnhlbohhxkriozaqq.supabase.co/storage/v1/object/public/tocaqui-profile-showcase/'+path:'';

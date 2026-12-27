@@ -7,6 +7,7 @@ import {referenceTemplateFor} from './profession-series-v78.mjs';
 import {sectorFor,sectorIcon,bookingTarget} from './sector-actions.mjs';
 import {brandIcon} from './social-brand-v79.mjs';
 import {originalMask,originalIcon} from './profile-icon-v92.mjs';
+import {editorialFor} from './editorial-v94.mjs';
 import {BARBER_DEMO_SERVICES} from './barber-demo-v93.mjs';
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanHex=s=>/^#[a-fA-F0-9]{6}$/.test(String(s||''))?String(s):'';
@@ -80,6 +81,30 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
  '<button type="button" data-pro-action="vcard" class="tqv78-save">'+icon('contact')+' Guardar contacto (vCard)</button></section></div>';
  const footer='<footer class="tqv78-footer"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><p>Toca y conecta</p></footer>'+
  '<button type="button" class="tqv78-final-cta" data-pro-action="'+E(t.action)+'">'+icon(actionIcon(t.action))+' '+E(mainCTA)+' →</button>';
+ // Five approved professional identities: one shared profile and the native TOCAQUI reservation system.
+ const ed=editorialFor(categoryId);
+ if(ed){
+  const demo=preview&&options.demo===true,target=bookingTarget(booking),nativeAgenda=!!target&&!target.professional?.invalid;
+  const displayName=demo?ed.name:name,displayTitle=demo?ed.title:title,displayCompany=demo?ed.company:company;
+  const displayPortrait=demo?'<img src="/identidades/assets/demo/'+categoryId+'-editorial.jpg" alt="Retrato ilustrativo" loading="eager">':avatar;
+  const lead=demo?ed.intro:intro,ownServices=demo?ed.services:serviceTitles.map(name=>({name}));
+  const label=demo||nativeAgenda||preview?ed.cta:categoryId==='chef'?'Solicitar experiencia':categoryId==='electricidad'?'Solicitar cotización':'Consultar disponibilidad';
+  const contactKind=whatsapp?'whatsapp':email?'mail':phone?'phone':'';
+  const showAgenda=preview||nativeAgenda;
+  const action=(kind,label,cls='')=>'<button type="button" class="'+cls+'" data-pro-action="'+kind+'">'+icon(kind)+'<span>'+E(label)+'</span><span aria-hidden="true">›</span></button>';
+  const agenda=showAgenda?'<section class="tq-sector-agenda tq-ed-agenda" aria-label="Agenda TOCAQUI">'+action('booking',label,'tq-ed-primary')+'<p class="tq-ed-agenda-note">'+E(demo?'Agenda TOCAQUI · ejemplo sin reserva real':nativeAgenda?'Selecciona servicio, profesional y horario.':'Vincula la agenda de TOCAQUI para habilitar reservas.')+'</p></section>':contactKind?'<div class="tq-ed-contact-primary">'+action(contactKind,label,'tq-ed-primary')+'</div>':'';
+  const secondary=showAgenda&&contactKind&&['chef','electricidad'].includes(categoryId)?action(contactKind,categoryId==='chef'?'Solicitar experiencia':'Solicitar cotización','tq-ed-secondary'):galleryPaths.length?action('gallery','Ver portafolio','tq-ed-secondary'):'';
+  const visible=socials.filter(x=>x[2]||preview&&['whatsapp','instagram','phone'].includes(x[1]));
+  const contactLink=([label,kind,active,href])=>href?'<a href="'+E(href)+'" target="_blank" rel="noopener noreferrer" class="tq-ed-contact-action" aria-label="'+E(label)+'">'+icon(kind)+'<span>'+E(label)+'</span></a>':'<button type="button" class="tq-ed-contact-action" aria-label="'+E(label)+'" '+(active?'data-pro-action="'+kind+'"':'disabled')+'>'+icon(kind)+'<span>'+E(label)+'</span></button>';
+  const contactNav='<nav class="tq-ed-contact tqv78-contact" aria-label="Contacto y redes">'+visible.map(contactLink).join('')+(web?contactLink(['Sitio web','website',true,web]):'')+contactLink(['Guardar','vcard',true,''])+'</nav>';
+  const rows=ownServices.map(s=>'<article class="tq-ed-service"><div><strong>'+E(s.name)+'</strong>'+(s.description||s.duration?'<small>'+E(s.description||s.duration+' min')+'</small>':'')+'</div>'+(s.price!=null?'<b>'+E(new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP'}).format(s.price))+'</b>':demo?'<b>Consultar</b>':'')+'</article>').join('');
+  const list='<section class="tq-ed-section" id="tqp-servicios"><h2>'+E(ed.section)+'</h2><div data-editorial-services-list>'+ (rows||'<p class="tq-ed-muted">Consulta los servicios disponibles con el profesional.</p>')+'</div>'+(demo?'<p class="tq-ed-muted">Valores ilustrativos, no constituyen una oferta.</p>':'')+'</section>';
+  return '<article class="tqv78-card tqv78-rubro-'+E(categoryId)+' tq-editorial" data-editorial-template data-profession-profile data-preview="'+(preview?'1':'0')+'" data-rubro="'+E(categoryId)+'">'+(preview?'<div class="tqv78-demo-warning">'+E(demo?'Perfil de muestra · Datos ilustrativos, no publicados':'Vista previa privada')+'</div>':'')+header+
+   '<p class="tq-ed-kicker">'+sectorGlyph+' '+E(ed.group)+'</p><section class="tq-ed-hero"><div class="tqv78-avatar tq-ed-avatar">'+displayPortrait+'</div><div class="tq-ed-identity">'+(displayCompany?'<p class="tq-ed-company">'+E(displayCompany)+'</p>':'')+'<h1>'+E(displayName)+'</h1><p class="tq-ed-role">'+E(displayTitle)+'</p></div></section>'+
+   (lead?'<p class="tq-ed-intro">'+E(lead)+'</p>':'')+agenda+secondary+contactNav+(address?action('map',address,'tq-ed-secondary'):'')+
+   list+(!demo&&about&&about!==intro?'<section class="tq-ed-section"><h2>Sobre mí</h2><p class="tq-ed-muted">'+E(about)+'</p></section>':'')+(galleryPaths.length?gallery:'')+(!demo?professionalDetails+specialtiesHTML+hoursHTML:'')+(review?reviews:'')+
+   '<footer class="tq-ed-footer"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><span>tocaqui.store</span></footer><div class="tqp-toast" role="status" aria-live="polite" hidden></div></article>';
+ }
  // Barbería has a dedicated editorial skin without a separate data model or booking flow.
  if(categoryId==='barberia'){
   const demo=preview&&options.demo===true;
