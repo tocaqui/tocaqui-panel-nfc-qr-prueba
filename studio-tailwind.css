@@ -2001,6 +2001,10 @@ video {
 .normal-case {
   text-transform: none;
 }
+.tabular-nums {
+  --tw-numeric-spacing: tabular-nums;
+  font-variant-numeric: var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction);
+}
 .leading-4 {
   line-height: 1rem;
 }
@@ -2187,6 +2191,9 @@ video {
 }
 .accent-blue-500 {
   accent-color: #3b82f6;
+}
+.accent-cyan-400 {
+  accent-color: #22d3ee;
 }
 .opacity-0 {
   opacity: 0;

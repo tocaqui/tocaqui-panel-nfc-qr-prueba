@@ -758,18 +758,31 @@ test('optional signature renders exactly the same in preview and print without c
  assert.deepEqual(await preview.locator('[data-print-signature]').allTextContents(),ids.map(()=> 'tocaqui.store'));
  assert.deepEqual(await printed.locator('[data-print-signature]').allTextContents(),ids.map(()=> 'tocaqui.store'));
  assert.equal(await preview.locator('[data-print-signature]').first().getAttribute('data-signature-position'),'bottom-center');
- await page.getByRole('button',{name:'Firma Centro',exact:true}).click();
- await page.getByText('La firma se superpone al QR o al identificador. Selecciona otra posición.',{exact:true}).waitFor();
+ await page.locator('.studio-signature-position-options summary').click();
+ await page.getByRole('button',{name:'Web · Centro',exact:true}).click();
+ await page.getByText('Una firma se superpone al QR, TAG u otra firma. Cambia su posición o tamaño.',{exact:true}).waitFor();
  await page.evaluate(()=>{window.print=()=>{window.__printed=true}});
  await page.getByRole('button',{name:/Imprimir ANVERSO/}).click();
- await page.getByText(/La firma se superpone al QR o al TAG/).waitFor();
+ await page.getByText(/No se pudo preparar la impresión: Una firma se superpone/).waitFor();
  assert.equal(payloads.filter(p=>p.action==='markCardsExposed').length,0);
  assert.equal(await page.evaluate(()=>!!window.__printed),false);
- await page.getByRole('button',{name:'Firma Arriba izquierda',exact:true}).click();
+ await page.getByRole('button',{name:'Web · Abajo centro',exact:true}).click();
  await page.getByRole('button',{name:'Firma: WhatsApp',exact:true}).click();
- const input=page.getByLabel('Texto que se imprimirá');
- await input.fill('+56 9 1234 5678');
- assert.deepEqual(await preview.locator('[data-print-signature]').allTextContents(),ids.map(()=> 'WhatsApp +56 9 1234 5678'));
+ await page.getByLabel('WhatsApp',{exact:true}).fill('+56 9 1234 5678');
+ assert.equal(await page.getByRole('button',{name:'Firma: Web',exact:true}).getAttribute('aria-pressed'),'true');
+ assert.deepEqual(await preview.locator('[data-signature-kind="web"]').allTextContents(),ids.map(()=> 'tocaqui.store'));
+ assert.deepEqual(await preview.locator('[data-signature-kind="whatsapp"]').allTextContents(),ids.map(()=> 'WhatsApp +56 9 1234 5678'));
+ assert.equal(await preview.locator('[data-print-signature]').count(),ids.length);
+ assert.equal(await preview.locator('[data-print-signature]').first().evaluate(n=>n.style.bottom),'2%');
+ const slider=page.getByRole('slider',{name:'Tamaño de firma WhatsApp'});
+ await slider.fill('12');
+ assert.equal(await preview.locator('[data-signature-kind="whatsapp"]').first().evaluate(n=>n.style.fontSize),'12px');
+ assert.equal(await printed.locator('[data-signature-kind="whatsapp"]').first().evaluate(n=>n.style.fontSize),'12px');
+ assert.equal(await preview.locator('[data-signature-kind="web"]').first().evaluate(n=>n.style.fontSize),'7px');
+ await page.locator('.studio-signature-field').filter({has:page.getByLabel('WhatsApp',{exact:true})}).locator('summary').click();
+ await page.getByRole('button',{name:'WhatsApp · Arriba izquierda',exact:true}).click();
+ assert.equal(await preview.locator('[data-print-signature]').count(),ids.length*2);
+ assert.equal(await preview.locator('[data-signature-kind="whatsapp"]').first().evaluate(n=>n.parentElement.dataset.signaturePosition),'top-left');
  assert.deepEqual(await preview.locator('[data-identifier-ink]').allTextContents(),ids);
  assert.deepEqual(await preview.locator('img[alt="QR Code"]').evaluateAll(img=>img.map(i=>i.getAttribute('src'))),qr);
  const upload=async color=>{
@@ -782,9 +795,11 @@ test('optional signature renders exactly the same in preview and print without c
    await page.waitForFunction(rgb=>{const a=document.querySelector('.a4-sheet-preview [data-print-signature]'),b=document.querySelector('#print-area-wrapper [data-print-signature]');return a?.dataset.signatureInk==='ready'&&b?.dataset.signatureInk==='ready'&&getComputedStyle(a).color===rgb&&getComputedStyle(b).color===rgb},rgb,{timeout:7000});
  }
  if(process.env.STUDIO_SCREENSHOTS){await page.locator('.studio-signature-options').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/firma-control.png'});}
- await page.getByRole('button',{name:'Firma: Dirección',exact:true}).click();await input.fill('Av. Central 100');
- assert.deepEqual(await printed.locator('[data-print-signature]').allTextContents(),ids.map(()=> 'Av. Central 100'));
- await page.getByRole('button',{name:'Firma: Web',exact:true}).click();assert.equal(await input.inputValue(),'tocaqui.store');
+ await page.getByRole('button',{name:'Firma: Dirección',exact:true}).click();await page.getByLabel('Dirección',{exact:true}).fill('Av. Central 100');
+ assert.deepEqual(await printed.locator('[data-signature-kind="address"]').allTextContents(),ids.map(()=> 'Av. Central 100'));
+ await page.getByRole('button',{name:'Firma: Dirección',exact:true}).click();
+ await page.getByRole('button',{name:'Firma: Web',exact:true}).click(); assert.equal(await preview.locator('[data-signature-kind="web"]').count(),0);
+ await page.getByRole('button',{name:'Firma: Web',exact:true}).click();assert.equal(await page.getByLabel('Web',{exact:true}).inputValue(),'tocaqui.store');
  await page.emulateMedia({media:'print'});
  assert.equal(await printed.locator('[data-print-signature]').first().evaluate(n=>getComputedStyle(n).color),'rgb(255, 255, 255)');
  await page.emulateMedia({media:'screen'});

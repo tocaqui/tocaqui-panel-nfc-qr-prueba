@@ -21,12 +21,16 @@
   const darkInk=blacks===whites?sum/count>=Math.sqrt(0.0525)-0.05:blacks>whites;
   return {color:darkInk?black:white,outline:(darkInk?blacks:whites)<count*0.94};
  }
- function identifierRegion({format,position,length,fontSize=7,wrap=false}){
+ function identifierRegion({format,position,length,fontSize=7,wrap=false,insetY=.05,lineMetrics=null}){
   const [mmW,mmH]=sizes[format]||sizes['pvc-horizontal'],cardW=mmW*pxPerMm,cardH=mmH*pxPerMm;
-  const desired=Math.max(fontSize,length*fontSize*0.65)+4,w=Math.min(cardW*0.9,desired),h=Math.min(cardH*0.9,(wrap?Math.max(1,Math.ceil(desired/w)):1)*fontSize*1.5+2);
+  const metrics=lineMetrics?.length?lineMetrics:[{length,fontSize}];
+  const widths=metrics.map(m=>Math.max(m.fontSize,m.length*m.fontSize*(lineMetrics?.length?.72:.65))+4);
+  const w=Math.min(cardW*.9,Math.max(...widths));
+  const h=Math.min(cardH*.96,metrics.reduce((sum,m,i)=>sum+(wrap?Math.max(1,Math.ceil(widths[i]/w)):1)*m.fontSize*1.5+2,0));
+
   const p=position==='back'?'bottom-right':position;
   const x=p?.endsWith('left')?cardW*0.05:p?.endsWith('center')?(cardW-w)/2:cardW*0.95-w;
-  const y=p?.startsWith('top')?cardH*0.05:p?.startsWith('center')?(cardH-h)/2:cardH*0.95-h;
+  const y=p?.startsWith('top')?cardH*insetY:p?.startsWith('center')?(cardH-h)/2:cardH*(1-insetY)-h;
   return {x:Math.max(0,x),y:Math.max(0,y),w,h,cardW,cardH};
  }
  function sourceRegion(r,naturalW,naturalH,widthPct=100,bleedMm=0){
@@ -96,9 +100,21 @@
  function signatureFont(format,length){const [w]=sizes[format]||sizes['pvc-horizontal'];return Math.max(6,Math.min(7,Math.floor(w*pxPerMm*.86/Math.max(1,length)/.72*10)/10));}
  function signaturePosition(position){
   const [y,x]=String(position||'bottom-center').split('-');
-  const style=y==='top'?{top:'5%'}:y==='center'?{top:'50%'}:{bottom:'5%'};
+  const style=y==='top'?{top:'5%'}:y==='center'?{top:'50%'}:{bottom:'2%'};
   Object.assign(style,x==='left'?{left:'5%',textAlign:'left'}:x==='right'?{right:'5%',textAlign:'right'}:{left:'50%',textAlign:'center'});
   const translate=[x==='center'?'translateX(-50%)':'',y==='center'?'translateY(-50%)':''].filter(Boolean).join(' ');if(translate)style.transform=translate;return style;
+ }
+ function signatureGroups(kinds,values,sizesByKind={},positions={}){
+  const byPosition=new Map();
+  for(const kind of signatureKinds.filter(k=>kinds.includes(k))){
+   const text=signatureText(kind,values[kind]);if(!text)continue;
+   const size=Math.min(16,Math.max(6,Number(sizesByKind[kind])||7));
+   const requested=positions[kind]||'bottom-center';
+   const position=/^(top|center|bottom)-(left|center|right)$/.test(requested)?requested:'bottom-center';
+   if(!byPosition.has(position))byPosition.set(position,[]);
+   byPosition.get(position).push({kind,text,size});
+  }
+  return [...byPosition].map(([position,lines])=>({position,lines}));
  }
  function overlap(a,b,margin=0.35){return !!a&&!!b&&a.width>0&&a.height>0&&b.width>0&&b.height>0&&a.left<b.right+margin&&a.right>b.left-margin&&a.top<b.bottom+margin&&a.bottom>b.top-margin;}
  function signatureCollision(root){
@@ -106,9 +122,9 @@
   for(const label of root.querySelectorAll('[data-print-signature]')){
     const a=label.getBoundingClientRect(),card=label.parentElement;if(a.width<=0||a.height<=0||!card)continue;
     const bounds=card.getBoundingClientRect();if(a.left<bounds.left||a.right>bounds.right||a.top<bounds.top||a.bottom>bounds.bottom)return true;
-    for(const obstacle of card.querySelectorAll('[data-signature-obstacle], [data-identifier-ink]'))if(overlap(a,obstacle.getBoundingClientRect()))return true;
+    for(const obstacle of card.querySelectorAll('[data-signature-obstacle], [data-identifier-ink], [data-print-signature]'))if(obstacle!==label&&overlap(a,obstacle.getBoundingClientRect()))return true;
   }
   return false;
  }
- return {chooseInk,identifierRegion,sourceRegion,resolveInk,shadowFor,waitForLabels,signatureText,signatureFont,signaturePosition,overlap,signatureCollision};
+ return {chooseInk,identifierRegion,sourceRegion,resolveInk,shadowFor,waitForLabels,signatureText,signatureFont,signaturePosition,signatureGroups,overlap,signatureCollision};
 });

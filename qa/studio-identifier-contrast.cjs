@@ -40,3 +40,11 @@ test('optional commercial signature sanitizes print-only text, wraps, supports m
  assert.ok(overlap(rect,{...rect,left:40,right:80}));
  assert.equal(overlap(rect,{...rect,left:60,right:100}),false);
 });
+test('multiple chosen fields group by position, retain individual sizes and use a closer bottom margin',()=>{
+ const {signatureGroups,signaturePosition,identifierRegion}=require('../studio-identifier-contrast.js');
+ const groups=signatureGroups(['web','email','whatsapp'],{web:'tocaqui.store',email:'info@example.test',whatsapp:'+56 9 1234 5678'},{web:8,email:10,whatsapp:12},{web:'bottom-center',email:'bottom-center',whatsapp:'top-right'});
+ assert.equal(groups.length,2);assert.deepEqual(groups[0].lines.map(x=>[x.text,x.size]),[['tocaqui.store',8],['info@example.test',10]]);
+ assert.equal(groups[1].position,'top-right');assert.equal(groups[1].lines[0].size,12);
+ assert.equal(signaturePosition('bottom-center').bottom,'2%');
+ assert.ok(identifierRegion({format:'10x15',position:'bottom-center',length:12,wrap:true,insetY:.02,lineMetrics:[{length:12,fontSize:8},{length:17,fontSize:10}]}).h>20);
+});

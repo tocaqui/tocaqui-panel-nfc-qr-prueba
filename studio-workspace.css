@@ -402,3 +402,38 @@ html[data-tq-theme=light] .tq-library-detail-actions .tq-library-delete{color:#a
 .studio-print-signature{position:absolute!important;z-index:8;max-width:90%;width:max-content;line-height:1.25;font-family:Arial,Helvetica,sans-serif;font-weight:700;letter-spacing:.02em;overflow-wrap:anywhere;white-space:normal;pointer-events:none;opacity:1}
 .studio-signature-options input{font-size:16px;min-width:0}
 @media print{.studio-print-signature{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+.studio-print-signature{display:flex;flex-direction:column;gap:1px;align-items:stretch}
+.studio-print-signature>[data-signature-kind]{display:block;line-height:1.25;overflow-wrap:anywhere}
+.studio-signature-field input[type=range]{min-height:28px}
+/* Desktop workspace: respond to the useful width after the rail, not browser width. */
+@media screen and (min-width:768px){
+ .tocaqui-sidebar {
+  width:clamp(172px, 16vw, 212px)!important;
+  flex-basis:clamp(172px, 16vw, 212px)!important;
+  align-self:flex-start;position:sticky!important;top:4rem;
+  height:calc(100vh - 4rem);height:calc(100dvh - 4rem);min-width:0;
+ }
+ .tocaqui-sidebar:where(:first-child){max-width:100%}
+ div:has(> .tocaqui-sidebar + .tocaqui-app-main){overflow:clip;min-width:0}
+ .tocaqui-sidebar nav {padding:8px!important;min-height:0;scrollbar-width:thin;overscroll-behavior-y:contain}
+ .tocaqui-sidebar nav>button,.tocaqui-sidebar nav>a {
+  min-height:38px!important;padding:7px 8px!important;gap:8px!important;
+  font-size:12px!important;line-height:1.3;text-align:left;white-space:normal;overflow-wrap:anywhere
+ }
+ .tocaqui-sidebar nav>button>svg,.tocaqui-sidebar nav>a>svg{flex:none;width:17px;height:17px}
+ .tocaqui-sidebar>div:last-child{padding:8px!important}
+ .tocaqui-sidebar+.tocaqui-app-main {container:studio-workspace / inline-size;min-width:0;padding-inline:clamp(14px,1.6vw,28px)!important}
+ .tocaqui-app-main [data-studio-module],.tocaqui-app-main [data-studio-module]>* {min-width:0;max-width:100%}
+ .tocaqui-app-main :is(.tq-library-heading,.tq-library-results-head,.tq-library-card-actions,.tq-library-detail-actions,.studio-print-actions,.tq-folder-actions) {min-width:0;max-width:100%;flex-wrap:wrap}
+ .tocaqui-app-main :is(.tq-library-heading,.tq-library-results-head,.tq-library-card-actions,.tq-library-detail-actions,.studio-print-actions,.tq-folder-actions)>* {min-width:0;max-width:100%}
+}
+@container studio-workspace (max-width:1050px){
+ .tocaqui-dashboard .dashboard-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .studio-module .tq-library-table.tq-library-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@container studio-workspace (max-width:780px){
+ .tocaqui-dashboard .studio-dashboard-secondary{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .studio-dashboard-insights{grid-template-columns:minmax(0,1fr)}
+ .studio-module .tq-library-table.tq-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
