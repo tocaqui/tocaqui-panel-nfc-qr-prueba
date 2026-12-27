@@ -300,3 +300,10 @@ body.identity-public .tqp-v90 .tqp-footer img{width:112px}
  body.identity-public .tqp-v90 .tqp-footer{padding-top:48px}
 }
 @media(max-width:350px){body.identity-public .tqp-card.tqp-v90{padding-right:16px;padding-left:16px}body.identity-public .tqp-v90 .tqp-head-tools{gap:4px}body.identity-public .tqp-v90 .tqp-head-tools>button{width:40px;min-width:40px}body.identity-public .tqp-v90>.tqp-hero{padding-top:10px}body.identity-public .tqp-v90 .tqp-primary-actions button{font-size:14px}}
+
+/* Legacy profile cards share the same inner portrait bounds and original SVG controls. */
+.tqp-card .tqp-avatar{overflow:hidden;grid-template:minmax(0,1fr)/minmax(0,1fr);aspect-ratio:1/1}
+.tqp-card .tqp-avatar>img{position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:cover;object-position:center}
+.tqp-card .tqp-visual-decor .tqp-icon{width:86px;height:86px;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--tqp-accent) 55%,transparent))}
+.tqp-card .tqp-hours>div .tqp-icon{height:17px;width:17px}
+@media(max-width:700px){.tqp-card .tqp-visual-decor .tqp-icon{width:65px;height:65px}}

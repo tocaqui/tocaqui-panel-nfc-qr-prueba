@@ -93,3 +93,7 @@
 .tqpp-footer{border-top:1px solid color-mix(in srgb,var(--tqpp-fg) 15%,transparent);margin-top:10px;padding-top:22px;letter-spacing:0;font-size:10px}
 .tqpp-footer strong{color:var(--tqpp-accent)}.tqpp-footer button{border:1px solid var(--tqpp-accent);color:var(--tqpp-fg);border-radius:9px;padding:8px 10px;background:transparent;font-size:11px}
 @media(max-width:480px){.tqpp{border-radius:20px;padding:20px}.tqpp-hero{gap:12px}.tqpp-avatar{width:84px;height:84px}.tqpp-details{grid-template-columns:1fr}}
+
+/* Fallback profile photo: the image may never define the frame size. */
+.tqpp-avatar{position:relative;grid-template:minmax(0,1fr)/minmax(0,1fr);aspect-ratio:1/1}
+.tqpp-avatar>img{position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:cover;object-position:center}

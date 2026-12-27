@@ -17,7 +17,7 @@
 .tqv78-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 200px;align-items:center;min-height:200px;gap:8px}
 .tqv78-identity{display:flex;align-items:center;gap:16px;min-width:0;z-index:2}
 .tqv78-avatar{width:147px;height:147px;flex:none;position:relative;border:3px solid var(--tqv78-accent);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#214f84,#07132d 70%);box-shadow:0 0 0 2px #4e80d84a,0 0 18px color-mix(in srgb,var(--tqv78-accent) 66%,transparent)}
-.tqv78-avatar>img{width:100%;height:100%;border-radius:50%;object-fit:cover}.tqv78-initial{font-size:58px;font-weight:900;color:#f5faff}
+.tqv78-avatar{overflow:hidden;grid-template: minmax(0,1fr) / minmax(0,1fr);aspect-ratio:1/1}.tqv78-avatar>img{position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;border-radius:50%;object-fit:cover;object-position:center}.tqv78-initial{font-size:58px;font-weight:900;color:#f5faff}
 .tqv78-avatar i{position:absolute;right:5px;bottom:1px;background:#0dde62;width:28px;height:28px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 12px #26eb67}
 .tqv78-title{padding-left:17px;border-left:1px solid #315e98;min-width:0}.tqv78-kicker{font-size:10px;color:var(--tqv78-accent);font-weight:800;letter-spacing:.12em;line-height:1.32;margin-bottom:5px!important}
 .tqv78-title h1{font-weight:860;line-height:1.06;letter-spacing:-.045em;font-size:clamp(23px,4.7vw,35px);overflow-wrap:anywhere}.tqv78-title>p:not(.tqv78-kicker){margin:7px 0!important;color:#daeaff;font-size:13px}
@@ -85,3 +85,9 @@
 .tqv78-card .tqv78-brand img{max-width:100%}
 .tqv78-card .tqv78-device .tqv78-mock-official{display:block;width:111px;max-width:94%;height:auto;object-fit:contain;margin:auto}
 .tqv78-card .tqv78-nfc .tqv78-mock-official{display:block;width:129px;max-width:92%;height:auto;object-fit:contain;margin:auto}
+
+/* Consistent original icon sizing across all rubros and image ratios. */
+.tqv78-card .tqv78-action .tq-brand-icon,.tqv78-card .tqv78-quick-grid .tq-brand-icon{width:26px;height:26px;object-fit:contain}
+.tqv78-card .tqv78-social-buttons .tq-brand-icon{width:23px;height:23px;object-fit:contain}
+.tqv78-card .tqv78-gallery-demo .tqv78-icon{width:34px;height:34px}
+.tqv78-card .tqv78-visual-symbol .tqv78-icon{width:70px;height:70px}

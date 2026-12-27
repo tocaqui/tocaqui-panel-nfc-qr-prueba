@@ -1,6 +1,6 @@
 import {call,validTag,ownerLink,addPortrait} from './api.mjs';
-import {publicProfileMarkup,profileVcard} from '../identidades/profile-public-core.mjs?v=fullscreen91';
-import {attachProfessionActions} from '../identidades/profession-card-v77.mjs?v=fullscreen91';
+import {publicProfileMarkup,profileVcard} from '../identidades/profile-public-core.mjs?v=portrait92';
+import {attachProfessionActions} from '../identidades/profession-card-v77.mjs?v=portrait92';
 const root=document.getElementById('tqpublic-root');const tag=new URLSearchParams(location.search).get('tag')||'';
 function ownerAccess(){const a=document.createElement('a');a.href=ownerLink(tag);a.className='public-manage';a.textContent='¿Es tu tarjeta? Gestionar perfil';root.append(a);}
 function unavailable(message){root.replaceChildren();const div=document.createElement('div');div.id='tqpublic-error';div.setAttribute('role','status');div.textContent=message;root.append(div);if(validTag(tag))ownerAccess();}

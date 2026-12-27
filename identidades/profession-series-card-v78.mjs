@@ -6,54 +6,14 @@ import {PROFILE_CATEGORIES} from './profile-categories.mjs';
 import {referenceTemplateFor} from './profession-series-v78.mjs';
 import {sectorFor,sectorIcon,bookingTarget} from './sector-actions.mjs';
 import {brandIcon} from './social-brand-v79.mjs';
+import {originalMask,originalIcon} from './profile-icon-v92.mjs';
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanHex=s=>/^#[a-fA-F0-9]{6}$/.test(String(s||''))?String(s):'';
 const safePhoto=s=>typeof s==='string'&&/^[a-f0-9-]+\/[a-f0-9-]+\/[a-z0-9-]+\.(png|jpg|webp)$/i.test(s)?'https://rbqfnhlbohhxkriozaqq.supabase.co/storage/v1/object/public/tocaqui-profile-showcase/'+s:'';
 const safeLink=s=>/^https:\/\/[^\s<>"']+$/i.test(String(s||''))?String(s):'';
 const logo='/identidades/assets/branding/tocaqui-oficial-concepto-a-v82.svg';
-const glyphs={
- person:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
- share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.8 6.4-4M8.7 13.4l6.4 4"/>',
- qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h4v4h-4zm6 0v3m-6 3h4"/>',
- dots:'<circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>',
- phone:'<path d="M6 2c-2 1-3 5 1 11 4 6 9 9 12 8l3-5-6-3-2 2-5-5 2-2-4-6Z"/>',
- mail:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
- whatsapp:'<path d="M20 11.5a8 8 0 0 1-11.6 7.1L4 20l1.3-4.3A8 8 0 1 1 20 11.5Z"/><path d="M9 8c1 4 3.4 6.2 7 7l1-2-2-1-1 1-3-3 1-1-1-2-2 1Z"/>',
- booking:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18m-11 5h4"/>',
- website:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 6-5 12 0 18m0-18c5 6 5 12 0 18"/>',
- map:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
- contact:'<rect x="3" y="4" width="16" height="17" rx="2"/><circle cx="10" cy="10" r="2"/><path d="M6 17c1-4 7-4 8 0M20 8h3m-2-2v4"/>',
- gallery:'<rect x="2" y="3" width="20" height="18" rx="2"/><circle cx="8" cy="9" r="2"/><path d="m2 19 7-7 4 4 4-5 5 5"/>',
- services:'<path d="m12 2 10 5-10 5L2 7 12 2Zm-10 9 10 5 10-5M2 16l10 5 10-5"/>',
- spark:'<path d="m12 2 2 7 7 3-7 2-2 8-2-8-7-2 7-3 2-7Z"/>',
- star:'<path d="m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z"/>',
- check:'<path d="m4 12 5 5 11-11"/>',
- instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',
- facebook:'<path d="M14 21v-8h4l1-4h-5V7c0-1 1-2 2-2h3V2h-4c-4 0-5 2-5 5v2H7v4h3v8"/>',
- tiktok:'<path d="M14 3v12a5 5 0 1 1-4-5V7m4-4c2 3 4 4 7 4"/>',
- youtube:'<rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3V9Z"/>',
- linkedin:'<path d="M4 9v11M4 4v1m6 15V9m0 4c0-5 9-5 9 0v7"/>',
- camera:'<rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7 9 3h6l1 4"/><circle cx="12" cy="14" r="4"/>',
- music:'<path d="M9 18V5l12-3v13M9 8l12-3M9 18c-4-2-8 3-5 5s7-1 5-5Zm12-3c-4-2-8 3-5 5s7-1 5-5Z"/>',
- activity:'<path d="M2 12h4l3-7 4 14 3-7h6"/>',
- book:'<path d="M12 5C8 3 5 3 2 4v16c4-1 7-1 10 1 3-2 6-2 10-1V4c-3-1-6-1-10 1Zm0 0v16"/>',
- building:'<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h2m4 0h2m-8 5h2m4 0h2M9 21v-4h6v4"/>',
- shop:'<path d="m3 10 2-7h14l2 7-2 3H5l-2-3Zm2 3v8h14v-8m-10 8v-6h6v6"/>',
- scissors:'<circle cx="5" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><path d="M8 7 22 21M8 17 22 3"/>',
- sparkles:'<path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z"/>',
- chef:'<path d="M5 15c-5-3-1-9 2-8 1-5 8-5 10 0 4-1 8 5 2 8v6H5v-6Zm0 1h14"/>',
- zap:'<path d="m13 2-9 11h7l-1 9 10-12h-7l0-8Z"/>',
- signal:'<path d="M4 9a5 5 0 0 1 0 6m4-9a9 9 0 0 1 0 12m4-15a13 13 0 0 1 0 18"/>',
- wrench:'<path d="M21 5a6 6 0 0 1-7 7L6 21l-3-3 9-8a6 6 0 0 1 7-7l-3 4 2 2 3-4Z"/>',
- heart:'<path d="M20 4a5 5 0 0 0-8 1 5 5 0 0 0-8-1C-1 9 7 16 12 21 17 16 25 9 20 4Z"/>',
- scale:'<path d="M12 2v20M4 7h16m-14 0-4 7h8L6 7Zm12 0-4 7h8l-4-7ZM7 22h10"/>',
- calculator:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M7 7h10M8 12h2m4 0h2M8 16h2m4 0h2"/>',
- home:'<path d="M2 12 12 3l10 9v9H2v-9Zm6 9v-8h8v8"/>'
-};
-const legacyIcon=(key,extra='')=>'<svg class="tqv78-icon '+extra+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+(glyphs[key]||glyphs.spark)+'</svg>';
-const official={person:'user-round',share:'share-2',qr:'qr-code',more:'ellipsis',dots:'ellipsis',phone:'phone',mail:'mail',booking:'calendar-days',website:'globe',map:'map-pin',contact:'contact',gallery:'images',services:'layers',spark:'sparkles',star:'star',check:'check',camera:'camera',music:'music',activity:'activity',book:'book-open',building:'building-2',shop:'store',scissors:'scissors',sparkles:'sparkles',chef:'chef-hat',zap:'zap',signal:'radio-tower',wrench:'wrench',heart:'heart-handshake',scale:'scale',calculator:'calculator',home:'house'};
-const mask=(src,extra='')=>'<span aria-hidden="true" class="tqv78-icon tq-sector-icon '+extra+'" style="--tq-icon:url('+src+')"></span>';
-const icon=(key,extra='')=>brandIcon(key,'tqv78-icon '+extra)||(official[key]?mask('/identidades/assets/icons/'+official[key]+'.svg',extra):legacyIcon(key,extra));
+const mask=(src,extra='')=>originalMask(src,'tqv78-icon '+extra);
+const icon=(key,extra='')=>originalIcon(key,'tqv78-icon '+extra);
 const strip=x=>String(x||'').trim();
 const validList=(s,max)=>Array.isArray(s)?s.map(strip).filter(Boolean).slice(0,max):[];
 const actionIcon=x=>({booking:'booking',whatsapp:'whatsapp',website:'website',gallery:'gallery',map:'map',services:'services',share:'share',vcard:'contact'}[x]||x);
@@ -89,7 +49,7 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
  const avatar=portrait?'<img src="'+E(portrait)+'" alt="Fotografía de '+E(name)+'" loading="eager">':'<span class="tqv78-initial">'+E(name.charAt(0).toUpperCase())+'</span>';
  const header='<header class="tqv78-head"><div class="tqv78-brand"><img src="'+logo+'" alt="TOCAQUI" width="200" height="58"></div><div class="tqv78-head-tools">'+
  [['share','Compartir perfil'],['qr','Mostrar QR'],['more','Más opciones']].map(([kind,label])=>'<button type="button" data-pro-action="'+kind+'" aria-label="'+label+'">'+icon(kind)+'</button>').join('')+'</div></header>';
- const hero='<section class="tqv78-hero"><div class="tqv78-identity"><div class="tqv78-avatar">'+avatar+'<i aria-hidden="true"></i></div><div class="tqv78-title"><p class="tqv78-kicker">'+E(t.category)+'</p><h1>'+E(name)+'</h1><p>'+E(title)+E(businessLabel)+'</p><span class="tqv78-subject">'+sectorGlyph+' Servicios profesionales</span></div></div><div class="tqv78-hero-art"><div class="tqv78-device"><img class="tqv78-mock-official" src="'+logo+'" alt="TOCAQUI" loading="lazy"></div><div class="tqv78-nfc"><img class="tqv78-mock-official" src="'+logo+'" alt="TOCAQUI" loading="lazy"></div></div></section>';
+ const hero='<section class="tqv78-hero"><div class="tqv78-identity"><div class="tqv78-avatar">'+avatar+'</div><div class="tqv78-title"><p class="tqv78-kicker">'+E(t.category)+'</p><h1>'+E(name)+'</h1><p>'+E(title)+E(businessLabel)+'</p><span class="tqv78-subject">'+sectorGlyph+' Servicios profesionales</span></div></div><div class="tqv78-hero-art"><div class="tqv78-device"><img class="tqv78-mock-official" src="'+logo+'" alt="TOCAQUI" loading="lazy"></div><div class="tqv78-nfc"><img class="tqv78-mock-official" src="'+logo+'" alt="TOCAQUI" loading="lazy"></div></div></section>';
  const actions='<nav class="tqv78-actions" aria-label="Acciones de la tarjeta">'+navActions.map(([label,kind],i)=>'<button type="button" data-pro-action="'+E(kind)+'" class="tqv78-action '+(kind===t.action?'tqv78-action-special':'')+'">'+icon(actionIcon(kind))+'<span>'+E(label)+'</span></button>').join('')+'</nav>';
  const aboutCard='<section class="tqv78-panel tqv78-about"><div class="tqv78-about-text"><h2>'+icon('person')+' Sobre mí</h2><p>'+E(about||(preview?t.hero:'Contáctame para conocer mi experiencia y servicios.'))+'</p></div><div class="tqv78-about-visual">'+
  (galleryPaths[0]?'<img src="'+E(galleryPaths[0])+'" alt="Trabajo de '+E(name)+'" loading="lazy">':'<div class="tqv78-visual-symbol">'+sectorGlyph+'</div>')+'</div></section>';
@@ -98,7 +58,7 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
  const services='<section class="tqv78-panel" id="tqp-servicios"><h2>'+icon('services')+' '+E(t.section)+'</h2><div class="tqv78-services-grid">'+serviceContent+'</div></section>';
  const gallery=galleryVisible?'<section class="tqv78-panel tqv78-gallery-panel" id="tqp-galeria"><div class="tqv78-panel-title"><h2>'+icon('gallery')+' '+E(t.portfolioLabel)+'</h2><span>'+ (galleryPaths.length?'Fotografías reales':'Vista ilustrativa')+'</span></div><div class="tqv78-gallery-grid">'+
  (galleryPaths.length?galleryPaths.map((url,i)=>'<figure><img loading="lazy" src="'+E(url)+'" alt="'+E(galleryTitles[i]||'Trabajo '+(i+1))+'"><figcaption>'+E(galleryTitles[i]||'')+'</figcaption></figure>').join(''):
- t.portfolioTitles.map((text,i)=>'<div class="tqv78-gallery-demo">'+icon(i%2?t.icon:'gallery')+'<span>'+E(galleryTitles[i]||text)+'</span></div>').join(''))+
+ t.portfolioTitles.map((text,i)=>'<div class="tqv78-gallery-demo">'+(i%2?sectorGlyph:icon('gallery'))+'<span>'+E(galleryTitles[i]||text)+'</span></div>').join(''))+
  '</div></section>':'';
  const specialtiesHTML=specialties.length?'<section class="tqv78-panel tqv78-specialty"><h2>'+icon('spark')+' '+E(t.specialtiesLabel)+'</h2><div>'+specialties.map(s=>'<span>'+icon('check')+' '+E(s)+'</span>').join('')+'</div></section>':'';
  const hoursHTML=hours?'<div class="tqv78-hours">'+icon('booking')+' '+E(hours)+'</div>':'';

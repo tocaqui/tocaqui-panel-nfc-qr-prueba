@@ -1,8 +1,8 @@
 import {openDemoBooking} from './profile-booking.mjs?v=3';
 import {sectorFor,sectorIcon} from './sector-actions.mjs';
 import {SERIES_19} from './profession-series-v78.mjs';
-import {referenceSeriesMarkup} from './profession-series-card-v78.mjs';
-import {mountProfileHub} from './profile-hub.mjs?v=fullscreen91';
+import {referenceSeriesMarkup} from './profession-series-card-v78.mjs?v=portrait92';
+import {mountProfileHub} from './profile-hub.mjs?v=portrait92';
 import {oldProfileClient,profileAdminAdapter} from './identity-data.mjs';
 const root=document.getElementById('identity-root');
 const original='https://perfil.tocaqui.store/';
