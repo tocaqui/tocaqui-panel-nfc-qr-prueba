@@ -4,7 +4,7 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.TocaquiIdentifierContrast=api;
 })(typeof globalThis==='object'?globalThis:this,function(){
- const sizes={'pvc-vertical':[54,85.6],'pvc-horizontal':[85.6,54],'10x15':[100,150],'magnet-horizontal':[60,40],'magnet-square':[50,50]};
+ const sizes={'pvc-vertical':[54,85.6],'pvc-horizontal':[85.6,54],'10x15':[100,150],'plaque-10x10':[100,100],'plaque-12x12':[120,120],'magnet-horizontal':[60,40],'magnet-square':[50,50]};
  const pxPerMm=96/25.4,black='#000000',white='#ffffff';
  const linear=v=>{const x=v/255;return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4};
  function chooseInk(pixels){

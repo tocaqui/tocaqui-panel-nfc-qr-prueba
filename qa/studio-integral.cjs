@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const clients=[{id:'c1',name:'Ana Demo',company:'Local Alfa'},{id:'c2',name:'Luis Demo',company:'Local Beta'}];
 const cards=[{id:'TAG-DEMO01',trackingCode:'TAG-DEMO01',serialNumber:1,batchId:'lot1',batchName:'Lote pruebas',clientId:'c1',status:'active',businessName:'Local Alfa',dynamicUrl:'https://example.com/alfa',history:[]},{id:'TAG-DEMO02',trackingCode:'TAG-DEMO02',serialNumber:2,batchId:'lot1',batchName:'Lote pruebas',clientId:'c2',status:'pending',businessName:'Local Beta',history:[]}];
-async function fixture(t,width,theme,failTemplates=false,allowPrint=false,delayVendor=0){
+async function fixture(t,width,theme,failTemplates=false,allowPrint=false,delayVendor=0,fixtureCards=cards){
  const browser=process.env.STUDIO_WEBKIT==='1'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width,height:width>=1000?960:760},isMobile:width<1000,hasTouch:width<1000,serviceWorkers:'block'});let failed=failTemplates;const errors=[],actions=[],requests=[],payloads=[];
  page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>requests.push(r.url()));
@@ -19,7 +19,7 @@ async function fixture(t,width,theme,failTemplates=false,allowPrint=false,delayV
    const p=r.request().postDataJSON();actions.push(p.action);payloads.push(p);
    let o={ok:true};
    if(p.action==='resume')o={ok:true,session:'b'.repeat(64)};
-   if(p.action==='listCore')o={ok:true,cards,clients};
+   if(p.action==='listCore')o={ok:true,cards:fixtureCards,clients};
    if(p.action==='listTemplates'){if(failed)return r.fulfill({status:503,json:{error:'Fixture sin biblioteca'}});o={ok:true,templates:[{id:'design1',name:'Diseño prueba',category:'pvc-horizontal'}]}}
    if(p.action==='listBatches')o={ok:true,batches:[]};
    if(p.action==='analytics')o={ok:true,scans:7,activations:1,dailyScans:{},perCard:{}};
@@ -212,4 +212,64 @@ test('Studio opens recovered 19 identities in an internal module without loading
  await frame.getByRole('button',{name:'Gestionar perfiles',exact:true}).click();
  await frame.getByRole('heading',{name:'Acceso a perfiles recuperados'}).waitFor({timeout:8000});
  assert.equal(await frame.getByRole('link',{name:'Ver perfil recuperado ↗'}).getAttribute('href'),'https://workshop.test/perfil/?slug=abraham-gonzalez');
+});
+
+test('new adhesive plaques print at true dimensions with PVC-radius guides and no reverse',async t=>{
+ const four=[...cards,...cards.map((c,i)=>({...c,id:'TAG-DEMO0'+(i+3),trackingCode:'TAG-DEMO0'+(i+3),serialNumber:i+3}))];
+ const {page,nav}=await fixture(t,414,'dark',false,false,0,four);
+ await nav('Estudio Impresión A4');
+ await page.getByRole('button',{name:/Placa 10 × 10/}).click();
+ await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ const preview=page.locator('#studio-print-preview');
+ assert.equal(await preview.locator('.card-plaque-10x10').count(),4);
+ assert.equal(await preview.locator('.a4-sheet-preview').count(),1);
+ assert.equal(await page.getByRole('button',{name:'Reverso',exact:true}).count(),0);
+ await page.getByRole('button',{name:/Placa 12 × 12/}).click();
+ await preview.locator('.sheet-cut-guides rect').first().waitFor();
+ assert.equal(await preview.locator('.a4-sheet-preview').count(),2);
+ assert.equal(await preview.locator('.card-plaque-12x12').count(),4);
+ assert.equal(await preview.locator('.sheet-cut-guides rect').count(),8); // dual contrast strokes
+ assert.equal(await preview.locator('.sheet-cut-guides rect').first().getAttribute('rx'),'3.18');
+ assert.equal(await preview.locator('.sheet-cut-guides rect').first().getAttribute('width'),'120');
+ let bounds=await preview.evaluate(e=>({scroll:e.scrollWidth,w:e.clientWidth}));assert.ok(bounds.scroll<=bounds.w+2);
+ if(process.env.STUDIO_SCREENSHOTS){await preview.locator('.a4-sheet-preview').first().scrollIntoViewIfNeeded();await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/plaque-mobile.png'});}
+ await page.emulateMedia({media:'print'});
+ const measured=await page.locator('#print-area-wrapper .print-page-a4').first().evaluate(e=>{
+  let p=getComputedStyle(e),a=e.querySelector('.card-plaque-12x12'),c=getComputedStyle(a),b=a.getBoundingClientRect(),sheet=e.getBoundingClientRect();
+  const r=e.querySelector('.sheet-cut-guides rect');
+  return [parseFloat(p.width),parseFloat(p.height),b.width,b.height,parseFloat(c.borderRadius),(b.left-sheet.left),parseFloat(r.getAttribute('x'))];
+ });
+ const mm=96/25.4;
+ [210,297,120,120,3.18,45].forEach((v,i)=>assert.ok(Math.abs(measured[i]-v*mm)<0.5,JSON.stringify(measured)));
+ assert.equal(measured[6],45);
+ const pdf12=await page.pdf({...(process.env.STUDIO_SCREENSHOTS?{path:process.env.STUDIO_SCREENSHOTS+'/plaque-12x12.pdf'}:{}),preferCSSPageSize:true,printBackground:true});assert.equal((pdf12.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,2);
+ await page.emulateMedia({media:'screen'});
+ await page.getByRole('button',{name:/Placa 10 × 10/}).click();
+ await page.emulateMedia({media:'print'});
+ const small=await page.locator('#print-area-wrapper .print-page-a4').first().evaluate(e=>{const a=e.querySelector('.card-plaque-10x10').getBoundingClientRect(),b=e.getBoundingClientRect();return [a.width,a.height,a.x-b.x,e.querySelectorAll('.card-plaque-10x10').length]});
+ assert.ok(Math.abs(small[0]-100*mm)<.5&&Math.abs(small[1]-100*mm)<.5&&Math.abs(small[2]-4*mm)<.5,JSON.stringify(small));assert.equal(small[3],4);
+ const pdf10=await page.pdf({...(process.env.STUDIO_SCREENSHOTS?{path:process.env.STUDIO_SCREENSHOTS+'/plaque-10x10.pdf'}:{}),preferCSSPageSize:true,printBackground:true});assert.equal((pdf10.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1);
+});
+
+test('plaque formats are selectable in lot creation and single-face template editor',async t=>{
+ const {page,nav}=await fixture(t,390,'dark');
+ await nav('Generar Lote A4');
+ await page.getByRole('button',{name:'Nuevo lote',exact:true}).click();
+ const lot=page.getByRole('dialog',{name:'Crear nuevo lote'});
+ await lot.getByRole('button',{name:/Placa adhesiva 10 × 10/}).click();
+ await lot.getByRole('button',{name:'20',exact:true}).click();
+ assert.equal(await lot.getByText('5',{exact:true}).count()>=1,true);
+ await lot.getByRole('button',{name:/Placa adhesiva 12 × 12/}).click();
+ assert.equal(await lot.getByText('10',{exact:true}).count()>=1,true);
+ await lot.getByRole('button',{name:'Cerrar',exact:true}).click();
+ await nav('Biblioteca Plantillas');
+ await page.getByRole('button',{name:'Nueva Plantilla',exact:true}).click();
+ const editor=page.getByRole('dialog',{name:'Nueva plantilla'});
+ for(const label of ['Placa 10×10','Placa 12×12']){
+  await editor.getByRole('button',{name:label,exact:true}).click();
+  assert.equal(await editor.locator('input[type=file]').count(),1);
+ }
+ await editor.getByRole('button',{name:'PVC horizontal',exact:true}).click();
+ assert.equal(await editor.locator('input[type=file]').count(),2);
+ await editor.getByRole('button',{name:'Cerrar',exact:true}).click();
 });

@@ -108,6 +108,8 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
                 'pvc-vertical':{w:297,h:210,cols:5,rows:2,cw:54,ch:85.6,gx:2.5,gy:2.5},
                 'pvc-horizontal':{w:210,h:297,cols:2,rows:5,cw:85.6,ch:54,gx:6,gy:2},
                 '10x15':{w:297,h:210,cols:2,rows:1,cw:100,ch:150,gx:12,gy:0},
+                'plaque-10x10':{w:210,h:297,cols:2,rows:2,cw:100,ch:100,gx:2,gy:4,rx:0},
+                'plaque-12x12':{w:210,h:297,cols:1,rows:2,cw:120,ch:120,gx:0,gy:8,rx:3.18},
                 'magnet-horizontal':{w:210,h:297,cols:3,rows:6,cw:60,ch:40,gx:3,gy:3},
                 'magnet-square':{w:210,h:297,cols:3,rows:5,cw:50,ch:50,gx:3,gy:3}
             };
@@ -117,9 +119,11 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
             const xs=[],ys=[];
             for(let i=0;i<f.cols;i++){const v=left+i*(f.cw+f.gx);xs.push(v,v+f.cw);}
             for(let i=0;i<f.rows;i++){const v=top+i*(f.ch+f.gy);ys.push(v,v+f.ch);}
-            return {w:f.w,h:f.h,xs:[...new Set(xs)],ys:[...new Set(ys)]};
+            const rects=Array.from({length:f.rows*f.cols},(_,i)=>({x:left+(i%f.cols)*(f.cw+f.gx),y:top+Math.floor(i/f.cols)*(f.ch+f.gy),width:f.cw,height:f.ch,rx:f.rx||0}));
+            return {w:f.w,h:f.h,xs:[...new Set(xs)],ys:[...new Set(ys)],rects};
         };
         // CUT_GUIDES_END
+        const isPlaqueFormat=type=>type==='plaque-10x10'||type==='plaque-12x12';
 
         const getCanonicalTagUrl = (code) => `https://go.tocaqui.store/t/?tag=${encodeURIComponent(code)}`;
         const getBaseTagUrl = (code) => getCanonicalTagUrl(code);
@@ -1458,6 +1462,8 @@ const resetTestInventory = async () => {
                     'pvc-horizontal': { label:'PVC horizontal · 85.6 × 54 mm', icon:'fa-address-card', perSheet:10 },
                     'pvc-vertical': { label:'PVC vertical · 54 × 85.6 mm', icon:'fa-id-card', perSheet:10 },
                     '10x15': { label:'Letrero 10 × 15 cm', icon:'fa-image', perSheet:2 },
+                    'plaque-10x10': { label:'Placa adhesiva 10 × 10 cm', icon:'fa-square', perSheet:4 },
+                    'plaque-12x12': { label:'Placa adhesiva 12 × 12 cm', icon:'fa-square', perSheet:2 },
                     'magnet-horizontal': { label:'Imán horizontal · 6 × 4 cm', icon:'fa-magnet', perSheet:18 },
                     'magnet-square': { label:'Imán cuadrado · 5 × 5 cm', icon:'fa-square', perSheet:15 }
                 };
@@ -2645,6 +2651,8 @@ const resetTestInventory = async () => {
                 const setForm = setTemplateDraft;
                 const templateImageSize =
                     form.category === '10x15' ? [1200,1800] :
+                    form.category === 'plaque-10x10' ? [1200,1200] :
+                    form.category === 'plaque-12x12' ? [1440,1440] :
                     form.category === 'pvc-horizontal' ? [1712,1080] :
                     form.category === 'magnet-horizontal' ? [1500,1000] :
                     form.category === 'magnet-square' ? [1200,1200] :
@@ -2664,7 +2672,7 @@ const resetTestInventory = async () => {
                         name: form.name.trim(),
                         category: form.category,
                         frontBg: form.frontBg,
-                        backBg: form.backBg,
+                        backBg: isPlaqueFormat(form.category)?'':form.backBg,
                         defaultTheme: source?.defaultTheme || 'custom',
                         qrBgStyle: source?.qrBgStyle || 'white-box',
                         qrSizePx: source?.qrSizePx || 55,
@@ -2754,7 +2762,7 @@ const resetTestInventory = async () => {
                         <div className="flex justify-between items-center tq-library-heading">
                             <div>
                                 <h1 className="text-2xl font-bold text-white tracking-tight">Biblioteca de Plantillas Guardadas</h1>
-                                <p className="text-slate-400 text-sm mt-1">Catálogo de diseños reutilizables para imprimir nuevos lotes sin volver a cargar fotografías. Cada plantilla conserva anverso, reverso y formato.</p>
+                                <p className="text-slate-400 text-sm mt-1">Catálogo de diseños reutilizables para imprimir nuevos lotes sin volver a cargar fotografías. Cada plantilla conserva su formato y las caras correspondientes.</p>
                             </div>
                             <button onClick={() => { setTemplateDraft({name:'',category:'pvc-horizontal',frontBg:'',backBg:'',frontName:'',backName:''}); setTemplateModal({ open:true, isEditing:false, data:null }); }} className="bg-purple-600 hover:bg-purple-500 text-white px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-lg shadow-purple-600/25">
                                 <i className="fa-solid fa-plus"></i> Nueva Plantilla
@@ -2775,19 +2783,19 @@ const resetTestInventory = async () => {
                                     </div>
 
                                     {/* Preview Boxes Dual · imagen completa, sin recorte */}
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <div className={isPlaqueFormat(tpl.category)?"grid grid-cols-1 gap-2":"grid grid-cols-2 gap-2"}>
                                         <div className="h-32 rounded-lg bg-slate-950 border border-slate-800 relative overflow-hidden flex items-center justify-center p-2">
                                             {tpl.frontBg
                                                 ? <img src={tpl.frontBg} alt={'Anverso de '+tpl.name} loading="lazy" decoding="async" className="max-w-full max-h-full w-auto h-auto object-contain" style={{imageOrientation:'from-image'}} />
                                                 : <div className="absolute inset-0 bg-gradient-to-br from-blue-900 to-slate-950"></div>}
                                             <span className="absolute top-2 left-2 text-[8px] font-bold uppercase bg-black/70 text-white px-1.5 py-0.5 rounded">Anverso</span>
                                         </div>
-                                        <div className="h-32 rounded-lg bg-slate-950 border border-slate-800 relative overflow-hidden flex items-center justify-center p-2">
+                                        {!isPlaqueFormat(tpl.category)&&<div className="h-32 rounded-lg bg-slate-950 border border-slate-800 relative overflow-hidden flex items-center justify-center p-2">
                                             {tpl.backBg
                                                 ? <img src={tpl.backBg} alt={'Reverso de '+tpl.name} loading="lazy" decoding="async" className="max-w-full max-h-full w-auto h-auto object-contain" style={{imageOrientation:'from-image'}} />
                                                 : <div className="absolute inset-0 bg-gradient-to-br from-slate-900 to-indigo-950"></div>}
                                             <span className="absolute top-2 left-2 text-[8px] font-bold uppercase bg-black/70 text-white px-1.5 py-0.5 rounded">Reverso</span>
-                                        </div>
+                                        </div>}
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-2">
@@ -2828,8 +2836,8 @@ const resetTestInventory = async () => {
                                     <h2 className="font-bold text-white">{templatePreview.name}</h2>
                                     <form method="dialog"><button className="premium-toggle rounded-lg px-3 py-1 text-sm" autoFocus>Cerrar</button></form>
                                 </header>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                                    {[['Anverso',templatePreview.frontBg],['Reverso',templatePreview.backBg]].map(([label,src])=>
+                                <div className={isPlaqueFormat(templatePreview.category)?"grid grid-cols-1 gap-3 mt-4":"grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4"}>
+                                    {[['Anverso',templatePreview.frontBg],['Reverso',templatePreview.backBg]].filter(([label])=>!isPlaqueFormat(templatePreview.category)||label==='Anverso').map(([label,src])=>
                                         <figure key={label} className="min-w-0">
                                             <figcaption className="mb-1 text-sm text-slate-300">{label}</figcaption>
                                             {src ? <img src={src} alt={label+' de '+templatePreview.name} /> : <p className="p-4 text-sm text-slate-400">Sin imagen</p>}
@@ -2856,6 +2864,7 @@ const resetTestInventory = async () => {
                                                     ['pvc-horizontal','PVC horizontal'],
                                                     ['pvc-vertical','PVC vertical'],
                                                     ['10x15','Letrero 10×15'],
+                                                    ['plaque-10x10','Placa 10×10'],['plaque-12x12','Placa 12×12'],
                                                     ['magnet-horizontal','Imán 6×4'],
                                                     ['magnet-square','Imán 5×5']
                                                 ].map(([value,label])=>(
@@ -2888,7 +2897,7 @@ const resetTestInventory = async () => {
 
                                         </div>
 
-                                        <div>
+                                        {!isPlaqueFormat(form.category)&&<div>
                                             <label className="block text-xs text-slate-300 mb-1">Reverso (Imagen Atrás)</label>
                                             <input type="file" accept="image/*" onChange={async (e) => {
                                                 const file = e.target.files[0];
@@ -2910,9 +2919,9 @@ const resetTestInventory = async () => {
                                                 <div className="min-w-0"><div className="text-xs font-semibold text-emerald-300"><i className="fa-solid fa-circle-check mr-1.5"></i>Imagen cargada</div><div className="text-[10px] text-slate-500 truncate mt-1">{form.backName||'Reverso listo'}</div></div>
                                             </div>}
 
-                                        </div>
+                                        </div>}
 
-                                        <button type="submit" disabled={templateSaving||templateImageBusy.front||templateImageBusy.back||(!form.frontBg&&!form.backBg)} className="w-full py-3 bg-purple-600 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold rounded-xl">{templateImageBusy.front||templateImageBusy.back?'Procesando imagen…':templateModal.isEditing?'Guardar cambios':'Guardar Plantilla Permanente'}</button>
+                                        <button type="submit" disabled={templateSaving||templateImageBusy.front||templateImageBusy.back||(!form.frontBg&&(!form.backBg||isPlaqueFormat(form.category)))} className="w-full py-3 bg-purple-600 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold rounded-xl">{templateImageBusy.front||templateImageBusy.back?'Procesando imagen…':templateModal.isEditing?'Guardar cambios':'Guardar Plantilla Permanente'}</button>
                                     </form>
                                 </div>
                             </div>
@@ -2923,7 +2932,9 @@ const resetTestInventory = async () => {
 
             // 6. ADVANCED PRINT & MASSIVE A4 DUPLEX STUDIO
             const PrintView = () => {
-                const singleSidePoster=printConfig.templateType==='10x15';
+                const plaqueFormat=isPlaqueFormat(printConfig.templateType);
+                const singleSidePoster=printConfig.templateType==='10x15'||plaqueFormat;
+                const roundedPlaque=printConfig.templateType==='plaque-12x12';
                 const [duplicatePosterKey,setDuplicatePosterKey]=useState('');
                 React.useLayoutEffect(()=>{
                     if(singleSidePoster&&(printConfig.activeSide!=='front'||printConfig.idPosition==='back'))
@@ -2985,7 +2996,8 @@ const resetTestInventory = async () => {
                     return()=>{observer?.disconnect();window.removeEventListener('resize',measure)};
                 },[]);
                 React.useLayoutEffect(()=>{if(fitPreview&&paperViewportRef.current)paperViewportRef.current.scrollLeft=0;},[fitPreview,effectiveZoom]);
-                const [showCutGuides, setShowCutGuides] = useState(false);
+                const [showCutGuides, setShowCutGuides] = useState(roundedPlaque);
+                useEffect(()=>{if(roundedPlaque)setShowCutGuides(true);},[roundedPlaque]);
                 const [artworkFitMode, setArtworkFitMode] = useState('cover');
                 const [artworkBleedMm, setArtworkBleedMm] = useState(() => {
                     const raw=localStorage.getItem('tocaqui_print_bleed_mm_v1');
@@ -3066,6 +3078,7 @@ const resetTestInventory = async () => {
                     'pvc-horizontal':10,
                     'pvc-vertical':10,
                     '10x15':2,
+                    'plaque-10x10':4,'plaque-12x12':2,
                     'magnet-horizontal':18,
                     'magnet-square':15
                 })[printConfig.templateType] || 10;
@@ -3150,6 +3163,8 @@ const resetTestInventory = async () => {
                     value==='pvc-horizontal' ? 'PVC horizontal' :
                     value==='pvc-vertical' ? 'PVC vertical' :
                     value==='10x15' ? 'Letrero 10×15' :
+                    value==='plaque-10x10' ? 'Placa 10×10 cm' :
+                    value==='plaque-12x12' ? 'Placa 12×12 cm' :
                     value==='magnet-horizontal' ? 'Imán 6×4 cm' :
                     value==='magnet-square' ? 'Imán 5×5 cm' :
                     'Formato';
@@ -3234,7 +3249,7 @@ const resetTestInventory = async () => {
                         });
                 }, [compositionItems, qrs, selectedQrIdsForSheet, templates, printBatchFilter]);
                 printSelectionRef.current=selectedItems.map(item=>item.id);
-                const selectedPosterKey=singleSidePoster&&selectedItems.length===1?String(selectedItems[0]._printEntryId||selectedItems[0].id):'';
+                const selectedPosterKey=printConfig.templateType==='10x15'&&selectedItems.length===1?String(selectedItems[0]._printEntryId||selectedItems[0].id):'';
                 const duplicatePoster=Boolean(selectedPosterKey&&selectedPosterKey===duplicatePosterKey);
                 useEffect(()=>{if(duplicatePosterKey!==selectedPosterKey)setDuplicatePosterKey('');},[selectedPosterKey]);
                 const printItems=useMemo(()=>duplicatePoster?[selectedItems[0],{...selectedItems[0],_printEntryId:'studio-copy-'+selectedPosterKey}]:selectedItems,[selectedItems,duplicatePoster,selectedPosterKey]);
@@ -3336,10 +3351,10 @@ const resetTestInventory = async () => {
                     }
                 };
 
-                const renderCutGuides = () => {
+                const renderCutGuides = (count) => {
                     if(!showCutGuides) return null;
                     const g=getCutGuideGeometry(printConfig.templateType);
-                    const lines=[...g.xs.map((x,i)=><line key={'x'+i} x1={x} y1="0" x2={x} y2={g.h}/>),...g.ys.map((y,i)=><line key={'y'+i} x1="0" y1={y} x2={g.w} y2={y}/>)];
+                    const lines=roundedPlaque?g.rects.slice(0,count).map((r,i)=><rect key={'r'+i} x={r.x} y={r.y} width={r.width} height={r.height} rx={r.rx}/>):[...g.xs.map((x,i)=><line key={'x'+i} x1={x} y1="0" x2={x} y2={g.h}/>),...g.ys.map((y,i)=><line key={'y'+i} x1="0" y1={y} x2={g.w} y2={y}/>)];
                     return <svg aria-hidden="true" className="sheet-cut-guides" viewBox={`0 0 ${g.w} ${g.h}`} preserveAspectRatio="none"><g fill="none" stroke="white" strokeWidth="0.35">{lines}</g><g fill="none" stroke="#111827" strokeWidth="0.12">{lines}</g></svg>;
                 };
 
@@ -3360,6 +3375,7 @@ const resetTestInventory = async () => {
                         printConfig.templateType === 'pvc-horizontal' ? "card-pvc-horizontal p-3 flex flex-col justify-between mx-auto" :
                         printConfig.templateType === 'magnet-horizontal' ? "card-magnet-horizontal p-2 flex flex-col justify-between mx-auto" :
                         printConfig.templateType === 'magnet-square' ? "card-magnet-square p-2 flex flex-col justify-between mx-auto" :
+                        plaqueFormat ? `card-${printConfig.templateType} p-4 flex flex-col justify-between mx-auto` :
                         "card-poster-10x15 p-5 flex flex-col justify-between mx-auto";
 
                     const bgToUse = itemTemplate
@@ -3394,7 +3410,7 @@ const resetTestInventory = async () => {
                                         onPointerDown={event => {
                                             if (!qrMoveEnabled || !event.currentTarget.closest('.a4-sheet-preview')) return;
                                             event.preventDefault();
-                                            const card = event.currentTarget.closest('.card-pvc-vertical, .card-pvc-horizontal, .card-poster-10x15, .card-magnet-horizontal, .card-magnet-square');
+                                            const card = event.currentTarget.closest('.card-pvc-vertical, .card-pvc-horizontal, .card-poster-10x15, .card-magnet-horizontal, .card-magnet-square, .card-plaque-10x10, .card-plaque-12x12');
                                             if (!card) return;
                                             const rect = card.getBoundingClientRect();
                                             const elementRect = event.currentTarget.getBoundingClientRect();
@@ -3449,7 +3465,7 @@ const resetTestInventory = async () => {
                         <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                             <div>
                                 <h1 className="text-2xl font-bold text-white tracking-tight">Estudio de Impresión Masiva en Hoja A4</h1>
-                                <p className="text-slate-400 text-sm mt-1">{singleSidePoster?"Letreros de 10 × 15 cm: una sola cara, dos espacios por hoja.":"Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado."}</p>
+                                <p className="text-slate-400 text-sm mt-1">{plaqueFormat?(`Placa ${roundedPlaque?"12 × 12":"10 × 10"} cm · una cara · ${itemsPerPage} piezas por hoja.`):singleSidePoster?"Letreros de 10 × 15 cm: una sola cara, dos espacios por hoja.":"Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado."}</p>
                             </div>
                             <div className="studio-print-actions"><button type="button" className="studio-back" onClick={()=>document.getElementById("studio-print-preview")?.scrollIntoView({block:"start",inline:"nearest",behavior:"smooth"})}><i className="fa-solid fa-eye"/> Ver vista previa</button><button
                                 onClick={printA4Sheets} disabled={!pages.length}
@@ -3458,13 +3474,13 @@ const resetTestInventory = async () => {
                                 <i className="fa-solid fa-print text-sm"></i> Imprimir {printConfig.activeSide==='front'?'ANVERSO':'REVERSO'} · {pages.length} hoja{pages.length===1?'':'s'}
                             </button>{selectedPosterKey&&<button type="button" aria-pressed={duplicatePoster} className="studio-paper-fit studio-duplicate-poster" onClick={()=>setDuplicatePosterKey(duplicatePoster?'':selectedPosterKey)}><i className="fa-solid fa-copy" aria-hidden="true"/> {duplicatePoster?'Quitar copia':'Duplicar letrero'}</button>}</div>
                         </div>
-                        {singleSidePoster&&selectedItems.length>0&&<div className="studio-poster-count" role="status"><strong>{selectedItems.length} TAG · {printItems.length} {printItems.length===1?'copia':'copias'} · {pages.length} {pages.length===1?'hoja':'hojas'}</strong>{duplicatePoster&&<span>Mismo identificador y QR en ambas piezas.</span>}</div>}
+                        {singleSidePoster&&selectedItems.length>0&&<div className="studio-poster-count no-print" role="status"><strong>{selectedItems.length} TAG · {printItems.length} {printItems.length===1?'copia':'copias'} · {pages.length} {pages.length===1?'hoja':'hojas'}</strong>{duplicatePoster&&<span>Mismo identificador y QR en ambas piezas.</span>}</div>}
 
                         <div className="tq-print-controls grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
                             {/* Controls */}
                             <div className="lg:col-span-5 space-y-5">
                                 {/* Side Selector (Anverso / Reverso) */}
-                                {singleSidePoster?<div className="studio-poster-side"><i className="fa-solid fa-image"/><span><strong>Anverso</strong><small>Letrero de una sola cara</small></span></div>:<div className="glass-panel p-4 rounded-2xl flex items-center justify-between border border-blue-500/30">
+                                {singleSidePoster?<div className="studio-poster-side"><i className="fa-solid fa-image"/><span><strong>Anverso</strong><small>{plaqueFormat?"Placa de una sola cara":"Letrero de una sola cara"}</small></span></div>:<div className="glass-panel p-4 rounded-2xl flex items-center justify-between border border-blue-500/30">
                                     <span className="text-xs font-bold uppercase text-slate-300">Vista de Impresión:</span>
                                     <div className="bg-slate-900 p-1 rounded-xl flex items-center border border-slate-800">
                                         <button
@@ -3491,6 +3507,8 @@ const resetTestInventory = async () => {
                                                 {id:'pvc-horizontal',icon:'fa-address-card',title:'PVC horizontal',desc:'85.6×54 mm · 10/A4'},
                                                 {id:'pvc-vertical',icon:'fa-id-card',title:'PVC vertical',desc:'54×85.6 mm · 10/A4'},
                                                 {id:'10x15',icon:'fa-image',title:'Letrero 10 × 15',desc:'100×150 mm · 2/A4'},
+                                                {id:'plaque-10x10',icon:'fa-square',title:'Placa 10 × 10',desc:'100×100 mm · 4/A4'},
+                                                {id:'plaque-12x12',icon:'fa-square',title:'Placa 12 × 12',desc:'120×120 mm · 2/A4'},
                                                 {id:'magnet-horizontal',icon:'fa-magnet',title:'Imán horizontal',desc:'60×40 mm · 18/A4'},
                                                 {id:'magnet-square',icon:'fa-square',title:'Imán cuadrado',desc:'50×50 mm · 15/A4'}
                                             ].map(format => (
@@ -3542,6 +3560,7 @@ const resetTestInventory = async () => {
                                                             'pvc-horizontal':[1712,1080],
                                                             'pvc-vertical':[1080,1712],
                                                             '10x15':[1200,1800],
+                                                            'plaque-10x10':[1200,1200],'plaque-12x12':[1440,1440],
                                                             'magnet-horizontal':[1500,1000],
                                                             'magnet-square':[1200,1200]
                                                         }[printConfig.templateType] || [1712,1080];
@@ -3850,7 +3869,7 @@ const resetTestInventory = async () => {
                                 </div></details>
 <label className="w-full max-w-[780px] flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/75 p-3 text-xs text-slate-200 no-print cursor-pointer">
                                     <input type="checkbox" checked={showCutGuides} onChange={e=>setShowCutGuides(e.target.checked)} className="h-4 w-4 accent-cyan-500" />
-                                    <span><strong className="block text-white">Guías de corte</strong><span className="text-slate-400">Dibuja líneas por toda la hoja en los bordes de corte. Imprime al 100% y comprueba las medidas.</span></span>
+                                    <span><strong className="block text-white">Guías de corte</strong><span className="text-slate-400">{roundedPlaque?"Contorno de 120 × 120 mm con radio de 3,18 mm, igual al PVC. Imprime al 100%.":"Dibuja líneas por toda la hoja en los bordes de corte. Imprime al 100% y comprueba las medidas."}</span></span>
                                 </label>
                                 <div className="studio-paper-toolbar no-print">
                                     <div className="studio-paper-scale"><span>Vista previa</span><strong>{effectiveZoom}%</strong><button type="button" aria-pressed={fitPreview} className="studio-paper-fit" onClick={()=>setFitPreview(true)}>Ajustar a pantalla</button></div>
@@ -3871,11 +3890,12 @@ const resetTestInventory = async () => {
                                             printConfig.templateType === 'pvc-horizontal' ? "sheet-preview-grid sheet-preview-pvc-horizontal" :
                                             printConfig.templateType === 'magnet-horizontal' ? "sheet-preview-grid sheet-preview-magnet-horizontal" :
                                             printConfig.templateType === 'magnet-square' ? "sheet-preview-grid sheet-preview-magnet-square" :
+                                            plaqueFormat ? `sheet-preview-grid sheet-preview-${printConfig.templateType}` :
                                             "sheet-preview-grid sheet-preview-posters"
                                         }>
                                             {pageItems.map(item => renderCardContent(item, printConfig.activeSide))}
                                         </div>
-                                        {renderCutGuides()}
+                                        {renderCutGuides(pageItems.length)}
                                     </div>
                                 ))}
                                 </div>
@@ -3884,15 +3904,15 @@ const resetTestInventory = async () => {
                         </div>
 
                         {/* A4 orientation follows the selected product, never rotates the artwork. */}
-                        <style>{`@media print { @page { size: A4 ${['pvc-horizontal','magnet-horizontal','magnet-square'].includes(printConfig.templateType) ? 'portrait' : 'landscape'}; margin: 0; } }`}</style>
+                        <style>{`@media print { @page { size: A4 ${landscapePreview ? 'landscape' : 'portrait'}; margin: 0; } }`}</style>
                         {/* Printable wrapper: exactly one physical A4 per logical page, for the selected side only. */}
                         <div id="print-area-wrapper" className="hidden" data-print-side={printConfig.activeSide}>
                             {pages.map((pageItems, pageIdx) => (
                                 <div className={'print-page-a4'+(showCutGuides ? ' cut-guides' : '')} key={pageIdx}>
-                                    <div className={printConfig.templateType === '10x15' ? 'print-grid-posters' : printConfig.templateType === 'pvc-horizontal' ? 'print-grid-pvc-horizontal' : printConfig.templateType === 'magnet-horizontal' ? 'print-grid-magnet-horizontal' : printConfig.templateType === 'magnet-square' ? 'print-grid-magnet-square' : 'print-grid-pvc-vertical'}>
+                                    <div className={printConfig.templateType === '10x15' ? 'print-grid-posters' : printConfig.templateType === 'pvc-horizontal' ? 'print-grid-pvc-horizontal' : printConfig.templateType === 'magnet-horizontal' ? 'print-grid-magnet-horizontal' : printConfig.templateType === 'magnet-square' ? 'print-grid-magnet-square' : plaqueFormat ? `print-grid-${printConfig.templateType}` : 'print-grid-pvc-vertical'}>
                                         {pageItems.map(item => renderCardContent(item, printConfig.activeSide))}
                                     </div>
-                                    {renderCutGuides()}
+                                    {renderCutGuides(pageItems.length)}
                                 </div>
                             ))}
                         </div>
