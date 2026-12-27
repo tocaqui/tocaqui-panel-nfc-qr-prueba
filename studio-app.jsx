@@ -108,14 +108,14 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
                 'pvc-vertical':{w:297,h:210,cols:5,rows:2,cw:54,ch:85.6,gx:2.5,gy:2.5},
                 'pvc-horizontal':{w:210,h:297,cols:2,rows:5,cw:85.6,ch:54,gx:6,gy:2},
                 '10x15':{w:297,h:210,cols:2,rows:1,cw:100,ch:150,gx:12,gy:0},
-                'plaque-10x10':{w:210,h:297,cols:2,rows:2,cw:100,ch:100,gx:2,gy:4,rx:0},
-                'plaque-12x12':{w:210,h:297,cols:1,rows:2,cw:120,ch:120,gx:0,gy:8,rx:3.18},
+                'plaque-10x10':{w:210,h:297,cols:2,rows:2,cw:100,ch:100,gx:2,gy:2,rx:3.18,left:4,top:5},
+                'plaque-12x12':{w:210,h:297,cols:1,rows:2,cw:120,ch:120,gx:0,gy:8,rx:3.18,left:8,top:8},
                 'magnet-horizontal':{w:210,h:297,cols:3,rows:6,cw:60,ch:40,gx:3,gy:3},
                 'magnet-square':{w:210,h:297,cols:3,rows:5,cw:50,ch:50,gx:3,gy:3}
             };
             const f=formats[type]||formats['pvc-vertical'];
-            const left=(f.w-(f.cols*f.cw+(f.cols-1)*f.gx))/2;
-            const top=(f.h-(f.rows*f.ch+(f.rows-1)*f.gy))/2;
+            const left=f.left??(f.w-(f.cols*f.cw+(f.cols-1)*f.gx))/2;
+            const top=f.top??(f.h-(f.rows*f.ch+(f.rows-1)*f.gy))/2;
             const xs=[],ys=[];
             for(let i=0;i<f.cols;i++){const v=left+i*(f.cw+f.gx);xs.push(v,v+f.cw);}
             for(let i=0;i<f.rows;i++){const v=top+i*(f.ch+f.gy);ys.push(v,v+f.ch);}
@@ -3002,7 +3002,8 @@ const resetTestInventory = async () => {
             const PrintView = () => {
                 const plaqueFormat=isPlaqueFormat(printConfig.templateType);
                 const singleSidePoster=printConfig.templateType==='10x15'||plaqueFormat;
-                const roundedPlaque=printConfig.templateType==='plaque-12x12';
+                const roundedPlaque=plaqueFormat;
+                const isLargePlaque=printConfig.templateType==='plaque-12x12';
                 const [duplicatePosterKey,setDuplicatePosterKey]=useState('');
                 React.useLayoutEffect(()=>{
                     if(singleSidePoster&&(printConfig.activeSide!=='front'||printConfig.idPosition==='back'))
@@ -3066,7 +3067,7 @@ const resetTestInventory = async () => {
                 },[]);
                 React.useLayoutEffect(()=>{if(fitPreview&&paperViewportRef.current)paperViewportRef.current.scrollLeft=0;},[fitPreview,effectiveZoom]);
                 const [showCutGuides, setShowCutGuides] = useState(roundedPlaque);
-                useEffect(()=>{if(roundedPlaque)setShowCutGuides(true);},[roundedPlaque]);
+                useEffect(()=>{if(roundedPlaque)setShowCutGuides(true);},[printConfig.templateType]);
                 const [artworkFitMode, setArtworkFitMode] = useState('auto');
                 const [artworkBleedMm, setArtworkBleedMm] = useState(() => {
                     const raw=localStorage.getItem('tocaqui_print_bleed_mm_v1');
@@ -3578,7 +3579,7 @@ const resetTestInventory = async () => {
                         <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                             <div>
                                 <h1 className="text-2xl font-bold text-white tracking-tight">Estudio de Impresión Masiva en Hoja A4</h1>
-                                <p className="text-slate-400 text-sm mt-1">{plaqueFormat?(`Placa ${roundedPlaque?"12 × 12":"10 × 10"} cm · una cara · ${itemsPerPage} piezas por hoja.`):singleSidePoster?"Letreros de 10 × 15 cm: una sola cara, dos espacios por hoja.":"Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado."}</p>
+                                <p className="text-slate-400 text-sm mt-1">{plaqueFormat?(`Placa ${isLargePlaque?"12 × 12":"10 × 10"} cm · una cara · ${itemsPerPage} piezas por hoja.`):singleSidePoster?"Letreros de 10 × 15 cm: una sola cara, dos espacios por hoja.":"Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado."}</p>
                             </div>
                             <div className="studio-print-actions"><button type="button" className="studio-back" onClick={()=>document.getElementById("studio-print-preview")?.scrollIntoView({block:"start",inline:"nearest",behavior:"smooth"})}><i className="fa-solid fa-eye"/> Ver vista previa</button><button
                                 onClick={printA4Sheets} disabled={!pages.length||!artworkReady}
@@ -3987,8 +3988,9 @@ const resetTestInventory = async () => {
                                 </div></details>
 <label className="w-full max-w-[780px] flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/75 p-3 text-xs text-slate-200 no-print cursor-pointer">
                                     <input type="checkbox" checked={showCutGuides} onChange={e=>setShowCutGuides(e.target.checked)} className="h-4 w-4 accent-cyan-500" />
-                                    <span><strong className="block text-white">Guías de corte</strong><span className="text-slate-400">{roundedPlaque?"Contorno de 120 × 120 mm con radio de 3,18 mm, igual al PVC. Imprime al 100%.":"Dibuja líneas por toda la hoja en los bordes de corte. Imprime al 100% y comprueba las medidas."}</span></span>
+                                    <span><strong className="block text-white">Guías de corte</strong><span className="text-slate-400">{roundedPlaque?`Contorno de ${isLargePlaque?"120 × 120":"100 × 100"} mm con radio de 3,18 mm igual al PVC. Solo piezas impresas. Imprime al 100%.`:"Dibuja líneas por toda la hoja en los bordes de corte. Imprime al 100% y comprueba las medidas."}</span></span>
                                 </label>
+                                {plaqueFormat&&<div className="w-full max-w-[780px] rounded-xl border border-cyan-500/20 bg-slate-900/75 p-3 no-print text-xs" role="note"><strong className="block text-cyan-200">Distribución compacta · {itemsPerPage} placas por hoja</strong><span className="block text-slate-400 mt-1">{isLargePlaque?'Franja libre de 8,2 cm a la derecha de las placas.':'Franja libre de 9 cm en la parte inferior de la hoja.'} Se conserva para otros trabajos, sin líneas de corte atravesándola.</span></div>}
                                 <div className="studio-paper-toolbar no-print">
                                     <div className="studio-paper-scale"><span>Vista previa</span><strong>{effectiveZoom}%</strong><button type="button" aria-pressed={fitPreview} className="studio-paper-fit" onClick={()=>setFitPreview(true)}>Ajustar a pantalla</button></div>
                                     <input aria-label="Escala de previsualización" type="range" min="10" max="85" step="1" value={effectiveZoom} onChange={e=>{setFitPreview(false);setPreviewZoom(Number(e.target.value))}} className="accent-blue-500"/>

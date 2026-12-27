@@ -230,6 +230,9 @@ test('new adhesive plaques print at true dimensions with PVC-radius guides and n
  const preview=page.locator('#studio-print-preview');
  assert.equal(await preview.locator('.card-plaque-10x10').count(),4);
  assert.equal(await preview.locator('.a4-sheet-preview').count(),1);
+ assert.equal(await preview.locator('.sheet-cut-guides rect').count(),8);
+ assert.equal(await preview.locator('.sheet-cut-guides rect').first().getAttribute('rx'),'3.18');
+ assert.equal(await preview.locator('.sheet-cut-guides line').count(),0);
  assert.equal(await page.getByRole('button',{name:'Reverso',exact:true}).count(),0);
  await page.getByRole('button',{name:/Placa 12 × 12/}).click();
  await preview.locator('.sheet-cut-guides rect').first().waitFor();
@@ -247,14 +250,14 @@ test('new adhesive plaques print at true dimensions with PVC-radius guides and n
   return [parseFloat(p.width),parseFloat(p.height),b.width,b.height,parseFloat(c.borderRadius),(b.left-sheet.left),parseFloat(r.getAttribute('x'))];
  });
  const mm=96/25.4;
- [210,297,120,120,3.18,45].forEach((v,i)=>assert.ok(Math.abs(measured[i]-v*mm)<0.5,JSON.stringify(measured)));
- assert.equal(measured[6],45);
+ [210,297,120,120,3.18,8].forEach((v,i)=>assert.ok(Math.abs(measured[i]-v*mm)<0.5,JSON.stringify(measured)));
+ assert.equal(measured[6],8);
  const pdf12=await page.pdf({...(process.env.STUDIO_SCREENSHOTS?{path:process.env.STUDIO_SCREENSHOTS+'/plaque-12x12.pdf'}:{}),preferCSSPageSize:true,printBackground:true});assert.equal((pdf12.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,2);
  await page.emulateMedia({media:'screen'});
  await page.getByRole('button',{name:/Placa 10 × 10/}).click();
  await page.emulateMedia({media:'print'});
- const small=await page.locator('#print-area-wrapper .print-page-a4').first().evaluate(e=>{const a=e.querySelector('.card-plaque-10x10').getBoundingClientRect(),b=e.getBoundingClientRect();return [a.width,a.height,a.x-b.x,e.querySelectorAll('.card-plaque-10x10').length]});
- assert.ok(Math.abs(small[0]-100*mm)<.5&&Math.abs(small[1]-100*mm)<.5&&Math.abs(small[2]-4*mm)<.5,JSON.stringify(small));assert.equal(small[3],4);
+ const small=await page.locator('#print-area-wrapper .print-page-a4').first().evaluate(e=>{const a=e.querySelector('.card-plaque-10x10').getBoundingClientRect(),b=e.getBoundingClientRect();return [a.width,a.height,a.x-b.x,e.querySelectorAll('.card-plaque-10x10').length,a.y-b.y,parseFloat(getComputedStyle(e.querySelector('.card-plaque-10x10')).borderRadius),e.querySelector('.sheet-cut-guides rect').getAttribute('y')]});
+ assert.ok(Math.abs(small[0]-100*mm)<.5&&Math.abs(small[1]-100*mm)<.5&&Math.abs(small[2]-4*mm)<.5,JSON.stringify(small));assert.equal(small[3],4);assert.ok(Math.abs(small[4]-5*mm)<.5&&Math.abs(small[5]-3.18*mm)<.5,JSON.stringify(small));assert.equal(small[6],'5');
  const pdf10=await page.pdf({...(process.env.STUDIO_SCREENSHOTS?{path:process.env.STUDIO_SCREENSHOTS+'/plaque-10x10.pdf'}:{}),preferCSSPageSize:true,printBackground:true});assert.equal((pdf10.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1);
 });
 
@@ -442,4 +445,25 @@ test('direct uploaded artwork adapts across all seven formats and mode changes w
  await preview.getByRole('button',{name:'Adaptar automáticamente'}).click();
  await page.waitForFunction(()=>{const i=document.querySelector('.a4-sheet-preview .print-artwork-img img');return i?.complete&&i.naturalWidth===i.naturalHeight});
  assert.equal(await preview.getByRole('button',{name:'Adaptar automáticamente'}).getAttribute('aria-pressed'),'true');
+});
+
+test('compact plaque preview and printed contours coincide, preserve reusable strip, and mark only occupied slots',async t=>{
+ const five=Array.from({length:5},(_,i)=>({...cards[0],id:'TAG-COMPACT'+i,trackingCode:'TAG-COMPACT'+i,serialNumber:i+1}));
+ const {page,nav}=await fixture(t,390,'dark',false,false,0,five);
+ await nav('Estudio Impresión A4');
+ await page.getByRole('button',{name:/Placa 10 × 10/}).click();await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ const preview=page.locator('#studio-print-preview'), sheets=preview.locator('.a4-sheet-preview');
+ assert.equal(await sheets.count(),2);
+ assert.equal(await sheets.nth(0).locator('.sheet-cut-guides rect').count(),8);
+ assert.equal(await sheets.nth(1).locator('.sheet-cut-guides rect').count(),2);
+ const match=async sheet=>sheet.evaluate(e=>{const b=e.getBoundingClientRect(),svg=e.querySelector('.sheet-cut-guides'),vb=svg.viewBox.baseVal,c=[...e.querySelectorAll('.card-plaque-10x10,.card-plaque-12x12')];const rects=[...svg.querySelector('g').querySelectorAll('rect')];return c.map((a,i)=>{const r=a.getBoundingClientRect(),g=rects[i];return {x:(r.x-b.x)/b.width*vb.width,y:(r.y-b.y)/b.height*vb.height,w:r.width/b.width*vb.width,h:r.height/b.height*vb.height,gx:Number(g.getAttribute('x')),gy:Number(g.getAttribute('y')),gw:Number(g.getAttribute('width')),gh:Number(g.getAttribute('height')),rx:Number(g.getAttribute('rx'))}})});
+ for(const sheet of [sheets.nth(0),sheets.nth(1)])for(const r of await match(sheet)){for(const [a,b] of [['x','gx'],['y','gy'],['w','gw'],['h','gh']])assert.ok(Math.abs(r[a]-r[b])<0.6,JSON.stringify(r));assert.equal(r.rx,3.18);}
+ assert.equal(await preview.getByText(/Franja libre de 9 cm/).count(),1);
+ await page.emulateMedia({media:'print'});
+ const printed=page.locator('#print-area-wrapper .print-page-a4');for(const r of await match(printed.first()))assert.ok(Math.abs(r.y-r.gy)<0.3&&r.gy+r.gh<=207,JSON.stringify(r));
+ await page.emulateMedia({media:'screen'});
+ await page.getByRole('button',{name:/Placa 12 × 12/}).click();
+ assert.equal(await sheets.count(),3);assert.equal(await sheets.nth(2).locator('.sheet-cut-guides rect').count(),2);
+ for(const r of await match(sheets.first()))assert.ok(Math.abs(r.x-r.gx)<0.6&&r.gx+r.gw===128,JSON.stringify(r));
+ assert.equal(await preview.getByText(/Franja libre de 8,2 cm/).count(),1);
 });
