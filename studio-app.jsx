@@ -431,7 +431,7 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
  return <><button ref={trigger} type="button" className="glass-input tq-select-trigger" aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}><span>{options.find(o=>o[0]===value)?.[1]||label}</span><i className="fa-solid fa-chevron-down" aria-hidden="true"/></button>{open&&<dialog ref={dialog} tabIndex={-1} aria-modal="true" aria-label={label} className="tq-select-dialog tq-native-dialog" onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===e.currentTarget)close();}} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();close();}if(e.key==='Tab'){const items=e.currentTarget.querySelectorAll('button');const first=items[0],last=items[items.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===dialog.current)){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}}}><header><strong>{label}</strong><button type="button" aria-label="Cerrar" onClick={close}><i className="fa-solid fa-xmark"/></button></header><div className="tq-select-options">{options.map(([id,name])=><button type="button" key={id} aria-pressed={value===id} onClick={()=>{onChange(id);close();}}><span>{name}</span><i className={'fa-solid '+(value===id?'fa-circle-check':'fa-circle')} aria-hidden="true"/></button>)}</div></dialog>}</>;
 };
             const workshopBrandAssets=Object.freeze({"whatsapp":"data:image/png;base64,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","instagram":"data:image/png;base64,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","facebook":"data:image/png;base64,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","tiktok":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADgElEQVR4nO2Xa2hbZRjHfznn5NI2bdOmWTK0mc28xLR1dENQmeAFtlnbKbjCivOCYkUcflAEFcQvQxEG9oOCePngZYKMCY4qbo6t2K0Kc5oNS/0w6SrtXNKmjdMsl3N5/NBY283EpKnWD3vgwHnPed7n+Z33Pe/zf18bYAE2VsiUlUp8GeB/A6BV0lmtrcXX+wA1Xi82EZKfDzBzKopVZhwLkKVc6iq/3H7wiHyVSsvJnC5Dr78ntzoby4pR8RQ4RWh3ObjBrrGxaxNdkY6y+i/LP2BJ/mZNgG0vPE2bN/DfAiy00H2d7H77TdZ2rAe7vaQ+Ff0DWw4cloRhysUWnZiUnR99LOHue8WBrVic5QOw0lkRy5qHMETkpw8+lUfcwYIxSl6GNqcLe3Mzmj+AZLOkoycQkUU+5rEoZ0d+xNt7NzU+LyoQclQR1KoKxv1nAEXBfctGfD3bCa/fQMdqP6vPxTm14zH2pGKLXX/9nU927ebbD99h55Z7iLS2Uh09XVTqigLYNI3G+x/k+r4nePiaEF2eOvx2DTQnw/VB9l2YYuEY2BSFjGmy5/gQXxwfpt3lIeRwM5o7vzSAus2dtD75FC9du5Y76t1/vTDNS4Z/HiL/tQlMBjMJBjOJYikKA2hNTQR2PERfS3AuuWlhDn2HfuBrkuMTxGdnsJZhF1EQwNW+jnVtrXR66gAwPhti8vnXeGP8JAcz00yLTqrJU/FOpiCAsyXEjY0NNGgqZHWy+w7RPx6lPzU+76Py99NQjhWshIrdzhVOx1zDMJhJJjmUmb7ISQVlQQjDoFymggB6PI5lmnON6irUtquxrMVC62wJUeP1ouWzWucSZAx9eQBSIz8wFsuvcxv4+3rYvLUbXC6wO3CGI/gefZybVvmoVVXI6WS/H+WMfqEsAChUilVV7nz5VZlZUFrjs7Py4v4Bue3d92XTkWOy6+ezMpXTRUTEPBqV05GtErG7yy3phbXA1RyUtw4PLhIZS0SmTEtiuiFG/pk5EZN0z7PyiicsSnHhKV+MrrwuLAP7B0R0Qy4xyxLzxKiktz8ne30bJKA6yxY0GyUcTAL1DTzTvY3eu7oJtKxBVRTkl2myw1EmvzzK3jMj9P82RszMljf5+cQlnYwUIOKo4+Z6P1fZq5Gszlj6PN/kkowaKawl1oSSAf4tW/FzwWWAP8WoclVZov0BohAe2P33q3QAAAAASUVORK5CYII=","youtube":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACZUlEQVR4nO3Xy2tVVxQG8N85uQ9fscR4HZhqrQS5oJPiRKkoCHXiSMFRZ/4Ngvo/+BeIAwc6EQdOi5aCpVQJGnxUYoKGKr0p3Bps1Op9JKuDc/PAgebcxGSgH2wO7LO/9X1nn3X2WieJCKuJdFXVvxhAodFogBm8Rbtzo9S5ptg4vz7xYdPRCaWN1wsmWwvirUVh1kC1WtXqTPzAd/vYt5WdO6kU6SuyoZc1CWs6y0qdmO8jwTSaaLVoTPIOr//j5TP+meDZA+7/zK8viPIscxPrr3FxhukgPvW4yy9VtmdbQHKdiyshvHCMcLOXkiPsDdorbSCIYxxOv+cAej6QWJ8MB9mf7qK6GuIwyK70GwZysSoVzp6lr2/JBvrZaozfcr27SiWi1YoYG4s4fnxJOfAnd43wIBdx8+aIej3mcOVKxOBgVwZqPE7NH3rd4cQJhoY4dYpSvlDBOo8ZWdIOLMTwcMTRo4uONUEtLWZH6PJgxw4GFp/TKdLmcolfuMCePZw/v2hKmyiYL4Dd4c4dzpzhxo1u2O+Mcit3DjSbEVNTEadPR5TLXX+GNe4XppjM5bmnh0uXOHeOR4+6eeo51HhZeEptbx5Wvc7Jk0sSnsW//J2OM5qLNTOzLOIwypP0NreWLWJODDNkPcV7/LTSvcAEf3xNL9jNwENurpT4Xzw8zG5IyuWyBrZQ+JFjBzg0wLfb6E/4qsTa/qxeFGVN6ceal7asOW29oNnkbTD1nMk6z4f4/TJXn/CqjGR8fHyO9UZ2PJZke5PQU6LUMVDo0kArmH4la82nZW35bNlKvvwbfvYG/gfezLVaepIm3AAAAABJRU5ErkJggg==","google_review":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFAklEQVR4nLVXW2xUVRRde99hpp3pdFKehYJiLZTysDyMPCSm0qAIajB+oNFEjP1AMdoETUBDAgZQJHw0GqMoIRp8kBhjNDRAgy9SBIqBQmgk0AEkLS2F0qGd6bQz52w/5nnn3rZTxPV179777LXOuefusw8hS2it8wE8KSJLAJQDKAbgjbtvA7gEoJGIDgPYz8y3s809FHGpUmqPUqpXsoRSKqSU2q21nnLHxCLiVkrtVEpFsyW2ERJRSu3QWucOd9ZTlVLn7pTYRsgZrXWJHRfZkM8VkYPMPDrTp661oO/XQ4icOonoFT90oAsQAef7YNxbDGf5XLgql8EommQ3qQ5mfoyITg8oQGs9VUTqM8lVWyuCuz5C35FfAJHBl48Irocr4FnzJozCCRYRRLSImS9aBGitPSJygpmnpw8K19Wip2Y7JNw7OHGmjlw3vOvehatiaaaIs0Q0n5l7AYATDhF5L5M89N2X6N6+adjkACC9IfQ3/GmxM/MsEdmcFBpXVSoi55jZSDjCdbXo3r7JNrmjuATOhxbBGF8EEEG1tqC/4SiizReSMTkrnoG3ej1Alm0GrXWUiMqY+SIBgFJqDzOvTgSoay24VfU8pC9sGmiML0Je9Xo45823FdZ/8hi6d26Fa3EF8taus41JE7HbMIwqEhGf1rqNmXMSzmDNGwj9fMw0YETZTPi21YC8XkuydEgoCHJ7Bo2JCwgRUSGLyIp0cun1w1W2C64HO5LBPHIU8rfsHJIcQFbkAMDMbgDLWWK1PTWD9n2AoeFe2gLPyssgp8DzylqwryCrxMOBiCxxIHawpIydvyWfnWVdcBTlwVm57K6Tx1HuQOxUSwkINpkijCkLAIdjwAyV24JZs21c6ULFdFOuYkbqSI0h0mF6pVzbEn5HaO2yVFEf2wX+X+iPWss4I9ZMpDBijOlVQhdwt+BxWYpSwIFYJzMqYaG8GZDO9mREW1cTxuooRrD9Pjj8jv1vd6lDo+pzcwkf57MI8DOAxnQLFTyafD7QNxHPtRaj9vLvtiSD4USzstimjjcyTY0c7+FSAsatQgQO7Oh5AJu75yIMA5+c/QY3w11Zk/eEBd8fj5hs94xmFGasABEdZgD7tdbJtaLcyfjMswE/hCcnAzvDAVT/sQ2B/u4hySMK2PJjHzqD5g33RLn5E8ZLcS3Hu9dv052rZq2B25FjGvD3LT9ePPg2jrT+NSD5ha4reHX/PjT4+032kR7CU3Mse+hrIupJHMdTRKSJObXTDlw5go3HamyJJucXYWHhHEzKKwQR4XrvTZy63oTGG+chEBjhErjbXwdFY+V787M5WFya+v5a60j8OG5OfhSl1A5mfiudaO/5n1Bz+qsBZzwYSHmR2/4aXp5XjtWPOE0+rfUHhmFsANJaMhFxa62PM/PM9OBD/9Rja8OnCEWH1xUZZKCq7AVUzXo6k7yRmRcQUdgkIO4sEZGjzGyqRm2hG/i4cS/qrtZDD9WUApg3dgaqZ7+EaQWmYwZa63ZmXkRE/oTNUhlEZLbW+lCmCAC4FuxA3dV6NLSfRXPgKm71BSAC+Fxe3OudgNljpqFy4kKUFtxnEaW1bieix5m50eK0CS5RSp25ixeT0yJSPCRxhohcpdSHSqnIfyDuV0q9LyI5QzMOvhpfKKWCwyAOKqV2aa3vHyq/tWceWIgXwHIxX899cXcAgB/x6zkR1RJRTzZ5/wXdyH6Xp9stNgAAAABJRU5ErkJggg=="});
-            const WorkshopGlyph=({name,size=18})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{name==='card'?<><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18m-9 4h6m-6 3h4"/><circle cx="7.5" cy="14" r="1.5"/></>:name==='user'?<><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></>:name==='star'?<path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3L2.8 9.7l6.4-.9L12 3Z"/>:name==='link'?<><path d="m10 13 4-4m-6 5-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m5 5 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(0 1) scale(.95)"/></>:name==='check'?<path d="m5 12 4 4 10-10"/>:name==='search'?<><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></>:name==='chevron'?<path d="m6 9 6 6 6-6"/>:<><path d="M7 17 17 7m-8 0h8v8"/></>}</svg>;
+            const WorkshopGlyph=({name,size=18})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{name==='card'?<><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18m-9 4h6m-6 3h4"/><circle cx="7.5" cy="14" r="1.5"/></>:name==='user'?<><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></>:name==='star'?<path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3L2.8 9.7l6.4-.9L12 3Z"/>:name==='link'?<><path d="m10 13 4-4m-6 5-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m5 5 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(0 1) scale(.95)"/></>:name==='check'?<path d="m5 12 4 4 10-10"/>:name==='search'?<><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></>:name==='edit'?<><path d="m13.5 6.5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/><path d="M12 20h8"/></>:name==='plus'?<path d="M12 5v14M5 12h14"/>:name==='chevron'?<path d="m6 9 6 6 6-6"/>:<><path d="M7 17 17 7m-8 0h8v8"/></>}</svg>;
             const activityDate = timestamp => new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(timestamp));
             const activityInfo = event => {
                 const description=String(event?.description||event?.type||'Evento');
@@ -668,6 +668,11 @@ const App = ({cloud}) => {
                 }
             },[templatePreview]);
             const [templateCategory, setTemplateCategory] = useState('all');
+            const [templateGroup,setTemplateGroup] = useState('all');
+            const [templateTheme,setTemplateTheme] = useState('all');
+            const [templateOrder,setTemplateOrder] = useState('recent');
+            const [templatePage,setTemplatePage] = useState(1);
+            const [templateLastSavedId,setTemplateLastSavedId] = useState('');
             const [clientSaveBusy, setClientSaveBusy] = useState(false);
             const clientSaveLock = useRef(false);
             const openInventory = (status='all', activity='all', search='') => {
@@ -2794,8 +2799,22 @@ const resetTestInventory = async () => {
 
             // 5. TEMPLATES LIBRARY VIEW (DUPLEX ANVERSO / REVERSO)
             const TemplatesView = () => {
-                const visibleTemplates=templates.filter(tpl=>(templateCategory==='all'||tpl.category===templateCategory)
-                    &&String(tpl.name||'').toLowerCase().includes(templateSearch.trim().toLowerCase()));
+                const library=window.TocaquiTemplateLibrary;
+                const visibleTemplates=library.matchTemplates(templates,{group:templateGroup,format:templateCategory,theme:templateTheme,search:templateSearch,order:templateOrder,savedId:templateLastSavedId});
+                const pageInfo=library.pageOf(visibleTemplates,templatePage,window.innerWidth<=680?6:8);
+                const groups=library.GROUPS.filter(([key])=>key==='all'||key!=='other'||templates.some(t=>library.groupFor(t)==='other'));
+                const groupCount=key=>key==='all'?templates.length:templates.filter(t=>library.groupFor(t)===key).length;
+                const groupTemplates=templates.filter(t=>templateGroup==='all'||library.groupFor(t)===templateGroup);
+                const themeOptions=[['all','Todos los temas'],...library.THEMES.map(([key,label])=>[key,label+' · '+groupTemplates.filter(t=>library.themeFor(t)===key).length]).filter(([key])=>groupTemplates.some(t=>library.themeFor(t)===key))];
+                const formatOptions=[['all','Todos los formatos'],...Object.entries(library.FORMATS).filter(([id,f])=>f.group===templateGroup).map(([id,f])=>[id,f.label+' · '+templates.filter(t=>t.category===id).length])];
+                const resetFilters=()=>{setTemplateGroup('all');setTemplateCategory('all');setTemplateTheme('all');setTemplateSearch('');setTemplatePage(1);};
+                const chooseGroup=key=>{setTemplateGroup(key);setTemplateCategory('all');setTemplateTheme('all');setTemplatePage(1)};
+                const goPage=value=>{setTemplatePage(value);requestAnimationFrame(()=>document.getElementById('tq-library-results')?.scrollIntoView({block:'start',behavior:'auto'}))};
+                const pager=(bottom=false)=>pageInfo.pages>1&&<nav className={'tq-library-pager'+(bottom?' tq-library-pager-bottom':'')} aria-label={bottom?'Páginas de plantillas al final':'Páginas de plantillas'}>
+                    <button type="button" aria-label="Página anterior" disabled={pageInfo.page===1} onClick={()=>goPage(pageInfo.page-1)}><i className="fa-solid fa-chevron-left" aria-hidden="true"/></button>
+                    <span>{pageInfo.page} de {pageInfo.pages}</span>
+                    <button type="button" aria-label="Página siguiente" disabled={pageInfo.page===pageInfo.pages} onClick={()=>goPage(pageInfo.page+1)}><i className="fa-solid fa-chevron-right" aria-hidden="true"/></button>
+                </nav>;
                 const form = templateDraft;
                 const setForm = setTemplateDraft;
                 const templateImageSize =
@@ -2847,6 +2866,7 @@ const resetTestInventory = async () => {
                             : [...current,saved];
                         last.current={...last.current,templates:confirmed};
                         setTemplates(confirmed);
+                        resetFilters();setTemplateOrder('recent');setTemplateLastSavedId(saved.id);
                         setTemplateDraft({name:'',category:'pvc-horizontal',frontBg:'',backBg:'',frontName:'',backName:''});
                         setTemplateModal({open:false,isEditing:false,data:null});
                         showToast(editing?'Plantilla actualizada.':'Plantilla guardada.','success');
@@ -2906,62 +2926,8 @@ const resetTestInventory = async () => {
                     });
                 };
 
-                return (
-                    <div className="space-y-6">
-                        <BackToDashboardButton />
-
-                        <div className="flex justify-between items-center tq-library-heading">
-                            <div>
-                                <h1 className="text-2xl font-bold text-white tracking-tight">Biblioteca de Plantillas Guardadas</h1>
-                                <p className="text-slate-400 text-sm mt-1">Catálogo de diseños reutilizables para imprimir nuevos lotes sin volver a cargar fotografías. Cada plantilla conserva su formato y las caras correspondientes.</p>
-                            </div>
-                            <button onClick={() => { setTemplateDraft({name:'',category:'pvc-horizontal',frontBg:'',backBg:'',frontName:'',backName:''}); setTemplateModal({ open:true, isEditing:false, data:null }); }} className="bg-purple-600 hover:bg-purple-500 text-white px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-lg shadow-purple-600/25">
-                                <i className="fa-solid fa-plus"></i> Nueva Plantilla
-                            </button>
-                        </div>
-
-                        <div className="premium-toolbar">
-                            <input className="glass-input" aria-label="Buscar plantillas" placeholder="Buscar plantillas" value={templateSearch} onChange={event=>setTemplateSearch(event.target.value)}/>
-                            <InternalSelect label="Categoría de plantilla" value={templateCategory} onChange={setTemplateCategory} options={[["all","Todas las categorías"],...[...new Set(templates.map(tpl=>tpl.category).filter(Boolean))].sort().map(category=>[category,productDisplayLabel(category)])]} />
-                        </div>
-                        <div className="tq-library-table">
-                            {!visibleTemplates.length && <p role="status" className="premium-panel text-sm text-slate-400 col-span-full">No hay plantillas con estos filtros.</p>}
-                            {visibleTemplates.map(tpl => (
-                                <div key={tpl.id} className={"tq-library-row glass-panel"+(isSingleFaceFormat(tpl.category)?" tq-library-single":"")}>
-                                    <div className="flex justify-between items-start gap-2">
-                                        <button type="button" onClick={()=>setTemplatePreview(tpl)} className="font-bold text-white text-sm text-left hover:text-blue-300">{tpl.name}</button>
-                                        <div className="flex items-center gap-1.5"><span className="text-[9px] rounded-full border border-emerald-500/20 bg-emerald-500/10 text-emerald-300 px-2 py-0.5"><i className="fa-solid fa-cloud mr-1"></i>Nube</span><span className="text-[10px] font-mono bg-purple-500/10 text-purple-400 border border-purple-500/20 px-2 py-0.5 rounded">{productDisplayLabel(tpl.category)}</span></div>
-                                    </div>
-
-                                    {/* Preview Boxes Dual · imagen completa, sin recorte */}
-                                    <div className={isSingleFaceFormat(tpl.category)?"grid grid-cols-1 gap-2":"grid grid-cols-2 gap-2"}>
-                                        <div className="h-32 rounded-lg bg-slate-950 border border-slate-800 relative overflow-hidden flex items-center justify-center p-2">
-                                            {tpl.frontBg
-                                                ? <img src={tpl.frontBg} alt={'Anverso de '+tpl.name} loading="lazy" decoding="async" className="max-w-full max-h-full w-auto h-auto object-contain" style={{imageOrientation:'from-image'}} />
-                                                : <div className="absolute inset-0 bg-gradient-to-br from-blue-900 to-slate-950"></div>}
-                                            <span className="absolute top-2 left-2 text-[8px] font-bold uppercase bg-black/70 text-white px-1.5 py-0.5 rounded">Anverso</span>
-                                        </div>
-                                        {!isSingleFaceFormat(tpl.category)&&<div className="h-32 rounded-lg bg-slate-950 border border-slate-800 relative overflow-hidden flex items-center justify-center p-2">
-                                            {tpl.backBg
-                                                ? <img src={tpl.backBg} alt={'Reverso de '+tpl.name} loading="lazy" decoding="async" className="max-w-full max-h-full w-auto h-auto object-contain" style={{imageOrientation:'from-image'}} />
-                                                : <div className="absolute inset-0 bg-gradient-to-br from-slate-900 to-indigo-950"></div>}
-                                            <span className="absolute top-2 left-2 text-[8px] font-bold uppercase bg-black/70 text-white px-1.5 py-0.5 rounded">Reverso</span>
-                                        </div>}
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <button type="button" onClick={()=>setTemplatePreview(tpl)} className="premium-toggle rounded-xl py-2 text-xs font-semibold">Previsualizar</button>
-                                        <button type="button" onClick={()=>openTemplateEditor(tpl,true)} className="premium-toggle rounded-xl py-2 text-xs font-semibold">Duplicar</button>
-                                        <button type="button" onClick={()=>openTemplateEditor(tpl)} className="py-2.5 rounded-xl border border-blue-500/25 bg-blue-500/10 text-blue-200 text-xs font-semibold hover:bg-blue-500/15">
-                                            <i className="fa-solid fa-pen-to-square mr-1.5"></i>Editar
-                                        </button>
-                                        <button type="button" onClick={()=>deleteTemplate(tpl)} className="py-2.5 rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-200 text-xs font-semibold hover:bg-rose-500/15">
-                                            <i className="fa-solid fa-trash-can mr-1.5"></i>Eliminar
-                                        </button>
-                                    </div>
-
-                                    <button
-                                        onClick={() => {
+                const applyTemplate=tpl=>{
+                    setTemplatePreview(null);
                                             // The library is the source of truth for both design and physical format.
                                             // Never let a previous PVC/other-format lot override this explicit choice.
                                             const compatibleCards=qrs.filter(card=>(card.productType||'pvc-horizontal')===tpl.category);
@@ -2984,19 +2950,75 @@ const resetTestInventory = async () => {
                                             }));
                                             setAdminTab('print');
                                             showToast(`Plantilla "${tpl.name}" seleccionada.${batchId?' Elige los TAG para imprimir.':' Crea o elige un lote del mismo formato.'}`+(printComposition.length?' Se inició una nueva composición de impresión.':''), 'info');
-                                        }}
-                                        className="w-full py-2 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-xs font-semibold rounded-xl"
-                                    >
-                                        <i className="fa-solid fa-arrow-up-right-from-square mr-1"></i> Aplicar diseño al Estudio A4
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
+                };
+                const createTemplate=()=>{
+                    const initial=templateCategory!=='all'&&library.FORMATS[templateCategory]?templateCategory:({pvc:'pvc-horizontal',signs:'10x15',plaques:'plaque-10x10',magnets:'magnet-horizontal'}[templateGroup]||'pvc-horizontal');
+                    setTemplateDraft({name:'',category:initial,frontBg:'',backBg:'',frontName:'',backName:''});
+                    setTemplateModal({open:true,isEditing:false,data:null});
+                };
+                const hasFilters=templateGroup!=='all'||templateCategory!=='all'||templateTheme!=='all'||!!templateSearch.trim();
+                return (
+                    <div className="tq-library-page">
+                        <BackToDashboardButton />
+                        <header className="tq-library-heading">
+                            <div className="tq-library-heading-copy">
+                                <p className="tq-library-eyebrow">ESTUDIO · DISEÑOS</p>
+                                <h1 className="font-bold text-white">Biblioteca de Plantillas Guardadas</h1>
+                                <p>Encuentra un diseño por imagen, formato o tema.</p>
+                            </div>
+                            <button type="button" aria-label="Nueva Plantilla" onClick={createTemplate} className="tq-library-create"><WorkshopGlyph name="plus" size={17}/><span className="tq-library-new-long">Nueva plantilla</span><span className="tq-library-new-short">Nueva</span></button>
+                        </header>
+                        <section className="tq-library-filters" aria-label="Filtrar la biblioteca">
+                            <div className="tq-library-search">
+                                <WorkshopGlyph name="search" size={18}/>
+                                <input className="glass-input" aria-label="Buscar plantillas" placeholder="Google, Wi-Fi, 10×10…" value={templateSearch} onChange={event=>{setTemplateSearch(event.target.value);setTemplatePage(1)}}/>
+                                {templateSearch&&<button type="button" aria-label="Limpiar búsqueda" onClick={()=>{setTemplateSearch('');setTemplatePage(1)}}><i className="fa-solid fa-xmark" aria-hidden="true"/></button>}
+                            </div>
+                            <div className="tq-library-groups" role="group" aria-label="Formatos de plantilla">
+                                {groups.map(([key,label])=><button key={key} type="button" aria-pressed={templateGroup===key} onClick={()=>chooseGroup(key)}><span>{label}</span><b>{groupCount(key)}</b></button>)}
+                            </div>
+                            <div className="tq-library-selects">
+                                {formatOptions.length>2&&<InternalSelect label="Formato exacto" value={templateCategory} onChange={value=>{setTemplateCategory(value);setTemplatePage(1)}} options={formatOptions}/>}
+                                <InternalSelect label="Tema del diseño" value={templateTheme} onChange={value=>{setTemplateTheme(value);setTemplatePage(1)}} options={themeOptions}/>
+                                <InternalSelect label="Orden de diseños" value={templateOrder} onChange={value=>{setTemplateOrder(value);setTemplatePage(1)}} options={[["recent","Más recientes"],["name","Nombre A–Z"]]}/>
+                            </div>
+                        </section>
+                        <section className="tq-library-results" id="tq-library-results" aria-label="Diseños guardados">
+                            <div className="tq-library-results-head">
+                                <div><h2>{library.GROUPS.find(g=>g[0]===templateGroup)?.[1]||'Diseños'}</h2>
+                                <p aria-live="polite">{pageInfo.total?('Mostrando '+pageInfo.start+'–'+pageInfo.end+' de '+pageInfo.total+' diseños'):'0 diseños'}{hasFilters?' · filtrados':''}</p></div>
+                                {pager()}
+                                {hasFilters&&<button className="tq-library-clear" type="button" onClick={resetFilters}>Limpiar filtros</button>}
+                            </div>
+                            {!pageInfo.items.length&&<div role="status" className="tq-library-empty"><WorkshopGlyph name="search" size={28}/><h3>No hay plantillas con estos filtros</h3><p>Prueba otro tema, formato o una palabra más corta.</p><button type="button" onClick={resetFilters}>Mostrar todas</button></div>}
+                            <div className="tq-library-table tq-library-grid">
+                                {pageInfo.items.map(tpl=>{
+                                    const one=isSingleFaceFormat(tpl.category),format=library.formatFor(tpl),thumbnail=tpl.frontBg||(!one?tpl.backBg:'');
+                                    return <article key={tpl.id} className={"tq-library-row tq-library-card glass-panel"+(one?" tq-library-single":"")}>
+                                        <button type="button" aria-label="Previsualizar" title={'Previsualizar '+tpl.name} onClick={()=>setTemplatePreview(tpl)} className="tq-library-thumb">
+                                            {thumbnail?<img src={thumbnail} alt={(tpl.frontBg?'Anverso':'Reverso')+' de '+tpl.name} loading="lazy" decoding="async" style={{imageOrientation:'from-image'}}/>:<span className="tq-library-noimage"><WorkshopGlyph name="card" size={26}/>Sin imagen</span>}
+                                            <span className="tq-library-faces">{one?'1 cara':'2 caras'}</span>
+                                            <span className="tq-library-view"><WorkshopGlyph name="search" size={12}/> Ver</span>
+                                        </button>
+                                        <section className="tq-library-card-meta">
+                                            <h3 title={tpl.name}>{tpl.name||'Sin nombre'}</h3>
+                                            <p>{format.label}</p>
+                                            {tpl.id===templateLastSavedId?<span className="tq-library-new">Recién guardada</span>:<small>{library.themeLabel(tpl)}</small>}
+                                        </section>
+                                        <footer className="tq-library-card-actions">
+                                            <button type="button" aria-label="Aplicar diseño al Estudio A4" title="Aplicar diseño al Estudio A4" onClick={()=>applyTemplate(tpl)} className="tq-library-use"><WorkshopGlyph name="arrow" size={15}/> Usar</button>
+                                            <button type="button" aria-label="Editar" title="Editar plantilla" onClick={()=>openTemplateEditor(tpl)} className="tq-library-edit"><WorkshopGlyph name="edit" size={17}/></button>
+                                        </footer>
+                                    </article>;
+                                })}
+                            </div>
+                            {pager(true)}
+                        </section>
 
                         {templatePreview && (
                             <dialog ref={templatePreviewDialog} onClose={()=>setTemplatePreview(null)} aria-label={'Vista previa de '+templatePreview.name} className="premium-preview">
                                 <header className="flex justify-between items-start gap-3">
-                                    <h2 className="font-bold text-white">{templatePreview.name}</h2>
+                                    <div className="min-w-0"><h2 className="font-bold text-white">{templatePreview.name}</h2><p className="text-xs text-slate-400 mt-1">{productDisplayLabel(templatePreview.category)} · {isSingleFaceFormat(templatePreview.category)?'Una cara':'Dos caras'} · {library.themeLabel(templatePreview)}</p></div>
                                     <form method="dialog"><button className="premium-toggle rounded-lg px-3 py-1 text-sm" autoFocus>Cerrar</button></form>
                                 </header>
                                 <div className={isSingleFaceFormat(templatePreview.category)?"grid grid-cols-1 gap-3 mt-4":"grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4"}>
@@ -3006,6 +3028,12 @@ const resetTestInventory = async () => {
                                             {src ? <img src={src} alt={label+' de '+templatePreview.name} /> : <p className="p-4 text-sm text-slate-400">Sin imagen</p>}
                                         </figure>
                                     )}
+                                </div>
+                                <div className="tq-library-detail-actions">
+                                    <button type="button" className="tq-library-use" onClick={()=>applyTemplate(templatePreview)}><WorkshopGlyph name="arrow" size={16}/> Aplicar diseño al Estudio A4</button>
+                                    <button type="button" onClick={()=>{const tpl=templatePreview;setTemplatePreview(null);openTemplateEditor(tpl)}}><i className="fa-solid fa-pen-to-square" aria-hidden="true"/> Editar</button>
+                                    <button type="button" onClick={()=>{const tpl=templatePreview;setTemplatePreview(null);openTemplateEditor(tpl,true)}}><i className="fa-solid fa-copy" aria-hidden="true"/> Duplicar</button>
+                                    <button type="button" className="tq-library-delete" onClick={()=>{const tpl=templatePreview;setTemplatePreview(null);deleteTemplate(tpl)}}><i className="fa-solid fa-trash-can" aria-hidden="true"/> Eliminar</button>
                                 </div>
                             </dialog>
                         )}
@@ -3022,7 +3050,7 @@ const resetTestInventory = async () => {
                                         
                                         <div>
                                             <label className="block text-xs text-slate-300 mb-1">Formato de la plantilla</label>
-                                            <div className="grid grid-cols-3 gap-2">
+                                            <div className="tq-library-format-options">
                                                 {[
                                                     ['pvc-horizontal','PVC horizontal'],
                                                     ['pvc-vertical','PVC vertical'],
@@ -3031,13 +3059,13 @@ const resetTestInventory = async () => {
                                                     ['magnet-horizontal','Imán 6×4'],
                                                     ['magnet-square','Imán 5×5']
                                                 ].map(([value,label])=>(
-                                                    <button key={value} type="button" disabled={templateSaving||templateImageBusy.front||templateImageBusy.back} onClick={()=>setForm(prev=>prev.category===value?prev:{...prev,category:value})} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${form.category===value?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700 bg-slate-900 text-slate-400'}`}>{label}</button>
+                                                    <button key={value} type="button" disabled={templateSaving||templateImageBusy.front||templateImageBusy.back} aria-pressed={form.category===value} onClick={()=>setForm(prev=>prev.category===value?prev:{...prev,category:value})} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${form.category===value?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700 bg-slate-900 text-slate-400'}`}>{label}</button>
                                                 ))}
                                             </div>
                                             <p className="text-[11px] text-slate-500 mt-1">Puedes cambiar el formato sin perder la imagen. Se guarda completa y se adapta al imprimir.</p>
                                         </div>
                                         <div>
-                                            <label className="block text-xs text-slate-300 mb-1">Anverso (Imagen Frente)</label>
+                                            <label className="block text-xs text-slate-300 mb-1">Anverso · imagen principal</label>
                                             <input type="file" accept="image/*" onChange={async (e) => {
                                                 const file = e.target.files[0];
                                                 if (!file) return;
@@ -3061,7 +3089,7 @@ const resetTestInventory = async () => {
                                         </div>
 
                                         {!isSingleFaceFormat(form.category)&&<div>
-                                            <label className="block text-xs text-slate-300 mb-1">Reverso (Imagen Atrás)</label>
+                                            <label className="block text-xs text-slate-300 mb-1">Reverso · imagen posterior</label>
                                             <input type="file" accept="image/*" onChange={async (e) => {
                                                 const file = e.target.files[0];
                                                 if (!file) return;

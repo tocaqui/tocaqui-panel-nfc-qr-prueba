@@ -342,6 +342,8 @@ test('every library format opens its exact design, not a prior filter, without w
  const {page,nav}=await fixture(t,390,'dark',false,false,0,cards,templates);
  for(const [i,[category,label]] of formats.entries()){
   await nav('Biblioteca Plantillas');
+  // The library intentionally paginates mobile results; find the exact design across all pages.
+  await page.getByRole('textbox',{name:'Buscar plantillas'}).fill('Diseño exacto '+i);
   await page.locator('.tq-library-row').filter({hasText:'Diseño exacto '+i}).getByRole('button',{name:/Aplicar diseño al Estudio A4/}).click();
   const button=page.getByRole('button',{name:new RegExp('^'+label.replaceAll(' ','\\s*'))}).first();
   // The format controls are the only selected physical format buttons.
@@ -677,4 +679,37 @@ test('private delivery code is only prepared after independent physical readings
  await dlg.getByRole('button',{name:'Cerrar',exact:true}).click();
  assert.equal(await dlg.count(),0);
  assert.deepEqual(events,['adminStatus','prepare']);
+});
+
+test('template library browses bounded visual pages, format folders and inferred themes without any writes',async t=>{
+ const formats=['pvc-horizontal','pvc-vertical','10x15','plaque-8x8','plaque-10x10','plaque-12x12','magnet-horizontal','magnet-square'];
+ const subject=['Google Reseñas','Carta digital','Wi-Fi invitados','Paga aquí','Presentación','Agenda de citas','Instagram','Fidelización'];
+ const colored=['#254477','#184f46','#20445a','#533666','#3d3456','#614139','#156f80','#253142'];
+ const artwork=(title,i)=>'data:image/svg+xml;base64,'+Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="240"><rect width="220" height="240" rx="18" fill="'+colored[i%8]+'"/><circle cx="110" cy="43" r="24" fill="#d5eaff" opacity=".85"/><text x="110" y="92" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="white">'+title+'</text><rect x="70" y="118" width="80" height="80" rx="8" fill="#dce7f2"/><text x="110" y="219" text-anchor="middle" font-family="sans-serif" font-size="10" fill="white">TOCAQUI</text></svg>').toString('base64');
+ const many=Array.from({length:32},(_,i)=>({id:'design-'+i,category:formats[i%8],name:subject[i%8]+' · Modelo '+String(i+1).padStart(2,'0'),updatedAt:Date.now()+i,frontBg:artwork(subject[i%8],i),backBg:artwork('Contacto',i)}));
+ const {page,nav,payloads}=await fixture(t,390,'dark',false,false,0,cards,many);
+ await nav('Biblioteca Plantillas');
+ const grid=page.locator('.tq-library-grid'),rows=grid.locator('.tq-library-row');await rows.first().waitFor();
+ assert.equal(await rows.count(),6);assert.match(await rows.first().innerText(),/Modelo 32/);
+ assert.equal(await grid.locator('img').count(),6);
+ const dims=await grid.evaluate(e=>({columns:getComputedStyle(e).gridTemplateColumns.split(' ').length,overflow:document.documentElement.scrollWidth-innerWidth}));
+ assert.equal(dims.columns,2);assert.ok(dims.overflow<=1);
+ if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/library-390.png',fullPage:true});
+ await page.getByRole('button',{name:'Página siguiente',exact:true}).first().click();
+ assert.match(await rows.first().innerText(),/Modelo 26/);
+ await page.getByRole('group',{name:'Formatos de plantilla'}).getByRole('button',{name:/Placas/}).click();
+ assert.equal(await rows.count(),6);assert.ok(await rows.evaluateAll(es=>es.every(e=>e.innerText.includes('Placa'))));
+ await page.getByRole('button',{name:'Formato exacto'}).click();
+ const f=page.getByRole('dialog',{name:'Formato exacto'});await f.getByRole('button',{name:/Placa 10 × 10/}).click();
+ assert.equal(await rows.count(),4);
+ await page.getByRole('button',{name:'Tema del diseño'}).click();await page.getByRole('dialog',{name:'Tema del diseño'}).getByRole('button',{name:/Presentación/}).click();
+ assert.equal(await rows.count(),4);
+ await page.getByRole('textbox',{name:'Buscar plantillas'}).fill('10 x 10 presentacion');
+ assert.equal(await rows.count(),4);
+ await page.getByRole('button',{name:'Limpiar filtros',exact:true}).click();assert.equal(await rows.count(),6);
+ await page.getByRole('textbox',{name:'Buscar plantillas'}).fill('wifi');assert.equal(await rows.count(),4);
+ await rows.first().getByRole('button',{name:'Previsualizar',exact:true}).click();
+ const preview=page.getByRole('dialog',{name:/Vista previa de Wi-Fi/});await preview.getByText('Anverso',{exact:true}).waitFor();assert.equal(await preview.getByText('Reverso',{exact:true}).count(),0);
+ await preview.getByRole('button',{name:'Duplicar',exact:true}).click();const editor=page.getByRole('dialog',{name:'Nueva plantilla'});await editor.getByPlaceholder(/Nombre de la Plantilla/).waitFor();assert.match(await editor.getByPlaceholder(/Nombre de la Plantilla/).inputValue(),/^Copia de/);await editor.getByRole('button',{name:'Cerrar'}).click();
+ assert.equal(await rows.count(),4);assert.ok(!payloads.some(p=>['saveOne','delete','patchCard','markCardsExposed'].includes(p.action)));
 });
