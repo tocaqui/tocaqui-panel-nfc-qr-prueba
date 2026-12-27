@@ -277,3 +277,7 @@ main.tocaqui-app-main{padding:20px clamp(14px,2.7vw,36px) 42px!important;overflo
  @media(min-width:640px) and (max-width:1199px){.tocaqui-dashboard .dashboard-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
  @media(min-width:1200px){.tocaqui-dashboard .dashboard-actions{grid-template-columns:repeat(5,minmax(0,1fr))}}
 }
+
+@media screen{.tq-folder-actions .tq-row-personal{display:flex;align-items:center;justify-content:center;gap:5px;background:#1b4265;color:#d8ecff;grid-column:1/-1;min-height:44px!important}.studio-personal-claim{color:var(--studio-text);background:var(--studio-surface);min-width:0}.studio-personal-claim input{font-size:16px!important}.studio-personal-claim button{min-height:44px}.studio-personal-claim .tq-dialog-close{width:44px;flex:none}.studio-claim-secret{border:1px solid var(--studio-line);background:var(--studio-raised);padding:14px;border-radius:12px}}
+
+@media screen{.studio-claim-secret strong{font-size:clamp(12px,3.25vw,17px)!important;word-break:normal!important;overflow-wrap:normal;letter-spacing:0}.studio-claim-secret .studio-secondary{padding:9px 12px;border:1px solid var(--studio-line);border-radius:10px;background:var(--studio-surface);font-size:13px;font-weight:700}.studio-claim-secret .studio-primary{min-width:105px;flex:1}.studio-claim-secret .studio-secondary{min-width:130px;flex:1}}

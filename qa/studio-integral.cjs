@@ -618,3 +618,36 @@ test('Inicio uses consistent local line icons without stacked decorative glyphs'
  assert.equal(await page.locator('.tq-mobile-nav .studio-line-icon').count(),5);
  if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/home-icons-390.png',fullPage:true});
 });
+
+test('private delivery code is only prepared after independent physical readings and can be closed internally',async t=>{
+ const {page,nav}=await fixture(t,390,'dark');const events=[];let prepared=false;
+ const {validateRequest}=await import('../supabase/functions/tocaqui-personal-card/contract.mjs');
+ await page.route('**/functions/v1/tocaqui-personal-card',async r=>{
+  if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'https://workshop.test','access-control-allow-headers':'content-type,apikey'}});
+  const p=r.request().postDataJSON();events.push(p.action);
+  let result;try{const v=validateRequest(p);assert.equal(v.tag,'TAG-DEMO02');assert.equal(v.secret,'b'.repeat(64));
+   if(v.action==='adminStatus')result={ok:true,state:prepared?'prepared':'none'};
+   else if(v.action==='prepare'){prepared=true;result={ok:true,state:'prepared',code:'a'.repeat(24),expires:'2027-03-27T00:00:00Z'};}
+   else throw Error('Unexpected '+v.action);
+  }catch(e){return r.fulfill({status:400,json:{ok:false,error:e.message}})}
+  return r.fulfill({json:result,headers:{'access-control-allow-origin':'https://workshop.test'}});
+ });
+ await nav('Gestión de Tarjetas');
+ const folder=page.locator('.tq-card-folder').filter({hasText:'Lote pruebas'});await folder.locator('summary').click();
+ const row=folder.locator('.tq-folder-card').filter({hasText:'Local Beta'});await row.locator('.tq-folder-card-row').click();
+ await row.getByRole('button',{name:'Entrega personal'}).click();
+ const dlg=page.getByRole('dialog',{name:'Entrega de tarjeta personal'});await dlg.getByText('Sin código de entrega').waitFor();
+ assert.equal(await dlg.getByRole('button',{name:'Generar código privado'}).isEnabled(),false);
+ await dlg.getByLabel('URL leída del QR').fill('https://go.tocaqui.store/t/?tag=TAG-DEMO02');
+ await dlg.getByLabel('URL leída del NFC').fill('https://go.tocaqui.store/t/?tag=TAG-DEMO01');
+ await dlg.getByRole('button',{name:'Generar código privado'}).click();
+ await dlg.getByRole('status').waitFor();assert.equal(prepared,false);
+ await dlg.getByLabel('URL leída del NFC').fill('https://go.tocaqui.store/t/?tag=TAG-DEMO02');
+ await dlg.getByRole('button',{name:'Generar código privado'}).click();
+ await dlg.getByText('AAAA-AAAA-AAAA-AAAA-AAAA-AAAA',{exact:true}).waitFor();
+ const rect=await dlg.boundingBox();assert.ok(rect.width<=390&&rect.x>=0);
+ if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/personal-admin.png'});
+ await dlg.getByRole('button',{name:'Cerrar',exact:true}).click();
+ assert.equal(await dlg.count(),0);
+ assert.deepEqual(events,['adminStatus','prepare','prepare']);
+});
