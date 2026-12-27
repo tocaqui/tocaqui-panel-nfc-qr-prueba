@@ -91,3 +91,101 @@
 .tqv78-card .tqv78-social-buttons .tq-brand-icon{width:23px;height:23px;object-fit:contain}
 .tqv78-card .tqv78-gallery-demo .tqv78-icon{width:34px;height:34px}
 .tqv78-card .tqv78-visual-symbol .tqv78-icon{width:70px;height:70px}
+
+/* BARBERÍA V93 · editorial charcoal, petrol and bronze, scoped to this rubro.
+ * Real profile fields and the existing booking action remain shared. */
+.tqv78-card.tq-barber{
+ --tqv78-accent:#d9b98e;--tqv78-second:#6c9b95;--bb-bronze:#e0c198;--bb-muted:#adbfbb;--bb-line:#344b4b;
+ width:100%;max-width:680px;margin:0 auto;padding:clamp(17px,5.5vw,32px);
+ min-height:100%;isolation:isolate;overflow:hidden;
+ background:radial-gradient(ellipse 95% 36% at 50% 12%,#284344 0%,#1a2a2c 48%,transparent 100%),linear-gradient(165deg,#172225,#10191c 72%,#111c20);
+ border:1px solid #344b4b;border-radius:22px;color:#f5efe5;
+}
+body.identity-public .tqv78-card.tq-barber{border:0;border-radius:0;max-width:680px;min-height:100dvh}
+.tqv78-card.tq-barber .tqv78-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:15px;border-bottom:1px solid var(--bb-line);margin-bottom:0;gap:9px}
+.tqv78-card.tq-barber .tqv78-brand img{width:clamp(104px,32vw,160px);max-width:100%;height:auto}
+.tqv78-card.tq-barber .tqv78-head-tools{gap:6px;flex-shrink:0}
+.tqv78-card.tq-barber .tqv78-head-tools button{width:38px;height:38px;border-radius:50%;border:1px solid #4b6665;background:#1a292c;box-shadow:none;flex-shrink:0}
+.tqv78-card.tq-barber .tqv78-head-tools .tqv78-icon{width:19px;height:19px;color:#e7c9a4}
+.tqv78-card.tq-barber .tqv78-demo-warning{border:0;border-radius:0;background:transparent;color:#b6c9c2;padding:0 0 10px;margin:0;font-size:9px;letter-spacing:.09em;text-align:left}
+.tqv78-card.tq-barber .tq-barber-hero{text-align:center;display:flex;flex-direction:column;align-items:center;padding:24px 0 18px}
+.tqv78-card.tq-barber .tq-barber-avatar{
+ width:clamp(124px,35vw,156px);height:clamp(124px,35vw,156px);
+ border:3px solid #d0b28a;border-radius:50%;box-shadow:0 0 0 6px #dfc19517,0 14px 30px #090f1399;
+ background:radial-gradient(circle at top,#39585b,#13282a);overflow:hidden;flex:none;
+}
+.tqv78-card.tq-barber .tq-barber-avatar .tqv78-initial{color:#f0d4b2;font-family:Georgia,serif;font-size:50px;font-weight:700}
+.tqv78-card.tq-barber .tq-barber-kicker{color:#d9b98e;text-transform:uppercase;font-size:10px;font-weight:800;letter-spacing:.17em;margin:18px 0 5px}
+.tqv78-card.tq-barber .tq-barber-hero h1{color:#f9f3e9;font-family:Georgia,'Times New Roman',serif;font-size:clamp(28px,7.4vw,43px);line-height:1.1;letter-spacing:-.035em;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+.tqv78-card.tq-barber .tq-barber-headline{font-size:clamp(13px,3.5vw,16px);color:#bfcfca;margin:6px 0 0;max-width:100%;overflow-wrap:anywhere}
+.tqv78-card.tq-barber .tq-barber-company{font-size:13px;color:var(--bb-bronze);margin-top:4px;overflow-wrap:anywhere}
+.tqv78-card.tq-barber .tq-barber-location{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:9px;color:#a9bfba;background:none;border:0;font-size:12px;min-height:29px;max-width:100%;overflow-wrap:anywhere;padding:0 4px}
+.tqv78-card.tq-barber .tq-barber-location .tqv78-icon{width:15px;height:15px}
+.tqv78-card.tq-barber .tq-sector-agenda.tq-barber-agenda{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-items:center;border:0;background:none;padding:0;margin:0 0 11px}
+.tqv78-card.tq-barber .tq-barber-book{
+ display:grid;grid-template-columns:24px minmax(0,1fr) 24px;align-items:center;justify-items:center;width:100%;
+ gap:7px;min-height:55px;padding:12px 15px;border-radius:14px;border:1px solid #f0d4b4;color:#1b2525;
+ background:linear-gradient(110deg,#c3a373,#e4c49b 52%,#c7a77e);box-shadow:0 8px 21px #07141769;font-size:16px;font-weight:800!important;text-align:center;
+}
+.tqv78-card.tq-barber .tq-barber-book .tqv78-icon{width:22px;height:22px;color:#23302d}
+.tqv78-card.tq-barber .tq-barber-book .tq-barber-chevron{justify-self:end;font-size:24px;line-height:1}
+.tqv78-card.tq-barber .tq-barber-book:disabled{opacity:.62;cursor:default}
+.tqv78-card.tq-barber .tq-barber-agenda-note{text-align:center;font-size:11px;color:#a2b6b1;line-height:1.5;padding:0 4px}
+.tqv78-card.tq-barber .tq-sector-personal-demo{border-color:var(--bb-line);background:#1e3032;color:#e6d9c6;font-size:12px}
+.tqv78-card.tq-barber .tq-sector-review-summary{border-color:var(--bb-line);color:var(--bb-bronze);font-size:12px;gap:4px 9px;padding:9px 0}
+.tqv78-card.tq-barber .tq-sector-review-summary .tq-sector-review-button{color:#e5c6a0;margin-left:0;border:0;background:transparent;min-height:30px;padding:2px 4px}
+.tqv78-card.tq-barber .tq-barber-contact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
+.tqv78-card.tq-barber .tq-barber-contact:empty{display:none}
+.tqv78-card.tq-barber .tq-barber-contact-action{
+ min-height:45px;width:100%;padding:8px 10px;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;
+ border:1px solid #405957;border-radius:12px;background:#1a2b2d;color:#e2ece6;font-size:13px;font-weight:700;text-decoration:none;
+}
+.tqv78-card.tq-barber .tq-barber-contact-action:only-child{grid-column:1/-1}
+.tqv78-card.tq-barber .tq-barber-contact-action .tq-brand-icon{width:22px;height:22px;object-fit:contain}
+.tqv78-card.tq-barber .tq-barber-intro{font-size:13px;line-height:1.65;text-align:center;color:var(--bb-muted);margin:19px 0 15px}
+.tqv78-card.tq-barber .tq-barber-section,.tqv78-card.tq-barber .tqv78-panel{margin:22px 0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.tqv78-card.tq-barber .tq-barber-section h2,.tqv78-card.tq-barber .tqv78-panel h2{
+ display:flex;align-items:center;gap:8px;margin:0 0 8px;color:#f5efe5;font:700 22px/1.25 Georgia,'Times New Roman',serif;letter-spacing:-.02em;
+}
+.tqv78-card.tq-barber .tq-barber-section h2 .tqv78-icon,.tqv78-card.tq-barber .tqv78-panel h2 .tqv78-icon{width:20px;height:20px}
+.tqv78-card.tq-barber .tq-barber-services{display:grid;border-top:1px solid var(--bb-line)}
+.tqv78-card.tq-barber .tq-barber-service{display:flex;align-items:center;gap:11px;min-height:62px;padding:10px 0;border-bottom:1px solid var(--bb-line);min-width:0}
+.tqv78-card.tq-barber .tq-barber-service-icon{display:grid;place-items:center;width:37px;height:37px;flex:none;border-radius:11px;background:#293a3b}
+.tqv78-card.tq-barber .tq-barber-service-icon .tqv78-icon{width:19px;height:19px}
+.tqv78-card.tq-barber .tq-barber-service-name{flex:1;min-width:0;display:grid;gap:2px}
+.tqv78-card.tq-barber .tq-barber-service-name strong{font-size:14px;font-weight:700;overflow-wrap:anywhere;line-height:1.35}
+.tqv78-card.tq-barber .tq-barber-service-name small,.tqv78-card.tq-barber .tq-barber-smallnote{font-size:11px;color:#9fb2ae}
+.tqv78-card.tq-barber .tq-barber-price{white-space:nowrap;color:#e5c49a;font-weight:800;font-size:14px}
+.tqv78-card.tq-barber .tq-barber-smallnote{margin-top:9px}
+.tqv78-card.tq-barber .tq-barber-muted{font-size:13px;line-height:1.65;color:var(--bb-muted);padding:10px 0;overflow-wrap:anywhere}
+.tqv78-card.tq-barber .tq-sector-detail{border-color:var(--bb-line)}.tqv78-card.tq-barber .tq-sector-detail span{color:var(--bb-muted)}
+.tqv78-card.tq-barber .tqv78-hours{background:none;border-color:var(--bb-line);color:var(--bb-muted)}
+.tqv78-card.tq-barber .tqv78-specialty>div{display:flex;flex-wrap:wrap}
+.tqv78-card.tq-barber .tqv78-specialty>div span{background:#1e3032;border-color:var(--bb-line);font-size:12px;min-height:32px;padding:6px 11px}
+.tqv78-card.tq-barber .tqv78-gallery-grid{gap:10px}.tqv78-card.tq-barber .tqv78-gallery-grid figure{border-color:var(--bb-line)}
+.tqv78-card.tq-barber .tq-barber-end{margin-top:24px;display:grid;gap:14px}
+.tqv78-card.tq-barber .tq-barber-other-socials{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tqv78-card.tq-barber .tq-barber-other-socials:empty{display:none}
+.tqv78-card.tq-barber .tq-barber-social-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--bb-line);border-radius:12px;background:#1b3032}
+.tqv78-card.tq-barber .tq-barber-social-icon .tq-brand-icon{width:23px;height:23px}
+.tqv78-card.tq-barber .tq-barber-vcard{display:flex;align-items:center;justify-content:center;gap:8px;min-height:45px;border:1px solid #54726d;border-radius:13px;color:#e5eae4;background:#1a2b2d;font-weight:700}
+.tqv78-card.tq-barber .tq-barber-vcard .tqv78-icon{width:20px;height:20px}
+.tqv78-card.tq-barber .tq-barber-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:23px;padding:14px 0 0;border-top:1px solid var(--bb-line);color:#cdb088;font-size:12px;letter-spacing:.02em}
+.tqv78-card.tq-barber .tq-barber-footer img{width:100px;max-width:40%;height:auto}
+.tqv78-card.tq-barber .tqp-menu{background:#17292b;border-color:#4b6665}.tqv78-card.tq-barber .tqp-menu button:hover{background:#293f40}
+.tqv78-card.tq-barber .tqp-dialog{background:#17292b;border-color:#7c7562}.tqv78-card.tq-barber .tqp-dialog [data-pro-close]{background:#294142;border-color:#647972}
+.tqv78-card.tq-barber :focus-visible{outline-color:#e8cca5}
+@media(max-width:380px){
+ .tqv78-card.tq-barber{padding:17px 14px}
+ .tqv78-card.tq-barber .tqv78-head-tools button{width:35px;height:35px}
+ .tqv78-card.tq-barber .tq-barber-hero{padding-top:20px}
+ .tqv78-card.tq-barber .tq-barber-service{gap:8px}
+ .tqv78-card.tq-barber .tq-barber-price{font-size:13px}
+}
+.tqph-preview-sticky .tqv78-card.tq-barber{padding:10px;border-radius:14px}
+.tqph-preview-sticky .tqv78-card.tq-barber .tqv78-head-tools button{width:30px;height:30px}
+.tqph-preview-sticky .tqv78-card.tq-barber .tq-barber-avatar{height:95px;width:95px}
+.tqph-preview-sticky .tqv78-card.tq-barber .tq-barber-hero h1{font-size:25px}
+/* Keep odd contact counts aligned and verified reviews compact on narrow screens. */
+.tqv78-card.tq-barber .tq-barber-contact-action:last-child:nth-child(odd){grid-column:1/-1}
+.tqv78-card.tq-barber .tq-sector-review-summary .tq-sector-review-button{width:auto;grid-column:auto;margin-left:auto;align-self:center;white-space:nowrap}

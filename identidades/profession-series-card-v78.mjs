@@ -7,6 +7,7 @@ import {referenceTemplateFor} from './profession-series-v78.mjs';
 import {sectorFor,sectorIcon,bookingTarget} from './sector-actions.mjs';
 import {brandIcon} from './social-brand-v79.mjs';
 import {originalMask,originalIcon} from './profile-icon-v92.mjs';
+import {BARBER_DEMO_SERVICES} from './barber-demo-v93.mjs';
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanHex=s=>/^#[a-fA-F0-9]{6}$/.test(String(s||''))?String(s):'';
 const safePhoto=s=>typeof s==='string'&&/^[a-f0-9-]+\/[a-f0-9-]+\/[a-z0-9-]+\.(png|jpg|webp)$/i.test(s)?'https://rbqfnhlbohhxkriozaqq.supabase.co/storage/v1/object/public/tocaqui-profile-showcase/'+s:'';
@@ -79,6 +80,40 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
  '<button type="button" data-pro-action="vcard" class="tqv78-save">'+icon('contact')+' Guardar contacto (vCard)</button></section></div>';
  const footer='<footer class="tqv78-footer"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><p>Toca y conecta</p></footer>'+
  '<button type="button" class="tqv78-final-cta" data-pro-action="'+E(t.action)+'">'+icon(actionIcon(t.action))+' '+E(mainCTA)+' →</button>';
+ // Barbería has a dedicated editorial skin without a separate data model or booking flow.
+ if(categoryId==='barberia'){
+  const demo=preview&&options.demo===true;
+  const displayName=demo?'Martín Rojas':name,displayTitle=demo?'Barbero profesional · Especialista en degradados':title;
+  const displayPortrait=demo&&!portrait?'<img src="/identidades/assets/demo/barbero-1.jpg" alt="Retrato ilustrativo del barbero" loading="eager">':avatar;
+  const detailsAddress=demo?'Santiago, Chile':address;
+  const introText=demo?'Cortes de precisión, asesoría de estilo y cuidado de barba.':intro;
+  const aboutText=demo?'':(about&&about!==intro?about:'');
+  const ownServices=demo?BARBER_DEMO_SERVICES:serviceTitles.map(name=>({name}));
+  const fmtPrice=v=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP'}).format(v);
+  const serviceRows=ownServices.map((svc,i)=>'<article class="tq-barber-service"><span class="tq-barber-service-icon">'+icon(i===2?'spark':'scissors')+'</span><div class="tq-barber-service-name"><strong>'+E(svc.name)+'</strong>'+(svc.duration?'<small>'+E(svc.duration)+' min</small>':'')+'</div>'+(svc.price!=null?'<strong class="tq-barber-price">'+E(fmtPrice(svc.price))+'</strong>':'')+'</article>').join('');
+  const bookingLabel=demo||agendaReady?'Reservar hora':'Consultar disponibilidad';
+  const barberAgenda=agendaAction?'<section class="tq-sector-agenda tq-barber-agenda" aria-label="Agenda"><button type="button" class="tq-barber-book" data-pro-action="booking">'+icon('booking')+'<span>'+E(bookingLabel)+'</span><span class="tq-barber-chevron" aria-hidden="true">›</span></button><p class="tq-barber-agenda-note">'+E(demo?'Elige servicio, profesional y horario · ejemplo':bookingTarget(booking)?'Selecciona servicio, profesional y horario.':booking?'Consulta la agenda publicada por el profesional.':'Consulta los horarios por WhatsApp.')+'</p></section>':'';
+  const socialButton=([label,kind,active,href],compact=false)=>{
+   const cls=compact?'tq-barber-social-icon':'tq-barber-contact-action';
+   const content=icon(kind)+(compact?'':'<span>'+E(label)+'</span>');
+   if(href)return '<a class="'+cls+'" href="'+E(href)+'" target="_blank" rel="noopener noreferrer" aria-label="'+E(label)+'" title="'+E(label)+'">'+content+'</a>';
+   return '<button type="button" class="'+cls+'" aria-label="'+E(label)+'" title="'+E(label)+'" '+(active?'data-pro-action="'+E(kind)+'"':'disabled')+'>'+content+'</button>';
+  };
+  const primaryContacts=socials.filter(x=>['whatsapp','instagram','phone','mail'].includes(x[1])&&(x[2]||(preview&&['whatsapp','instagram'].includes(x[1]))));
+  const remaining=socials.filter(x=>!['whatsapp','instagram','phone','mail'].includes(x[1])&&(x[2]||preview));
+  const contactBar='<nav class="tq-barber-contact tqv78-contact" aria-label="Contacto directo">'+primaryContacts.map(x=>socialButton(x)).join('')+(web?'<button class="tq-barber-contact-action" type="button" data-pro-action="website">'+icon('website')+'<span>Sitio web</span></button>':'')+'</nav>';
+  const barServices='<section class="tq-barber-section" id="tqp-servicios"><h2>'+icon('scissors')+' Servicios</h2><div data-barber-services-list class="tq-barber-services">'+(serviceRows||'<p class="tq-barber-muted">Consulta los servicios disponibles con el profesional.</p>')+'</div>'+(demo?'<p class="tq-barber-smallnote">Precios ilustrativos, no constituyen una oferta.</p>':'')+'</section>';
+  const barDetails=!demo&&professionalDetails?professionalDetails:'';
+  return '<article class="tqv78-card tqv78-rubro-barberia tq-barber" data-barber-template data-profession-profile data-preview="'+(preview?'1':'0')+'" data-rubro="barberia">'+
+   (preview?'<div class="tqv78-demo-warning">BARBERÍA · '+(demo?'Datos ilustrativos, no publicados':'Vista previa privada')+'</div>':'')+header+
+   '<section class="tq-barber-hero"><div class="tqv78-avatar tq-barber-avatar">'+displayPortrait+'</div><p class="tq-barber-kicker">Barbería · Profesional</p><h1>'+E(displayName)+'</h1><p class="tq-barber-headline">'+E(displayTitle)+'</p>'+(!demo&&company?'<p class="tq-barber-company">'+E(company)+'</p>':'')+
+   (detailsAddress?'<button type="button" class="tq-barber-location" data-pro-action="map">'+icon('map')+'<span>'+E(detailsAddress)+'</span></button>':'')+'</section>'+
+   barberAgenda+contactBar+(introText?'<p class="tq-barber-intro">'+E(introText)+'</p>':'')+
+   barServices+(aboutText?'<section class="tq-barber-section"><h2>'+icon('person')+' Sobre mí</h2><p class="tq-barber-muted">'+E(aboutText)+'</p></section>':'')+
+   (galleryPaths.length?gallery:'')+(!demo?specialtiesHTML:'')+barDetails+(!demo?hoursHTML:'')+(review?reviews:'')+
+   '<section class="tq-barber-end"><div class="tq-barber-other-socials">'+remaining.map(x=>socialButton(x,true)).join('')+'</div><button type="button" class="tq-barber-vcard" data-pro-action="vcard">'+icon('contact')+' Guardar contacto</button></section>'+
+   '<footer class="tq-barber-footer"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><span>tocaqui.store</span></footer><div class="tqp-toast" role="status" aria-live="polite" hidden></div></article>';
+ }
  return '<article class="tqv78-card tqv78-look-'+E(t.look)+' tqv78-rubro-'+E(categoryId)+'" data-profession-profile data-preview="'+(preview?'1':'0')+'" data-rubro="'+E(categoryId)+'" style="'+accentStyle+'">'+
  (preview?'<div class="tqv78-demo-warning">DISEÑO DE REFERENCIA · '+E(t.name)+' · Datos ilustrativos, no publicados</div>':'')+
  '<div class="tqv78-glow"></div>'+header+hero+'<p class="tqv78-intro">'+E(intro||'Presentación profesional y servicios de contacto.')+'</p>'+actions+agendaSection+aboutCard+services+professionalDetails+gallery+specialtiesHTML+quickSection+hoursHTML+reviews+contact+footer+'<div class="tqp-toast" role="status" aria-live="polite" hidden></div>'+ '</article>';
