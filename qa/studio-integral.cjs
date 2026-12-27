@@ -401,7 +401,8 @@ test('direct A4 selector exposes reserved lots, omits archived reservations and 
 
 test('portrait artwork uploaded for a square plaque preserves top and bottom, extends edges and follows format changes',async t=>{
  const squareCards=cards.map((c,i)=>({...c,id:'TAG-FIT'+i,trackingCode:'TAG-FIT'+i,batchId:'fit',batchName:'Lote adaptación',productType:'plaque-10x10'}));
- const {page,nav,payloads}=await fixture(t,390,'dark',false,false,0,squareCards,[]);
+ const twelveCards=squareCards.map((c,i)=>({...c,id:'TAG-FIT12'+i,trackingCode:'TAG-FIT12'+i,batchId:'fit12',batchName:'Lote 12 adaptable',productType:'plaque-12x12'}));
+ const {page,nav,payloads}=await fixture(t,390,'dark',false,false,0,[...squareCards,...twelveCards],[]);
  const image=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=200;c.height=300;const x=c.getContext('2d');x.fillStyle='#f4f4f4';x.fillRect(0,0,200,150);x.fillStyle='#173d85';x.fillRect(0,150,200,150);x.fillStyle='#ff0000';x.fillRect(40,5,120,15);x.fillStyle='#00ff00';x.fillRect(40,280,120,15);return c.toDataURL().split(',')[1]});
  await nav('Biblioteca Plantillas');await page.getByRole('button',{name:'Nueva Plantilla',exact:true}).click();
  const editor=page.getByRole('dialog',{name:'Nueva plantilla'});
@@ -554,4 +555,55 @@ test('add another lot directly from composition, choose the appropriate template
  assert.equal(await sheet.locator('.card-plaque-8x8').count(),0);
  assert.deepEqual(await sheet.locator('.card-plaque-10x10 [data-identifier-ink]').allTextContents(),mainIds);
  assert.ok(!actions.includes('markCardsExposed'));
+});
+
+test('production print selection excludes explicit incompatible physical formats and archived lots',async t=>{
+ const products=[
+  {...cards[0],id:'TAG-PRINT-A',trackingCode:'TAG-PRINT-A',serialNumber:51,batchId:'valid10',batchName:'Vigente 10',productType:'plaque-10x10'},
+  {...cards[0],id:'TAG-PRINT-B',trackingCode:'TAG-PRINT-B',serialNumber:52,batchId:'pvc',batchName:'PVC real',productType:'pvc-horizontal'},
+  {...cards[0],id:'TAG-PRINT-C',trackingCode:'TAG-PRINT-C',serialNumber:53,batchId:'arch10',batchName:'Archivado 10',productType:'plaque-10x10'},
+  {...cards[0],id:'TAG-PRINT-D',trackingCode:'TAG-PRINT-D',serialNumber:54,batchId:'plaque12',batchName:'Placa 12',productType:'plaque-12x12'}
+ ];
+ const lots=[{batchId:'valid10',name:'Vigente 10',productType:'plaque-10x10',reserved:false,archived:false},{batchId:'arch10',name:'Archivado 10',productType:'plaque-10x10',reserved:false,archived:true}];
+ const {page,nav,actions}=await fixture(t,390,'dark',false,false,0,products,[{id:'design10',name:'Placa 10',category:'plaque-10x10'}],lots);
+ await nav('Estudio Impresión A4');await page.getByRole('button',{name:/Placa 10 × 10/}).click();
+ await page.waitForTimeout(150);
+ await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ const preview=page.locator('#studio-print-preview');
+ assert.deepEqual(await preview.locator('.a4-sheet-preview [data-identifier-ink]').allTextContents(),['51']);
+ assert.ok(!actions.includes('markCardsExposed'));
+});
+
+test('dashboard shows actual unissued reservations and opens the exact lot rather than a generic list',async t=>{
+ const reserve={batchId:'reserved-new',name:'Reserva de placas nuevas',productType:'plaque-8x8',reserved:true,quantity:6,archived:false,revision:1,createdAt:'2026-12-27T03:20:00Z'};
+ const {page,actions}=await fixture(t,390,'dark',false,false,0,cards,[],[reserve]);
+ const row=page.getByRole('button',{name:/Reserva de placas nuevas/});
+ await row.waitFor({timeout:3500});assert.match(await row.innerText(),/Sin emitir/);
+ await row.click();const modal=page.getByRole('dialog',{name:'Detalle del lote'});await modal.waitFor();
+ assert.match(await modal.innerText(),/Reserva de placas nuevas/);assert.ok(!actions.includes('manageReservation'));
+});
+
+test('10x15 library and template editor are single-face at full preview width',async t=>{
+ const {page,nav}=await fixture(t,390,'dark',false,false,0,cards,[{id:'poster',name:'Letrero una cara',category:'10x15'}]);
+ await nav('Biblioteca Plantillas');
+ const row=page.locator('.tq-library-row').filter({hasText:'Letrero una cara'});
+ await row.waitFor();
+ assert.equal(await row.getByText('Reverso',{exact:true}).count(),0);
+ await row.getByRole('button',{name:'Previsualizar'}).click();
+ const view=page.getByRole('dialog',{name:'Vista previa de Letrero una cara'});
+ assert.equal(await view.getByText('Reverso',{exact:true}).count(),0);
+ await view.getByRole('button',{name:'Cerrar'}).click();
+ await row.getByRole('button',{name:'Editar',exact:true}).click();
+ const editor=page.getByRole('dialog',{name:'Editar plantilla'});
+ assert.equal(await editor.locator('input[type=file]').count(),1);
+});
+
+test('inventory renders large production lots only when the folder is opened',async t=>{
+ const many=Array.from({length:120},(_,i)=>({...cards[0],id:'TAG-BULK'+i,trackingCode:'TAG-BULK'+i,serialNumber:100+i,batchId:'bulk',batchName:'Lote voluminoso'}));
+ const {page,nav}=await fixture(t,390,'dark',false,false,0,many);
+ await nav('Gestión de Tarjetas');const folder=page.locator('.tq-card-folder').filter({hasText:'Lote voluminoso'});
+ await folder.waitFor();assert.equal(await folder.locator('.tq-folder-card-row').count(),0);
+ await folder.locator('summary').click();await folder.locator('.tq-folder-card-row').first().waitFor();
+ assert.equal(await folder.locator('.tq-folder-card-row').count(),120);
+ await folder.locator('summary').click();await page.waitForFunction(()=>!document.querySelector('.tq-folder-card-row'));
 });

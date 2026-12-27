@@ -125,6 +125,8 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
         };
         // CUT_GUIDES_END
         const isPlaqueFormat=type=>['plaque-8x8','plaque-10x10','plaque-12x12'].includes(type);
+        const isSingleFaceFormat=type=>type==='10x15'||isPlaqueFormat(type);
+        const productDisplayLabel=type=>({'pvc-horizontal':'PVC horizontal','pvc-vertical':'PVC vertical','10x15':'Letrero 10 × 15','plaque-8x8':'Placa 8 × 8','plaque-10x10':'Placa 10 × 10','plaque-12x12':'Placa 12 × 12','magnet-horizontal':'Imán 6 × 4','magnet-square':'Imán 5 × 5'})[type]||'Otro formato';
         const getSupplementalRects=count=>Array.from({length:Math.min(2,count)},(_,i)=>({x:23+i*84,y:210,width:80,height:80,rx:3.18}));
 
         const getCanonicalTagUrl = (code) => `https://go.tocaqui.store/t/?tag=${encodeURIComponent(code)}`;
@@ -678,6 +680,7 @@ const App = ({cloud}) => {
             const [selectedQrIdsForSheet, setSelectedQrIdsForSheet] = useState([]);
             const [batchFormatRequest,setBatchFormatRequest]=useState('');
             const [batchOpenRequest,setBatchOpenRequest]=useState('');
+            const [batchOpenOrigin,setBatchOpenOrigin]=useState('print');
             useEffect(()=>{try{localStorage.setItem('tocaqui_print_format_v2',printConfig.templateType)}catch{}},[printConfig.templateType]);
             const [printComposition, setPrintComposition] = useState(() => {
                 try { return JSON.parse(localStorage.getItem('tocaqui_print_composition_v1') || '[]'); } catch { return []; }
@@ -1365,7 +1368,26 @@ const resetTestInventory = async () => {
                 const scanDays=Array.from({length:7},(_,i)=>{const date=new Date(Date.now()-(6-i)*86400000);return {label:date.toLocaleDateString('es-CL',{weekday:'short',timeZone:'America/Santiago'}),value:Number(serverAnalytics.dailyScans?.[dayFormat.format(date)]||0)}});
                 const scanMax=Math.max(1,...scanDays.map(d=>d.value));
                 const scanPoints=scanDays.map((d,i)=>[20+i*46,100-d.value/scanMax*80]);
-                const recentLots=Object.values(qrs.reduce((acc,q)=>{if(!q.batchId)return acc;const b=acc[q.batchId]||(acc[q.batchId]={id:q.batchId,name:q.batchName||q.batchId,total:0,active:0,at:0});b.total++;if(q.status==='active')b.active++;b.at=Math.max(b.at,Number(q.createdAt)||Date.parse(q.createdAt)||0);return acc;},Object.create(null))).sort((a,b)=>b.at-a.at).slice(0,4);
+                const [dashboardLots,setDashboardLots]=useState([]);
+                const [dashboardLotsStatus,setDashboardLotsStatus]=useState('loading');
+                const [dashboardLotsRetry,setDashboardLotsRetry]=useState(0);
+                useEffect(()=>{
+                    let live=true;setDashboardLotsStatus('loading');
+                    if(workshopSession)workshopApi({action:'listBatches',session:workshopSession})
+                        .then(result=>{if(!Array.isArray(result.batches))throw new Error('Lotes incompletos');if(live){setDashboardLots(result.batches);setDashboardLotsStatus('ready')}})
+                        .catch(()=>{if(live)setDashboardLotsStatus('error')});
+                    return()=>{live=false};
+                },[workshopSession,dashboardLotsRetry]);
+                const dashboardLotGroups=useMemo(()=>{
+                    const byId=new Map();
+                    for(const q of qrs){if(!q.batchId)continue;const b=byId.get(q.batchId)||{id:q.batchId,name:q.batchName||q.batchId,total:0,active:0,at:0};b.total++;if(q.status==='active')b.active++;b.at=Math.max(b.at,Number(q.createdAt)||Date.parse(q.createdAt)||0);byId.set(b.id,b)}
+                    for(const m of dashboardLots){if(!m.batchId)continue;if(m.archived){byId.delete(m.batchId);continue}const b=byId.get(m.batchId);if(m.reserved||b)byId.set(m.batchId,{...b,id:m.batchId,name:m.name||b?.name||m.batchId,total:m.reserved?m.quantity:b.total,active:m.reserved?0:b.active,reserved:!!m.reserved,at:Date.parse(m.createdAt)||Number(m.createdAt)||b?.at||0})}
+                    return [...byId.values()].sort((a,b)=>b.at-a.at);
+                },[qrs,dashboardLots]);
+                const recentLots=dashboardLotGroups.slice(0,4);
+                const reservedUnits=dashboardLotsStatus==='ready'?dashboardLotGroups.filter(b=>b.reserved).reduce((sum,b)=>sum+Number(b.total||0),0):'—';
+                const openDashboardLot=id=>{setBatchOpenOrigin('dashboard');setBatchOpenRequest(id);setAdminTab('batch')};
+                const kpiButton=([label,value,icon,go])=><button key={label} type="button" onClick={go} className="premium-kpi"><span className="tq-kpi-icon"><i className={'fa-solid '+icon} aria-hidden="true"></i></span><strong>{value}</strong><span>{label}</span></button>;
                 const [activityModal,setActivityModal]=useState(null);
                 const recentCardActivity = qrs.flatMap(card=>(Array.isArray(card.history)?card.history:[])
                     .map((event,index)=>({card,event,index})))
@@ -1378,22 +1400,13 @@ const resetTestInventory = async () => {
 <div className="tq-hero-copy"><div className="text-[10px] tracking-[.18em] font-bold uppercase text-blue-200">TOCAQUI · Centro operativo</div><h1>Tu taller digital</h1><p>Diseña, fabrica y conecta tus tarjetas NFC y QR.</p><button type="button" onClick={()=>setAdminTab('batch')} className="tq-hero-action"><i className="fa-solid fa-plus" aria-hidden="true"></i> Crear lote</button></div>
 <div className="tq-hero-art" aria-hidden="true"><i className="fa-solid fa-credit-card"></i><i className="fa-solid fa-wifi"></i></div>
 </div>
-<div className="premium-kpis">
+<div className="studio-dashboard-primary premium-kpis" aria-label="Producción del taller">
                             {[
-                                ['Tarjetas fabricadas',totalQRs,'fa-credit-card',()=>openInventory()],
-                                ['Tarjetas activas',activeQRs,'fa-credit-card',()=>openInventory('active')],
+                                ['TAG emitidos',totalQRs,'fa-credit-card',()=>openInventory()],
+                                ['Tarjetas activas',activeQRs,'fa-circle-check',()=>openInventory('active')],
                                 ['Por activar',qrs.filter(q=>q.status==='pending').length,'fa-box-open',()=>openInventory('pending')],
-                                ['Lotes',new Set(qrs.map(q=>q.batchId).filter(Boolean)).size,'fa-layer-group',()=>setAdminTab('batch')],
-                                ['Clientes',clients.length,'fa-users',()=>setAdminTab('clients')],
-                                ['Plantillas',templatesReady?templates.length:'—','fa-swatchbook',()=>setAdminTab('templates')],
-                                ['Escaneos',totalScans??'—','fa-chart-line',()=>openInventory('all','scanned')],
-                                ['Activaciones registradas',serverAnalytics.activations??'—','fa-bolt',()=>openInventory('all','activated')],
-                                ['Dispositivos autorizados','Ver','fa-mobile-screen',()=>setAdminTab('settings')]
-                            ].map(([label,value,icon,go])=>
-                                <button key={label} type="button" onClick={go} className="premium-kpi">
-                                    <span className="tq-kpi-icon"><i className={'fa-solid '+icon} aria-hidden="true"></i></span><strong>{value}</strong><span>{label}</span>
-                                </button>
-                            )}
+                                ['Unidades reservadas',reservedUnits,'fa-layer-group',()=>setAdminTab('batch')]
+                            ].map(kpiButton)}
                         </div>
                         <h2 className="font-bold text-white">Estaciones de trabajo</h2><div className="dashboard-actions grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"><button type="button" onClick={()=>setAdminTab('identidades')} className="glass-panel p-5 rounded-2xl text-left border border-blue-500/20"><div className="w-10 h-10 bg-blue-600/20 text-blue-400 rounded-xl flex items-center justify-center text-lg"><i className="fa-solid fa-id-card"/></div><h3 className="font-bold text-white text-base">Identidades profesionales</h3><p className="text-xs text-slate-400 mt-1">Perfiles digitales y diseños recuperados.</p></button>
                             <button
@@ -1442,15 +1455,30 @@ const resetTestInventory = async () => {
                         </div>
 
 
+<h2 className="font-bold text-white studio-section-heading">Actividad y administración</h2>
+<div className="premium-kpis studio-dashboard-secondary">
+{[
+ ['Lotes vigentes',dashboardLotsStatus==='ready'?dashboardLotGroups.length:'—','fa-layer-group',()=>setAdminTab('batch')],
+ ['Clientes',clients.length,'fa-users',()=>setAdminTab('clients')],
+ ['Plantillas',templatesReady?templates.length:'—','fa-swatchbook',()=>setAdminTab('templates')],
+ ['Escaneos',totalScans??'—','fa-chart-line',()=>openInventory('all','scanned')],
+ ['Activaciones registradas',serverAnalytics.activations??'—','fa-bolt',()=>openInventory('all','activated')],
+ ['Dispositivos','Ver','fa-mobile-screen',()=>setAdminTab('settings')]
+].map(kpiButton)}
+</div>
 <div className="studio-dashboard-insights"><section className="premium-panel tq-scan-chart"><div className="flex justify-between items-center"><h2 className="font-bold text-white">Actividad de escaneos</h2><span className="text-xs text-slate-400">Últimos 7 días</span></div>{serverAnalytics.dailyScans?<><div className="tq-progress-value">{scanDays.reduce((s,d)=>s+d.value,0).toLocaleString('es-CL')} <span>escaneos registrados</span></div><svg viewBox="0 0 316 120" width="100%" role="img" aria-label="Escaneos diarios de los últimos siete días"><defs><linearGradient id="tqScanFill" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#818cf8" stopOpacity=".45"/><stop offset="1" stopColor="#818cf8" stopOpacity="0"/></linearGradient></defs>{[20,40,60,80,100].map(y=><line key={y} x1="20" x2="296" y1={y} y2={y} stroke="#334155" strokeDasharray="4 4"/>)}<polygon points={'20,100 '+scanPoints.map(p=>p.join(',')).join(' ')+' 296,100'} fill="url(#tqScanFill)"/><polyline points={scanPoints.map(p=>p.join(',')).join(' ')} stroke="#818cf8" strokeWidth="2.5" fill="none"/>{scanPoints.map((p,i)=><g key={i}><circle cx={p[0]} cy={p[1]} r="3" fill="#a5b4fc"><title>{scanDays[i].label}: {scanDays[i].value}</title></circle><text x={p[0]} y="116" textAnchor="middle" fill="#94a3b8" fontSize="9">{scanDays[i].label}</text></g>)}</svg></>:<p className="text-xs text-slate-400 mt-3">Esperando estadísticas del servidor.</p>}</section>
-<section className="premium-panel tq-production-summary"><div className="flex items-center justify-between gap-2"><h2 className="font-bold text-white">Estado de producción</h2><span className="text-xs text-slate-400">Inventario actual</span></div><div className="tq-progress-value">{totalQRs?Math.round(activeQRs/totalQRs*100):0}% <span>activado</span></div><div className="tq-progress-track" role="progressbar" aria-label="Tarjetas activadas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={totalQRs?Math.round(activeQRs/totalQRs*100):0}><div style={{width:(totalQRs?activeQRs/totalQRs*100:0)+'%'}} /></div><div className="flex justify-between text-xs text-slate-400 mt-2"><span>{activeQRs} activas</span><span>{totalQRs} fabricadas</span></div></section>
+<section className="premium-panel tq-production-summary"><div className="flex items-center justify-between gap-2"><h2 className="font-bold text-white">Estado de producción</h2><span className="text-xs text-slate-400">Inventario actual</span></div><div className="tq-progress-value">{totalQRs?Math.round(activeQRs/totalQRs*100):0}% <span>activado</span></div><div className="tq-progress-track" role="progressbar" aria-label="Tarjetas activadas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={totalQRs?Math.round(activeQRs/totalQRs*100):0}><div style={{width:(totalQRs?activeQRs/totalQRs*100:0)+'%'}} /></div><div className="flex justify-between text-xs text-slate-400 mt-2"><span>{activeQRs} activas</span><span>{totalQRs} emitidas</span></div></section>
 <section className="premium-panel tq-activity-panel">
                             <div className="tq-activity-heading"><div><h2>Actividad reciente de tarjetas</h2><p>Últimos movimientos del taller</p></div><span className="tq-history-count">{recentCardActivity.length}</span></div>
                             {recentCardActivity.length?<><ActivityRows entries={recentCardActivity.slice(0,4)} onSelect={item=>setActivityModal({item,fromHistory:false})}/><button type="button" className="tq-history-link" onClick={()=>setActivityModal({item:null})}>Ver historial completo <span aria-hidden="true">›</span></button></>:<p className="tq-activity-empty">Todavía no hay actividad en el historial de tarjetas.</p>}
                             {activityModal&&<ActivityDialog modal={activityModal} entries={recentCardActivity} onClose={()=>setActivityModal(null)} onHistory={()=>setActivityModal({item:null})} onSelect={item=>setActivityModal({item,fromHistory:true})} onOpenCard={card=>{setActivityModal(null);openInventory('all','all',card.id)}}/>}
                         </section>
 
-                        <section className="premium-panel"><div className="flex justify-between items-center mb-3"><h2 className="font-bold text-white">Últimos lotes</h2><button type="button" onClick={()=>setAdminTab('batch')} className="text-xs text-blue-300">Ver todos</button></div>{recentLots.length?recentLots.map(b=><button key={b.id} type="button" onClick={()=>setAdminTab('batch')} className="tq-recent-lot"><span className="flex items-center gap-2"><i className="fa-solid fa-layer-group text-indigo-400"/><strong>{b.name}</strong><span className="ml-auto text-xs text-emerald-300">{b.active}/{b.total}</span><i className="fa-solid fa-chevron-right text-slate-500"/></span><span className="tq-progress-track"><span style={{width:(b.active/b.total*100)+'%'}}/></span></button>):<p className="text-xs text-slate-400">No hay lotes emitidos.</p>}</section>
+                        <section className="premium-panel studio-recent-production"><div className="flex justify-between items-center mb-3"><h2 className="font-bold text-white">Últimos lotes</h2><button type="button" onClick={()=>setAdminTab('batch')} className="text-xs text-blue-300">Ver todos</button></div>
+{recentLots.map(b=><button key={b.id} type="button" onClick={()=>openDashboardLot(b.id)} className="tq-recent-lot"><span className="flex items-center gap-2"><i className="fa-solid fa-layer-group text-indigo-400"/><strong className="min-w-0 flex-1 break-words">{b.name}</strong><span className={'text-xs shrink-0 '+(b.reserved?'text-amber-300':'text-emerald-300')}>{b.reserved?'Sin emitir':b.active+'/'+b.total}</span><i className="fa-solid fa-chevron-right text-slate-500"/></span>{b.reserved?<span className="block text-xs text-slate-400 mt-1">{b.total} unidades reservadas</span>:<span className="tq-progress-track"><span style={{width:(b.total?b.active/b.total*100:0)+'%'}}/></span>}</button>)}
+{dashboardLotsStatus==='loading'&&<p className="text-xs text-slate-400 mt-2">Consultando reservas recientes…</p>}
+{dashboardLotsStatus==='error'&&<p className="text-xs text-amber-300 mt-2">No se pudieron consultar las reservas. <button type="button" onClick={()=>setDashboardLotsRetry(v=>v+1)} className="underline">Reintentar</button></p>}
+{dashboardLotsStatus==='ready'&&!recentLots.length&&<p className="text-xs text-slate-400">No hay lotes vigentes.</p>}</section>
 
 </div>
                     </div>
@@ -1466,7 +1494,7 @@ const resetTestInventory = async () => {
             const BatchView = () => {
                 const [count, setCount] = useState(10);
                 const [batchName, setBatchName] = useState('Lote nuevo');
-                const [fromPrint]=useState(!!batchFormatRequest||!!batchOpenRequest);
+                const [fromPrint]=useState(!!batchFormatRequest||(!!batchOpenRequest&&batchOpenOrigin==='print'));
                 const [productType, setProductType] = useState(batchFormatRequest||'pvc-horizontal');
                 const [selectedBatchId, setSelectedBatchId] = useState(batchOpenRequest||'');
                 const [batchQuery,setBatchQuery] = useState('');
@@ -1490,7 +1518,7 @@ const resetTestInventory = async () => {
                 const [batchLayout,setBatchLayout] = useState('list');
                 const [creatingBatch, setCreatingBatch] = useState(false);
                 const [createBatchOpen,setCreateBatchOpen]=useState(!!batchFormatRequest&&!batchOpenRequest);
-                useEffect(()=>{if(batchFormatRequest)setBatchFormatRequest('');if(batchOpenRequest)setBatchOpenRequest('')},[]);
+                useEffect(()=>{if(batchFormatRequest)setBatchFormatRequest('');if(batchOpenRequest)setBatchOpenRequest('');setBatchOpenOrigin('print')},[]);
                 const pendingReservationRequest=React.useRef(null);
                 const pendingManagementRequest=React.useRef(null);
                 const [selectedBatchTab, setSelectedBatchTab] = useState('summary');
@@ -1559,14 +1587,16 @@ const resetTestInventory = async () => {
                     }).sort((x,y)=>(new Date(y.createdAt||0).getTime()||0)-(new Date(x.createdAt||0).getTime()||0));
                 }, [qrs,batchMetadata]);
 
+                const batchDateKey=value=>{if(!value)return '';const d=new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(d):''};
+                const batchDateOptions=[['','Todas las fechas'],...[...new Set(batchGroups.map(b=>batchDateKey(b.createdAt)).filter(Boolean))].sort().reverse().map(d=>[d,'Desde '+d.split('-').reverse().join('/')])];
                 const visibleBatches = batchGroups.filter(batch=>{
                     const query=batchQuery.trim().toLowerCase();
                     const active=batch.cards.filter(card=>card.status==='active').length;
-                    const progress=active===0?'pending':active===batch.cards.length?'active':'partial';
+                    const progress=batch.reserved?'reserved':active===0?'pending':active===batch.cards.length?'active':'partial';
                     return (batchProgress==='all'||batchProgress===progress)
                         && (batchArchiveFilter==='all'||(batchArchiveFilter==='archived'?!!batch.archived:!batch.archived))
                         && (batchProductFilter==='all'||batch.productType===batchProductFilter)
-                        && (!batchDateFilter||(batch.createdAt && new Date(batch.createdAt)>=new Date(batchDateFilter+'T00:00:00')))
+                        && (!batchDateFilter||batchDateKey(batch.createdAt)>=batchDateFilter)
                         && (!query||[batch.name,batch.id].some(value=>String(value).toLowerCase().includes(query)));
                 });
 
@@ -1936,10 +1966,10 @@ const resetTestInventory = async () => {
 
                                     <div className="premium-toolbar">
                                         <input aria-label="Buscar lotes" placeholder="Buscar por nombre o ID" value={batchQuery} onChange={event=>setBatchQuery(event.target.value)} className="glass-input"/>
-                                        <InternalSelect label="Estado del lote" value={batchProgress} onChange={setBatchProgress} options={[["all","Todos los estados"],["pending","Sin activaciones"],["partial","En progreso"],["active","Completos"]]} />
+                                        <InternalSelect label="Estado del lote" value={batchProgress} onChange={setBatchProgress} options={[["all","Todos los estados"],["reserved","Sin emitir"],["pending","Sin activaciones"],["partial","En progreso"],["active","Completos"]]} />
                                         <InternalSelect label="Archivo del lote" value={batchArchiveFilter} onChange={setBatchArchiveFilter} options={[["active","Lotes vigentes"],["archived","Archivados"],["all","Todos los lotes"]]} />
                                         <InternalSelect label="Filtrar lotes por producto" value={batchProductFilter} onChange={setBatchProductFilter} options={[["all","Todos los productos"],...Object.entries(formatMeta).map(([id,meta])=>[id,meta.label])]} />
-                                        <input type="date" aria-label="Filtrar lotes desde fecha" value={batchDateFilter} onChange={event=>setBatchDateFilter(event.target.value)} className="glass-input" />
+                                        <InternalSelect label="Filtrar lotes desde fecha" value={batchDateFilter} onChange={setBatchDateFilter} options={batchDateOptions}/>
                                         <button type="button" className="premium-toggle" aria-pressed={batchLayout==='grid'} onClick={()=>setBatchLayout(value=>value==='grid'?'list':'grid')}>Vista de tarjetas</button>
                                     </div>
                                     {visibleBatches.length ? (
@@ -1958,9 +1988,9 @@ const resetTestInventory = async () => {
                                                                 </div>
                                                                 <div className="text-[10px] text-slate-500 font-mono mt-1 truncate">{batch.id}</div>
                                                                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] mt-1.5">
-                                                                    <span className="text-slate-300">{batch.reserved?batch.quantity:batch.cards.length} tarjetas{batch.reserved?' · Reserva':''}</span>
-                                                                    <span className="text-emerald-300">{active} activas</span>
-                                                                    <span className="text-amber-300">{pending} pendientes</span>
+                                                                    <span className="text-slate-300">{batch.reserved?batch.quantity:batch.cards.length} {batch.reserved?'unidades reservadas':'TAG emitidos'}</span>
+                                                                    {batch.reserved?<span className="text-amber-300 font-semibold">Sin emitir</span>:<><span className="text-emerald-300">{active} activas</span><span className="text-amber-300">{pending} pendientes</span></>}
+                                                                    {batch.archived&&<span className="text-slate-400">Archivado</span>}
                                                                     <span className="text-slate-500">{batch.createdAt?new Date(batch.createdAt).toLocaleDateString('es-CL'):'Sin fecha'}</span>
                                                                 </div>
                                                             </div>
@@ -2271,15 +2301,13 @@ const resetTestInventory = async () => {
                 const [nfcProgrammerBusy, setNfcProgrammerBusy] = useState(false);
                 const pageSize = 20;
 
-                const batchOptions = useMemo(() => [...new Set(qrs.map(q => q.batchId || 'legacy'))], [qrs]);
-                const batchStats = useMemo(() => batchOptions.map(id => ({
-                    id,
-                    name: qrs.find(q => (q.batchId || 'legacy') === id)?.batchName || (id === 'legacy' ? 'Tarjetas anteriores' : id),
-                    total: qrs.filter(q => (q.batchId || 'legacy') === id).length,
-                    pending: qrs.filter(q => (q.batchId || 'legacy') === id && q.status !== 'active').length,
-                    active: qrs.filter(q => (q.batchId || 'legacy') === id && q.status === 'active').length
-                })), [batchOptions, qrs]);
-
+                const batchStats = useMemo(()=>{
+                    const map=new Map();
+                    for(const q of qrs){const id=q.batchId||'legacy';const b=map.get(id)||{id,name:q.batchName||(id==='legacy'?'Tarjetas anteriores':id),total:0,pending:0,active:0};b.total++;if(q.status==='active')b.active++;else if(q.status==='pending')b.pending++;map.set(id,b)}
+                    return [...map.values()];
+                },[qrs]);
+                const batchOptions=batchStats.map(b=>b.id);
+                const clientsById=useMemo(()=>new Map(clients.map(c=>[c.id,c])),[clients]);
                 const filteredBatchStats = useMemo(() => {
                     const term=batchSearch.trim().toLowerCase();
                     if(!term)return batchStats;
@@ -2291,7 +2319,7 @@ const resetTestInventory = async () => {
                     return qrs.filter(q => {
                         if(activityFilter==='scanned'&&getCardScans(q)===0)return false;
                         if(activityFilter==='activated'&&!(Array.isArray(q.history)&&q.history.some(event=>event?.type==='activation')))return false;
-                        const client=clients.find(c=>c.id===q.clientId);
+                        const client=clientsById.get(q.clientId);
                         const matchCode = !term || [q.id,q.serialNumber,q.trackingCode,q.businessName,q.batchName,q.batchId,client?.name]
                             .some(value=>String(value||'').toLowerCase().includes(term));
                         const matchStatus = statusFilter === 'all' || q.status === statusFilter;
@@ -2303,6 +2331,9 @@ const resetTestInventory = async () => {
                 useEffect(()=>{setCardPage(1)},[search,statusFilter,batchFilter,activityFilter]);
                 const [folderCardId,setFolderCardId]=useState(null);
                 const cardFolders=useMemo(()=>{const groups=new Map();filteredQrs.forEach(q=>{const id=q.batchId||'legacy';if(!groups.has(id))groups.set(id,{id,name:q.batchName||'Tarjetas anteriores',cards:[]});groups.get(id).cards.push(q)});return Array.from(groups.values()).map(g=>({...g,cards:g.cards.sort((a,b)=>String(cardNumber(a)).localeCompare(String(cardNumber(b)),'es',{numeric:true}))})).sort((a,b)=>String(cardNumber(a.cards[0])).localeCompare(String(cardNumber(b.cards[0])),'es',{numeric:true}))},[filteredQrs]);
+                const [openedCardFolders,setOpenedCardFolders]=useState(()=>new Set());
+                useEffect(()=>{setOpenedCardFolders(search.trim()?new Set(cardFolders.map(f=>f.id)):new Set())},[search]);
+                const toggleCardFolder=(id,open)=>setOpenedCardFolders(prev=>{if(prev.has(id)===open)return prev;const next=new Set(prev);if(open)next.add(id);else next.delete(id);return next});
                 const pageCount=Math.max(1,Math.ceil(cardFolders.length/pageSize));
                 const safePage=Math.min(cardPage,pageCount);
                 const pagedFolders=cardFolders.slice((safePage-1)*pageSize,safePage*pageSize);
@@ -2466,7 +2497,7 @@ const resetTestInventory = async () => {
 
                         <div className="tq-inventory-counts"><button type="button" onClick={()=>setStatusFilter('all')}><i className="fa-solid fa-layer-group text-blue-400"/> {filteredQrs.length} resultados</button><button type="button" onClick={()=>setStatusFilter('active')} className="text-emerald-300">{visibleActive} activas</button><button type="button" onClick={()=>setStatusFilter('pending')} className="text-amber-300">{visiblePending} pendientes</button></div>
                         <section className="space-y-2">
-                            {pagedFolders.map(folder=><details key={folder.id} className="tq-card-folder glass-panel rounded-xl border border-slate-800" open={search.trim()?true:undefined}><summary><i className="fa-solid fa-folder text-amber-300"/><span className="min-w-0 flex-1"><strong className="block truncate">{folder.name}</strong><small className="text-slate-400">{cardNumber(folder.cards[0])} – {cardNumber(folder.cards[folder.cards.length-1])}</small></span><span className="text-emerald-300 text-xs">{folder.cards.filter(q=>q.status==='active').length} activas</span><span className="text-amber-300 text-xs">{folder.cards.filter(q=>q.status!=='active').length} pendientes</span><i className="fa-solid fa-chevron-down tq-folder-arrow"/></summary><div className="tq-folder-content">{folder.cards.map(qr=><div key={qr.id} className="tq-folder-card"><button type="button" className="tq-folder-card-row" aria-expanded={folderCardId===qr.id} onClick={()=>setFolderCardId(v=>v===qr.id?null:qr.id)}><i className="fa-solid fa-credit-card text-violet-300"/><span className="min-w-0 flex-1"><strong>{cardNumber(qr)}</strong><small>{qr.businessName||'Sin asignar'}</small></span><span className={qr.status==='active'?'text-emerald-300':'text-amber-300'}>{qr.status==='active'?'Activa':'Por activar'}</span><i className={'fa-solid '+(folderCardId===qr.id?'fa-chevron-up':'fa-chevron-right')}/></button>{folderCardId===qr.id&&<div className="tq-folder-actions"><button type="button" className="tq-row-edit" onClick={()=>setIndividualQr(qr)}><i className="fa-solid fa-pen-to-square"/> Editar / QR</button><button type="button" className="tq-row-activate" onClick={()=>setActivateModal({open:true,qr})}><i className="fa-solid fa-bolt"/> {qr.status==='active'?'Editar destino':'Activar'}</button><button type="button" className="tq-row-nfc" onClick={()=>writeWebNFC(qr.trackingCode)}><i className="fa-brands fa-nfc-symbol"/> NFC</button>{qr.status==='active'&&<button type="button" className="tq-row-danger" onClick={()=>requestReleaseCard(qr)}><i className="fa-solid fa-arrow-rotate-left"/> Liberar</button>}{getCardScans(qr)>0&&<button type="button" className="tq-row-danger" onClick={()=>requestResetCardScans(qr)}><i className="fa-solid fa-chart-simple"/> Reiniciar scans</button>}</div>}</div>)}</div></details>)}
+                            {pagedFolders.map(folder=><details key={folder.id} className="tq-card-folder glass-panel rounded-xl border border-slate-800" open={openedCardFolders.has(folder.id)} onToggle={e=>toggleCardFolder(folder.id,e.currentTarget.open)}><summary><i className="fa-solid fa-folder text-amber-300"/><span className="min-w-0 flex-1"><strong className="block truncate">{folder.name}</strong><small className="text-slate-400">{cardNumber(folder.cards[0])} – {cardNumber(folder.cards[folder.cards.length-1])}</small></span><span className="text-emerald-300 text-xs">{folder.cards.filter(q=>q.status==='active').length} activas</span><span className="text-amber-300 text-xs">{folder.cards.filter(q=>q.status!=='active').length} pendientes</span><i className="fa-solid fa-chevron-down tq-folder-arrow"/></summary>{openedCardFolders.has(folder.id)&&<div className="tq-folder-content">{folder.cards.map(qr=><div key={qr.id} className="tq-folder-card"><button type="button" className="tq-folder-card-row" aria-expanded={folderCardId===qr.id} onClick={()=>setFolderCardId(v=>v===qr.id?null:qr.id)}><i className="fa-solid fa-credit-card text-violet-300"/><span className="min-w-0 flex-1"><strong>{cardNumber(qr)}</strong><small>{qr.businessName||'Sin asignar'}</small></span><span className={qr.status==='active'?'text-emerald-300':'text-amber-300'}>{qr.status==='active'?'Activa':'Por activar'}</span><i className={'fa-solid '+(folderCardId===qr.id?'fa-chevron-up':'fa-chevron-right')}/></button>{folderCardId===qr.id&&<div className="tq-folder-actions"><button type="button" className="tq-row-edit" onClick={()=>setIndividualQr(qr)}><i className="fa-solid fa-pen-to-square"/> Editar / QR</button><button type="button" className="tq-row-activate" onClick={()=>setActivateModal({open:true,qr})}><i className="fa-solid fa-bolt"/> {qr.status==='active'?'Editar destino':'Activar'}</button><button type="button" className="tq-row-nfc" onClick={()=>writeWebNFC(qr.trackingCode)}><i className="fa-brands fa-nfc-symbol"/> NFC</button>{qr.status==='active'&&<button type="button" className="tq-row-danger" onClick={()=>requestReleaseCard(qr)}><i className="fa-solid fa-arrow-rotate-left"/> Liberar</button>}{getCardScans(qr)>0&&<button type="button" className="tq-row-danger" onClick={()=>requestResetCardScans(qr)}><i className="fa-solid fa-chart-simple"/> Reiniciar scans</button>}</div>}</div>)}</div>}</details>)}
                             {!pagedFolders.length && <div className="glass-panel rounded-2xl border border-slate-800 p-8 text-center text-sm text-slate-500">No hay tarjetas con estos filtros.</div>}
                         </section>
 
@@ -2796,8 +2827,9 @@ const resetTestInventory = async () => {
                                     await workshopApi({action:'delete',session:workshopSession,kind:'templates',ids:[tpl.id]});
                                 }
                                 if(workshopSession){
-                                    const verify=await workshopApi({action:'list',session:workshopSession});
-                                    if(verify.templates?.some(t=>t.id===tpl.id)) throw new Error('El servidor todavía conserva la plantilla.');
+                                    const verify=await workshopApi({action:'listTemplates',session:workshopSession});
+                                    if(!Array.isArray(verify.templates))throw new Error('No se pudo verificar la eliminación de la plantilla.');
+                                    if(verify.templates.some(t=>t.id===tpl.id)) throw new Error('El servidor todavía conserva la plantilla.');
                                 }
                                 const nextTemplates=templates.filter(t=>t.id!==tpl.id);
                                 last.current={...last.current,templates:nextTemplates};
@@ -2831,26 +2863,26 @@ const resetTestInventory = async () => {
 
                         <div className="premium-toolbar">
                             <input className="glass-input" aria-label="Buscar plantillas" placeholder="Buscar plantillas" value={templateSearch} onChange={event=>setTemplateSearch(event.target.value)}/>
-                            <InternalSelect label="Categoría de plantilla" value={templateCategory} onChange={setTemplateCategory} options={[["all","Todas las categorías"],...[...new Set(templates.map(tpl=>tpl.category).filter(Boolean))].sort().map(category=>[category,category])]} />
+                            <InternalSelect label="Categoría de plantilla" value={templateCategory} onChange={setTemplateCategory} options={[["all","Todas las categorías"],...[...new Set(templates.map(tpl=>tpl.category).filter(Boolean))].sort().map(category=>[category,productDisplayLabel(category)])]} />
                         </div>
                         <div className="tq-library-table">
                             {!visibleTemplates.length && <p role="status" className="premium-panel text-sm text-slate-400 col-span-full">No hay plantillas con estos filtros.</p>}
                             {visibleTemplates.map(tpl => (
-                                <div key={tpl.id} className="tq-library-row glass-panel">
+                                <div key={tpl.id} className={"tq-library-row glass-panel"+(isSingleFaceFormat(tpl.category)?" tq-library-single":"")}>
                                     <div className="flex justify-between items-start gap-2">
                                         <button type="button" onClick={()=>setTemplatePreview(tpl)} className="font-bold text-white text-sm text-left hover:text-blue-300">{tpl.name}</button>
-                                        <div className="flex items-center gap-1.5"><span className="text-[9px] rounded-full border border-emerald-500/20 bg-emerald-500/10 text-emerald-300 px-2 py-0.5"><i className="fa-solid fa-cloud mr-1"></i>Nube</span><span className="text-[10px] font-mono bg-purple-500/10 text-purple-400 border border-purple-500/20 px-2 py-0.5 rounded">{tpl.category}</span></div>
+                                        <div className="flex items-center gap-1.5"><span className="text-[9px] rounded-full border border-emerald-500/20 bg-emerald-500/10 text-emerald-300 px-2 py-0.5"><i className="fa-solid fa-cloud mr-1"></i>Nube</span><span className="text-[10px] font-mono bg-purple-500/10 text-purple-400 border border-purple-500/20 px-2 py-0.5 rounded">{productDisplayLabel(tpl.category)}</span></div>
                                     </div>
 
                                     {/* Preview Boxes Dual · imagen completa, sin recorte */}
-                                    <div className={isPlaqueFormat(tpl.category)?"grid grid-cols-1 gap-2":"grid grid-cols-2 gap-2"}>
+                                    <div className={isSingleFaceFormat(tpl.category)?"grid grid-cols-1 gap-2":"grid grid-cols-2 gap-2"}>
                                         <div className="h-32 rounded-lg bg-slate-950 border border-slate-800 relative overflow-hidden flex items-center justify-center p-2">
                                             {tpl.frontBg
                                                 ? <img src={tpl.frontBg} alt={'Anverso de '+tpl.name} loading="lazy" decoding="async" className="max-w-full max-h-full w-auto h-auto object-contain" style={{imageOrientation:'from-image'}} />
                                                 : <div className="absolute inset-0 bg-gradient-to-br from-blue-900 to-slate-950"></div>}
                                             <span className="absolute top-2 left-2 text-[8px] font-bold uppercase bg-black/70 text-white px-1.5 py-0.5 rounded">Anverso</span>
                                         </div>
-                                        {!isPlaqueFormat(tpl.category)&&<div className="h-32 rounded-lg bg-slate-950 border border-slate-800 relative overflow-hidden flex items-center justify-center p-2">
+                                        {!isSingleFaceFormat(tpl.category)&&<div className="h-32 rounded-lg bg-slate-950 border border-slate-800 relative overflow-hidden flex items-center justify-center p-2">
                                             {tpl.backBg
                                                 ? <img src={tpl.backBg} alt={'Reverso de '+tpl.name} loading="lazy" decoding="async" className="max-w-full max-h-full w-auto h-auto object-contain" style={{imageOrientation:'from-image'}} />
                                                 : <div className="absolute inset-0 bg-gradient-to-br from-slate-900 to-indigo-950"></div>}
@@ -2908,8 +2940,8 @@ const resetTestInventory = async () => {
                                     <h2 className="font-bold text-white">{templatePreview.name}</h2>
                                     <form method="dialog"><button className="premium-toggle rounded-lg px-3 py-1 text-sm" autoFocus>Cerrar</button></form>
                                 </header>
-                                <div className={isPlaqueFormat(templatePreview.category)?"grid grid-cols-1 gap-3 mt-4":"grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4"}>
-                                    {[['Anverso',templatePreview.frontBg],['Reverso',templatePreview.backBg]].filter(([label])=>!isPlaqueFormat(templatePreview.category)||label==='Anverso').map(([label,src])=>
+                                <div className={isSingleFaceFormat(templatePreview.category)?"grid grid-cols-1 gap-3 mt-4":"grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4"}>
+                                    {[['Anverso',templatePreview.frontBg],['Reverso',templatePreview.backBg]].filter(([label])=>!isSingleFaceFormat(templatePreview.category)||label==='Anverso').map(([label,src])=>
                                         <figure key={label} className="min-w-0">
                                             <figcaption className="mb-1 text-sm text-slate-300">{label}</figcaption>
                                             {src ? <img src={src} alt={label+' de '+templatePreview.name} /> : <p className="p-4 text-sm text-slate-400">Sin imagen</p>}
@@ -2969,7 +3001,7 @@ const resetTestInventory = async () => {
 
                                         </div>
 
-                                        {!isPlaqueFormat(form.category)&&<div>
+                                        {!isSingleFaceFormat(form.category)&&<div>
                                             <label className="block text-xs text-slate-300 mb-1">Reverso (Imagen Atrás)</label>
                                             <input type="file" accept="image/*" onChange={async (e) => {
                                                 const file = e.target.files[0];
@@ -2993,7 +3025,7 @@ const resetTestInventory = async () => {
 
                                         </div>}
 
-                                        <button type="submit" disabled={templateSaving||templateImageBusy.front||templateImageBusy.back||(!form.frontBg&&(!form.backBg||isPlaqueFormat(form.category)))} className="w-full py-3 bg-purple-600 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold rounded-xl">{templateImageBusy.front||templateImageBusy.back?'Procesando imagen…':templateModal.isEditing?'Guardar cambios':'Guardar Plantilla Permanente'}</button>
+                                        <button type="submit" disabled={templateSaving||templateImageBusy.front||templateImageBusy.back||(!form.frontBg&&(!form.backBg||isSingleFaceFormat(form.category)))} className="w-full py-3 bg-purple-600 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold rounded-xl">{templateImageBusy.front||templateImageBusy.back?'Procesando imagen…':templateModal.isEditing?'Guardar cambios':'Guardar Plantilla Permanente'}</button>
                                     </form>
                                 </div>
                             </div>
@@ -3196,7 +3228,7 @@ const resetTestInventory = async () => {
                 },[workshopSession,printLotsRetry]);
                 const printLotChoices=useMemo(()=>{
                     const registry=new Map(printLotRegistry.map(b=>[b.batchId,b]));
-                    const issued=printBatches.map(b=>{
+                    const issued=printBatches.filter(b=>!registry.get(b.id)?.archived).map(b=>{
                         const meta=registry.get(b.id);
                         return {...b,name:meta?.name||b.name,createdAt:meta?.createdAt||qrs.find(q=>(q.batchId||'legacy')===b.id)?.createdAt||0};
                     });
@@ -3204,31 +3236,34 @@ const resetTestInventory = async () => {
                     return [...issued,...reserved].sort((a,b)=>(new Date(b.createdAt||0).getTime()||0)-(new Date(a.createdAt||0).getTime()||0));
                 },[printBatches,printLotRegistry,qrs]);
                 const matchingReservations=printLotChoices.filter(b=>b.reserved&&b.productType===printConfig.templateType);
-                const openReservedLot=batch=>{setBatchOpenRequest(batch.id);setAdminTab('batch')};
+                const openReservedLot=batch=>{setBatchOpenOrigin('print');setBatchOpenRequest(batch.id);setAdminTab('batch')};
                 const filteredPrintBatches = useMemo(() => {
                     const term=printBatchSearch.trim().toLowerCase();
                     if(!term)return printLotChoices;
                     return printLotChoices.filter(batch=>[batch.name,batch.id].some(v=>String(v||'').toLowerCase().includes(term)));
                 }, [printLotChoices,printBatchSearch]);
+                const archivedPrintLots=useMemo(()=>new Set(printLotRegistry.filter(b=>b.archived).map(b=>b.batchId)),[printLotRegistry]);
+                const cardMatchesPrintFormat=(q,format)=>!archivedPrintLots.has(q.batchId)&&(q.productType?q.productType===format:format!=='plaque-8x8');
                 const visiblePrintQrs = useMemo(() => {
                     const term=printDirectSearch.trim().toLowerCase();
                     return qrs.filter(q => {
                         const matchBatch=printBatchFilter === 'all' || (q.batchId || 'legacy') === printBatchFilter;
                         const matchTerm=!term || [cardNumber(q),q.businessName,q.batchName,q.batchId]
                             .some(v=>String(v||'').toLowerCase().includes(term));
-                        return matchBatch && matchTerm && (printConfig.templateType==='plaque-8x8'?q.productType==='plaque-8x8':q.productType!=='plaque-8x8');
+                        return matchBatch && matchTerm && cardMatchesPrintFormat(q,printConfig.templateType);
                     });
-                }, [qrs, printBatchFilter, printDirectSearch,printConfig.templateType]);
+                }, [qrs, printBatchFilter, printDirectSearch,printConfig.templateType,archivedPrintLots]);
                 useEffect(()=>{setPrintDirectPage(1)},[printBatchFilter,printDirectSearch]);
                 const printDirectPageCount=Math.max(1,Math.ceil(visiblePrintQrs.length/printDirectPageSize));
                 const safePrintDirectPage=Math.min(printDirectPage,printDirectPageCount);
                 const pagedPrintQrs=visiblePrintQrs.slice((safePrintDirectPage-1)*printDirectPageSize,safePrintDirectPage*printDirectPageSize);
-                const selectedPrintBatch=printBatchFilter==='all'?null:printBatches.find(batch=>batch.id===printBatchFilter);
-                const selectedMixBatch = printBatches.find(batch=>batch.id===printMixBatchId && batch.productType===printConfig.templateType) || null;
+                const selectedPrintBatch=printBatchFilter==='all'?null:printLotChoices.find(batch=>batch.id===printBatchFilter&&!batch.reserved);
+                useEffect(()=>{if(archivedPrintLots.has(printBatchFilter)){setPrintBatchFilter('all');setSelectedQrIdsForSheet([])}},[archivedPrintLots,printBatchFilter]);
+                const selectedMixBatch = printBatches.find(batch=>batch.id===printMixBatchId && batch.productType===printConfig.templateType && !archivedPrintLots.has(batch.id)) || null;
                 const mixBatchCards = useMemo(() => {
                     if(!selectedMixBatch) return [];
-                    return qrs.filter(card=>(card.batchId||'legacy')===selectedMixBatch.id);
-                }, [qrs, selectedMixBatch?.id]);
+                    return qrs.filter(card=>(card.batchId||'legacy')===selectedMixBatch.id && cardMatchesPrintFormat(card,printConfig.templateType));
+                }, [qrs, selectedMixBatch?.id,printConfig.templateType,archivedPrintLots]);
                 const mixAssignedCardIds = useMemo(() => new Set(printComposition.map(entry=>entry.cardId)), [printComposition]);
                 const mixAvailableCards = useMemo(() => mixBatchCards.filter(card=>!mixAssignedCardIds.has(card.id)), [mixBatchCards, mixAssignedCardIds]);
 
@@ -3297,7 +3332,7 @@ const resetTestInventory = async () => {
                 };
 
                 useEffect(() => {
-                    const compatible=printBatches.filter(batch=>batch.productType===printConfig.templateType);
+                    const compatible=printBatches.filter(batch=>batch.productType===printConfig.templateType&&!archivedPrintLots.has(batch.id));
                     if(!compatible.some(batch=>batch.id===printMixBatchId)){
                         const existingCard=qrs.find(card=>card.id===printComposition[0]?.cardId);
                         const existingBatch=existingCard ? compatible.find(batch=>batch.id===(existingCard.batchId||'legacy')) : null;
@@ -3305,7 +3340,7 @@ const resetTestInventory = async () => {
                         const next=existingBatch || preferred || compatible.find(batch=>batch.id!=='legacy') || compatible[0];
                         setPrintMixBatchId(next?.id||'');
                     }
-                }, [printBatches, printBatchFilter, printMixBatchId, qrs, printComposition,printConfig.templateType]);
+                }, [printBatches, printBatchFilter, printMixBatchId, qrs, printComposition,printConfig.templateType,archivedPrintLots]);
 
                 useEffect(() => {
                     setPrintComposition(prev=>{
@@ -3334,22 +3369,22 @@ const resetTestInventory = async () => {
                     return printComposition.map(entry => {
                         const card = qrs.find(q => q.id === entry.cardId);
                         const tpl = templates.find(t => t.id === entry.templateId);
-                        if (!card || !tpl || (card.batchId||'legacy')!==selectedMixBatch?.id || !isPrintTemplateCompatible(printConfig.templateType, tpl.category)) return null;
+                        if (!card || !tpl || !cardMatchesPrintFormat(card,printConfig.templateType) || (card.batchId||'legacy')!==selectedMixBatch?.id || !isPrintTemplateCompatible(printConfig.templateType, tpl.category)) return null;
                         return {...card, _printEntryId:entry.id, _printTemplate:tpl};
                     }).filter(Boolean);
-                }, [printComposition, qrs, templates, printConfig.templateType,selectedMixBatch?.id]);
+                }, [printComposition, qrs, templates, printConfig.templateType,selectedMixBatch?.id,archivedPrintLots]);
 
                 const selectedItems = useMemo(() => {
                     if (printComposition.length) return compositionItems.length===printComposition.length?compositionItems:[];
                     return qrs
                         .filter(q => selectedQrIdsForSheet.includes(q.id))
-                        .filter(q=>printConfig.templateType==='plaque-8x8'?q.productType==='plaque-8x8':q.productType!=='plaque-8x8')
+                        .filter(q=>cardMatchesPrintFormat(q,printConfig.templateType))
                         .filter(q => printBatchFilter==='all' || (q.batchId||'legacy')===printBatchFilter)
                         .map(q => {
                             const tpl = !printConfig.selectedTemplateId && !printConfig.customFrontBg && !printConfig.customBackBg && q.designTemplateId ? templates.find(t => t.id === q.designTemplateId && isPrintTemplateCompatible(printConfig.templateType,t.category)) : null;
                             return tpl ? { ...q, _printTemplate:tpl } : q;
                         });
-                }, [compositionItems, qrs, selectedQrIdsForSheet, templates, printBatchFilter,printConfig.selectedTemplateId,printConfig.customFrontBg,printConfig.customBackBg,printConfig.templateType,printComposition.length]);
+                }, [compositionItems, qrs, selectedQrIdsForSheet, templates, printBatchFilter,printConfig.selectedTemplateId,printConfig.customFrontBg,printConfig.customBackBg,printConfig.templateType,printComposition.length,archivedPrintLots]);
                 const [smallBatch,setSmallBatch]=useState('');
                 const [smallTemplate,setSmallTemplate]=useState('');
                 const [smallIds,setSmallIds]=useState([]);
@@ -3716,7 +3751,7 @@ const resetTestInventory = async () => {
                                                 {id:'magnet-square',icon:'fa-square',title:'Imán cuadrado',desc:'50×50 mm · 15/A4'}
                                             ].map(format => (
                                                 <button key={format.id} type="button" aria-pressed={printConfig.templateType===format.id}
-                                                    onClick={() => { if (format.id!==printConfig.templateType && printComposition.length) setPrintComposition([]); setPrintConfig(prev => format.id===prev.templateType?prev:{...prev,templateType:format.id}); }}
+                                                    onClick={() => { if(format.id!==printConfig.templateType){if(printComposition.length)setPrintComposition([]);if(selectedPrintBatch&&selectedPrintBatch.productType!==format.id){setPrintBatchFilter('all');try{sessionStorage.removeItem('tocaqui_print_locked_batch_v1')}catch{}}}setPrintConfig(prev => format.id===prev.templateType?prev:{...prev,templateType:format.id}); }}
                                                     className={`min-w-0 rounded-xl border p-3 text-left transition-colors ${printConfig.templateType===format.id?'bg-blue-600/20 border-blue-400 text-white':'bg-slate-900/70 border-slate-700 text-slate-300 hover:border-slate-500'}`}>
                                                     <i className={`fa-solid ${format.icon} text-blue-400 mr-2`}></i><span className="text-xs font-bold">{format.title}</span>
                                                     <span className="block text-[10px] text-slate-400 mt-1">{format.desc}</span>
@@ -3935,7 +3970,7 @@ const resetTestInventory = async () => {
                                 <div className="glass-panel p-3 rounded-2xl space-y-2.5 border border-slate-800">
                                     <div className="flex items-center justify-between gap-2">
                                         <div>
-                                            <h3 className="text-[11px] font-bold text-slate-300 uppercase">Selección directa</h3>
+                                            <h3 className="text-[11px] font-bold text-slate-300 uppercase">Selección directa</h3><p className="text-[10px] text-cyan-300 mt-1">{printFormatLabel(printConfig.templateType)} · {visiblePrintQrs.length} TAG compatibles</p>
                                             <p className="text-[9px] text-slate-500 mt-0.5">{printComposition.length ? 'La composición por lotes está activa.' : selectedItems.length + ' tarjeta(s) seleccionada(s).'}</p>
                                             {!printComposition.length&&selectedPrintBatch&&<p className="text-[9px] text-cyan-300 mt-1"><i className="fa-solid fa-lock mr-1"></i>Lote bloqueado: {selectedPrintBatch.name}. La selección directa se limita a este lote base.</p>}
                                         </div>
@@ -4573,17 +4608,17 @@ const resetTestInventory = async () => {
                             <h2 className="text-lg font-bold text-white flex items-center gap-2">
                                 <i className="fa-solid fa-lock text-amber-400"></i> PIN Maestro de Activación (4 dígitos)
                             </h2>
-                            <div className="flex gap-2 max-w-xs">
-                                <input type="password" inputMode="numeric" maxLength="4" value={oldPinInput} onChange={e=>setOldPinInput(e.target.value.replace(/\D/g,''))} placeholder="PIN actual" className="glass-input px-2 py-2 rounded-xl w-28" />
-                                <input
+                            <div className="studio-pin-fields">
+                                <label><span>PIN actual</span><input type="password" aria-label="PIN actual" inputMode="numeric" maxLength="4" value={oldPinInput} onChange={e=>setOldPinInput(e.target.value.replace(/\D/g,''))} placeholder="••••" className="glass-input px-2 py-2 rounded-xl w-full" /></label>
+                                <label><span>Nuevo PIN</span><input aria-label="Nuevo PIN"
                                     type="password"
                                     inputMode="numeric"
                                     maxLength="4"
-                                    placeholder="Nuevo PIN"
+                                    placeholder="••••"
                                     value={pinInput}
                                     onChange={e => setPinInput(e.target.value.replace(/\D/g, ''))}
-                                    className="glass-input px-4 py-2 rounded-xl font-mono text-center font-bold text-lg tracking-widest w-32"
-                                />
+                                    className="glass-input px-2 py-2 rounded-xl font-mono text-center font-bold tracking-widest w-full"
+                                /></label>
                                 <button onClick={saveSettings} className="bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-2 rounded-xl text-xs">
                                     Guardar PIN
                                 </button>
