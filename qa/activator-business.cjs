@@ -316,3 +316,32 @@ test('local QR decoder lazy-loads on camera fallback and decodes the real canoni
  assert.equal(await page.evaluate(()=>typeof window.jsQR),'function');
  assert.equal(await page.evaluate(()=>window.state.qrTag),'TAG-FIXTURE01');
 });
+
+test('selected card always exposes its own NFC URL without activating or verifying it',async t=>{
+ const page=await fixture(t,320);
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async v=>window.copied=v}});
+  window.state.cards.push({id:'TAG-FIXTURE02',trackingCode:'TAG-FIXTURE02',serialNumber:'TQ-124',status:'pending',batchId:'Demo',dynamicUrl:'https://example.com/destino'});
+ });
+ const bar=page.locator('#nfcLinkBar');
+ assert.equal(await bar.isVisible(),false);
+ await page.evaluate(()=>window.selectCard('TAG-FIXTURE01'));
+ await bar.waitFor({timeout:2500});
+ assert.match(await bar.innerText(),/TQ-123/);
+ assert.equal(await bar.locator('textarea').inputValue(),'https://go.tocaqui.store/t/?tag=TAG-FIXTURE01');
+ await bar.getByRole('button',{name:'Copiar URL'}).click();
+ assert.equal(await page.evaluate(()=>window.copied),'https://go.tocaqui.store/t/?tag=TAG-FIXTURE01');
+ assert.equal(await page.evaluate(()=>window.state.nfcTag),'');
+ await search(page,'Local demo');
+ assert.equal(await bar.locator('textarea').inputValue(),'https://go.tocaqui.store/t/?tag=TAG-FIXTURE01');
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await page.locator('#changeStudioCard').click();
+ assert.equal(await bar.isVisible(),false);
+ await page.locator('[data-card="TAG-FIXTURE02"]').click();
+ assert.match(await bar.innerText(),/TQ-124/);
+ assert.equal(await bar.locator('textarea').inputValue(),'https://go.tocaqui.store/t/?tag=TAG-FIXTURE02');
+ const size=await bar.evaluate(e=>({w:e.clientWidth,s:e.scrollWidth,d:document.documentElement.scrollWidth,v:innerWidth}));
+ assert.ok(size.s<=size.w+2&&size.d<=size.v+2,JSON.stringify(size));
+ assert.equal(await page.evaluate(()=>window.state.nfcTag),'');
+ if(process.env.ACTIVATOR_SCREENSHOTS)await page.screenshot({path:process.env.ACTIVATOR_SCREENSHOTS+'/nfc-link.png'});
+});

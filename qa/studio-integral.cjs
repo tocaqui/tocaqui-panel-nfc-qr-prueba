@@ -873,3 +873,24 @@ test('desktop landscape print preserves two duplicate signs, artwork and signatu
  assert.ok(payloads.filter(p=>p.action==='markCardsExposed').every(p=>p.cardIds.length===1&&p.cardIds[0]===poster.id));
  await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
 });
+
+test('card inventory shows exact NFC URL inline for active and pending cards without opening activation',async t=>{
+ const {page,nav}=await fixture(t,390,'dark');
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async v=>window.__copiedLink=v}}));
+ await nav('Gestión de Tarjetas');
+ const folder=page.locator('.tq-card-folder').filter({hasText:'Lote pruebas'});
+ await folder.locator('summary').click();
+ for(const [name,tag] of [['Local Alfa','TAG-DEMO01'],['Local Beta','TAG-DEMO02']]){
+  const row=folder.locator('.tq-folder-card').filter({hasText:name});
+  await row.locator('.tq-folder-card-row').click();
+  const bar=row.locator('.studio-card-nfc-link');
+  await bar.waitFor({timeout:2500});
+  const expected='https://go.tocaqui.store/t/?tag='+tag;
+  assert.equal(await bar.locator('textarea').inputValue(),expected);
+  await bar.getByRole('button',{name:'Copiar URL'}).click();
+  assert.equal(await page.evaluate(()=>window.__copiedLink),expected);
+  assert.equal(await page.getByRole('dialog').count(),0);
+  const box=await bar.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=390);
+ }
+ assert.equal(await folder.locator('.studio-card-nfc-link').count(),1);
+});
