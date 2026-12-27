@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const clients=[{id:'c1',name:'Ana Demo',company:'Local Alfa'},{id:'c2',name:'Luis Demo',company:'Local Beta'}];
 const cards=[{id:'TAG-DEMO01',trackingCode:'TAG-DEMO01',serialNumber:1,batchId:'lot1',batchName:'Lote pruebas',clientId:'c1',status:'active',businessName:'Local Alfa',dynamicUrl:'https://example.com/alfa',history:[]},{id:'TAG-DEMO02',trackingCode:'TAG-DEMO02',serialNumber:2,batchId:'lot1',batchName:'Lote pruebas',clientId:'c2',status:'pending',businessName:'Local Beta',history:[]}];
-async function fixture(t,width,theme,failTemplates=false,allowPrint=false,delayVendor=0,fixtureCards=cards,fixtureTemplates=[{id:"design1",name:"Diseño prueba",category:"pvc-horizontal"}]){
+async function fixture(t,width,theme,failTemplates=false,allowPrint=false,delayVendor=0,fixtureCards=cards,fixtureTemplates=[{id:"design1",name:"Diseño prueba",category:"pvc-horizontal"}],fixtureBatches=[]){
  const browser=process.env.STUDIO_WEBKIT==='1'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width,height:width>=1000?960:760},isMobile:width<1000,hasTouch:width<1000,serviceWorkers:'block'});let failed=failTemplates;const errors=[],actions=[],requests=[],payloads=[];
  page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>requests.push(r.url()));
@@ -22,7 +22,13 @@ async function fixture(t,width,theme,failTemplates=false,allowPrint=false,delayV
    if(p.action==='listCore')o={ok:true,cards:fixtureCards,clients};
    if(p.action==='listTemplates'){if(failed)return r.fulfill({status:503,json:{error:'Fixture sin biblioteca'}});o={ok:true,templates:fixtureTemplates}}
    if(p.action==='saveOne'&&p.kind==='templates'){const idx=fixtureTemplates.findIndex(t=>t.id===p.item.id);if(idx<0)fixtureTemplates.push(p.item);else fixtureTemplates[idx]=p.item;o={ok:true,item:p.item};}
-   if(p.action==='listBatches')o={ok:true,batches:[]};
+   if(p.action==='listBatches')o={ok:true,batches:fixtureBatches};
+   if(p.action==='manageReservation'&&p.operation==='issue'){
+    const index=fixtureBatches.findIndex(b=>b.batchId===p.batchId);
+    assert.ok(index>=0); const batch={...fixtureBatches[index],reserved:false,revision:2};fixtureBatches[index]=batch;
+    const emitted=Array.from({length:batch.quantity},(_,i)=>({id:'TAG-ISSUE'+i,trackingCode:'TAG-ISSUE'+i,serialNumber:'TQ-'+String(100+i).padStart(6,'0'),batchId:batch.batchId,batchName:batch.name,productType:batch.productType,status:'pending'}));
+    fixtureCards.push(...emitted);o={ok:true,batch,cards:emitted};
+   }
    if(p.action==='analytics')o={ok:true,scans:7,activations:1,dailyScans:{},perCard:{}};
    if(p.action==='googlePlacesStatus')o={ok:true,configured:true};
    if(p.action==='markCardsExposed')o={ok:true,count:p.cardIds.length};
@@ -347,4 +353,45 @@ test('every library format opens its exact design, not a prior filter, without w
   await picker.getByRole('button',{name:new RegExp('Diseño exacto '+i)}).waitFor();
   await picker.getByRole('button',{name:'Cerrar selector de diseños'}).click();
  }
+});
+
+test('recent reserved lots appear in A4 and selected reservation issues only after confirmation, then opens with original design',async t=>{
+ const square={id:'square',name:'Google placa 10',category:'plaque-10x10'};
+ const reservations=[{batchId:'reservedA',name:'Reserva anterior',productType:'plaque-10x10',reserved:true,quantity:5,revision:1,createdAt:'2026-12-26T20:00:00Z'},{batchId:'reservedB',name:'Reserva reciente',productType:'plaque-10x10',reserved:true,quantity:5,revision:1,createdAt:'2026-12-27T01:48:00Z'}];
+ const {page,nav,payloads}=await fixture(t,390,'dark',false,false,0,[...cards],[square],reservations);
+ await nav('Biblioteca Plantillas');
+ await page.locator('.tq-library-row').filter({hasText:square.name}).getByRole('button',{name:/Aplicar diseño al Estudio A4/}).click();
+ await page.getByRole('button',{name:/Seleccionar lote/}).first().click();
+ const recent=page.getByRole('button',{name:/Reserva reciente.*Sin emitir/i});
+ await recent.waitFor({timeout:4000});
+ assert.equal(await page.getByRole('button',{name:/Reserva anterior.*Sin emitir/i}).count(),1);
+ assert.equal(await page.getByRole('button',{name:'Crear lote de este formato'}).count(),0);
+ await recent.click();
+ const detail=page.getByRole('dialog',{name:'Detalle del lote'});
+ await detail.getByRole('heading',{name:'Reserva reciente',exact:true}).waitFor();
+ assert.equal(payloads.filter(p=>p.action==='manageReservation').length,0);
+ await detail.getByRole('button',{name:'Emitir tarjetas',exact:true}).click();
+ assert.equal(payloads.filter(p=>p.action==='manageReservation').length,0);
+ await detail.getByRole('button',{name:'Confirmar',exact:true}).click();
+ await page.getByRole('heading',{name:'Estudio de Impresión Masiva en Hoja A4'}).waitFor();
+ await page.getByRole('button',{name:/Google placa 10/}).waitFor();
+ await page.getByRole('button',{name:/Asignar a 1 TAG/}).click();
+ await page.locator('.a4-sheet-preview .card-plaque-10x10').waitFor();
+ const issue=payloads.filter(p=>p.action==='manageReservation');assert.equal(issue.length,1);assert.equal(issue[0].batchId,'reservedB');
+ assert.equal(payloads.filter(p=>p.action==='createBatchReservation').length,0);
+});
+test('direct A4 selector exposes reserved lots, omits archived reservations and returns without writing when cancelled',async t=>{
+ const reservations=[{batchId:'reservedA',name:'Nueva reserva 10',productType:'plaque-10x10',reserved:true,quantity:5,revision:1,createdAt:'2026-12-27T01:48:00Z'},{batchId:'archived',name:'Reserva archivada',productType:'plaque-10x10',reserved:true,archived:true,quantity:5,revision:1}];
+ const {page,nav,payloads}=await fixture(t,390,'dark',false,false,0,[...cards],[],reservations);
+ await nav('Estudio Impresión A4');
+ const direct=page.getByText('Selección directa',{exact:true}).locator('xpath=ancestor::div[contains(@class,"glass-panel")][1]');
+ await direct.getByRole('button',{name:/Lote.*Todos los lotes/}).click();
+ const reserved=direct.getByRole('button',{name:/Nueva reserva 10.*Sin emitir/});await reserved.waitFor();
+ assert.equal(await direct.getByRole('button',{name:/Reserva archivada/}).count(),0);
+ await reserved.click();const detail=page.getByRole('dialog',{name:'Detalle del lote'});
+ await detail.getByRole('heading',{name:'Nueva reserva 10'}).waitFor();
+ await detail.getByRole('button',{name:'Cerrar detalle del lote'}).click();
+ await page.getByRole('button',{name:/Volver al Estudio A4/}).click();
+ await page.getByRole('heading',{name:'Estudio de Impresión Masiva en Hoja A4'}).waitFor();
+ assert.equal(payloads.some(p=>p.action==='manageReservation'||p.action==='createBatchReservation'),false);
 });

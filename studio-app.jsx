@@ -630,6 +630,7 @@ const App = ({cloud}) => {
 
             const [selectedQrIdsForSheet, setSelectedQrIdsForSheet] = useState([]);
             const [batchFormatRequest,setBatchFormatRequest]=useState('');
+            const [batchOpenRequest,setBatchOpenRequest]=useState('');
             useEffect(()=>{try{localStorage.setItem('tocaqui_print_format_v2',printConfig.templateType)}catch{}},[printConfig.templateType]);
             const [printComposition, setPrintComposition] = useState(() => {
                 try { return JSON.parse(localStorage.getItem('tocaqui_print_composition_v1') || '[]'); } catch { return []; }
@@ -1418,9 +1419,9 @@ const resetTestInventory = async () => {
             const BatchView = () => {
                 const [count, setCount] = useState(10);
                 const [batchName, setBatchName] = useState('Lote nuevo');
-                const [fromPrint]=useState(!!batchFormatRequest);
+                const [fromPrint]=useState(!!batchFormatRequest||!!batchOpenRequest);
                 const [productType, setProductType] = useState(batchFormatRequest||'pvc-horizontal');
-                const [selectedBatchId, setSelectedBatchId] = useState('');
+                const [selectedBatchId, setSelectedBatchId] = useState(batchOpenRequest||'');
                 const [batchQuery,setBatchQuery] = useState('');
                 const [batchProgress,setBatchProgress] = useState('all');
                 const [batchProductFilter,setBatchProductFilter] = useState('all');
@@ -1441,8 +1442,8 @@ const resetTestInventory = async () => {
                 const [batchHistoryStatus,setBatchHistoryStatus] = useState('idle');
                 const [batchLayout,setBatchLayout] = useState('list');
                 const [creatingBatch, setCreatingBatch] = useState(false);
-                const [createBatchOpen,setCreateBatchOpen]=useState(fromPrint);
-                useEffect(()=>{if(batchFormatRequest)setBatchFormatRequest('')},[]);
+                const [createBatchOpen,setCreateBatchOpen]=useState(!!batchFormatRequest&&!batchOpenRequest);
+                useEffect(()=>{if(batchFormatRequest)setBatchFormatRequest('');if(batchOpenRequest)setBatchOpenRequest('')},[]);
                 const pendingReservationRequest=React.useRef(null);
                 const pendingManagementRequest=React.useRef(null);
                 const [selectedBatchTab, setSelectedBatchTab] = useState('summary');
@@ -1575,6 +1576,7 @@ const resetTestInventory = async () => {
                         }
                         setBatchConfirmAction('');
                         showToast('Cambio del lote guardado.','success');
+                        if(operation==='issue'&&fromPrint)openBatchInPrint({...selectedBatch,...result.batch,id:selectedBatch.id,cards:result.cards});
                     } catch(error) {
                         if(error.status===409){
                             try{const latest=await workshopApi({action:'listBatches',session:workshopSession});if(Array.isArray(latest.batches))setBatchMetadata(latest.batches);}catch{}
@@ -1992,6 +1994,7 @@ const resetTestInventory = async () => {
 
                                                         <div className="flex flex-col sm:flex-row gap-2 pt-1">
                                                             <button type="button" onClick={()=>setSelectedBatchTab('edit')} className="flex-1 rounded-xl border border-blue-500/40 px-4 py-3 text-sm font-bold text-blue-200 tq-action-edit"><i className="fa-solid fa-pen mr-2"></i>Editar lote</button>
+                                                            {selectedBatch.reserved&&!selectedBatch.archived&&<button type="button" disabled={!batchMetadataReady||batchManageBusy} onClick={()=>{setSelectedBatchTab('edit');setBatchConfirmAction('issue')}} className="flex-1 rounded-xl bg-cyan-600 disabled:opacity-40 px-4 py-3 text-sm font-bold text-white">Emitir tarjetas</button>}
                                                             {!selectedBatch.reserved&&<button type="button" onClick={()=>setSelectedBatchTab('distribution')} className="flex-1 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-4 py-3 text-sm font-bold text-white">Distribuir diseños</button>}
                                                             {!selectedBatch.reserved&&<button type="button" onClick={()=>setSelectedBatchTab('activation')} className="flex-1 rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-3 text-sm font-bold text-white">Activar tarjetas</button>}
                                                         </div>
@@ -3127,11 +3130,33 @@ const resetTestInventory = async () => {
                     setSelectedQrIdsForSheet(prev=>prev.filter(id=>allowed.has(id)));
                 },[printBatchFilter]);
 
+                // Reservations are persisted independently of issued cards; fetch the actual lot registry.
+                const [printLotRegistry,setPrintLotRegistry]=useState([]);
+                const [printLotsState,setPrintLotsState]=useState('loading');
+                const [printLotsRetry,setPrintLotsRetry]=useState(0);
+                useEffect(()=>{
+                    let live=true;setPrintLotsState('loading');
+                    if(workshopSession)workshopApi({action:'listBatches',session:workshopSession})
+                        .then(result=>{if(!Array.isArray(result.batches))throw new Error('Lotes incompletos');if(live){setPrintLotRegistry(result.batches);setPrintLotsState('ready')}})
+                        .catch(()=>{if(live)setPrintLotsState('error')});
+                    return ()=>{live=false};
+                },[workshopSession,printLotsRetry]);
+                const printLotChoices=useMemo(()=>{
+                    const registry=new Map(printLotRegistry.map(b=>[b.batchId,b]));
+                    const issued=printBatches.map(b=>{
+                        const meta=registry.get(b.id);
+                        return {...b,name:meta?.name||b.name,createdAt:meta?.createdAt||qrs.find(q=>(q.batchId||'legacy')===b.id)?.createdAt||0};
+                    });
+                    const reserved=printLotRegistry.filter(b=>b.reserved&&!b.archived&&!issued.some(i=>i.id===b.batchId)).map(b=>({id:b.batchId,name:b.name,productType:b.productType,total:b.quantity,createdAt:b.createdAt,reserved:true}));
+                    return [...issued,...reserved].sort((a,b)=>(new Date(b.createdAt||0).getTime()||0)-(new Date(a.createdAt||0).getTime()||0));
+                },[printBatches,printLotRegistry,qrs]);
+                const matchingReservations=printLotChoices.filter(b=>b.reserved&&b.productType===printConfig.templateType);
+                const openReservedLot=batch=>{setBatchOpenRequest(batch.id);setAdminTab('batch')};
                 const filteredPrintBatches = useMemo(() => {
                     const term=printBatchSearch.trim().toLowerCase();
-                    if(!term)return printBatches;
-                    return printBatches.filter(batch=>[batch.name,batch.id].some(v=>String(v||'').toLowerCase().includes(term)));
-                }, [printBatches,printBatchSearch]);
+                    if(!term)return printLotChoices;
+                    return printLotChoices.filter(batch=>[batch.name,batch.id].some(v=>String(v||'').toLowerCase().includes(term)));
+                }, [printLotChoices,printBatchSearch]);
                 const visiblePrintQrs = useMemo(() => {
                     const term=printDirectSearch.trim().toLowerCase();
                     return qrs.filter(q => {
@@ -3660,8 +3685,8 @@ const resetTestInventory = async () => {
                                             {printMixBatchPickerOpen&&<div className="mt-2 rounded-xl border border-cyan-500/20 bg-slate-950 overflow-hidden">
                                                 <div className="p-2 border-b border-slate-800 sticky top-0 bg-slate-950 z-[1]"><div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3"><i className="fa-solid fa-magnifying-glass text-slate-500 text-[10px]"></i><input autoFocus value={printMixBatchSearch} onChange={e=>setPrintMixBatchSearch(e.target.value)} placeholder="Buscar lote…" className="w-full bg-transparent py-2.5 text-xs text-white outline-none"/></div></div>
                                                 <div className="max-h-52 overflow-y-auto p-1.5 space-y-1">
-                                                    {printBatches.filter(batch=>batch.id!=='legacy').filter(batch=>!printMixBatchSearch.trim()||[batch.name,batch.id,printFormatLabel(batch.productType)].some(v=>String(v||'').toLowerCase().includes(printMixBatchSearch.trim().toLowerCase()))).map(batch=><button type="button" key={batch.id} onClick={()=>{chooseMixBatch(batch.id);setPrintMixBatchPickerOpen(false)}} className={'w-full rounded-lg p-2.5 text-left flex items-center justify-between gap-3 '+(printMixBatchId===batch.id?'bg-cyan-500/15 border border-cyan-500/20':'hover:bg-slate-900')}>
-                                                        <span className="min-w-0"><strong className="block text-[11px] text-white truncate">{batch.name}</strong><span className="block text-[9px] text-slate-500 truncate">{batch.total} TAG · {printFormatLabel(batch.productType)}</span></span><i className="fa-solid fa-chevron-right text-slate-600 text-[9px]"></i>
+                                                    {printLotChoices.filter(batch=>batch.id!=='legacy').filter(batch=>!printMixBatchSearch.trim()||[batch.name,batch.id,printFormatLabel(batch.productType)].some(v=>String(v||'').toLowerCase().includes(printMixBatchSearch.trim().toLowerCase()))).map(batch=><button type="button" key={batch.id} onClick={()=>{if(batch.reserved){openReservedLot(batch);return}chooseMixBatch(batch.id);setPrintMixBatchPickerOpen(false)}} className={'w-full rounded-lg p-2.5 text-left flex items-center justify-between gap-3 '+(printMixBatchId===batch.id?'bg-cyan-500/15 border border-cyan-500/20':'hover:bg-slate-900')}>
+                                                        <span className="min-w-0"><strong className="block text-[11px] text-white truncate">{batch.name}</strong><span className="block text-[9px] text-slate-500 truncate">{batch.total} {batch.reserved?'unidades · Sin emitir':'TAG'} · {printFormatLabel(batch.productType)}</span></span><i className="fa-solid fa-chevron-right text-slate-600 text-[9px]"></i>
                                                     </button>)}
                                                 </div>
                                             </div>}
@@ -3683,8 +3708,7 @@ const resetTestInventory = async () => {
                                     </div>
 
                                     {!selectedMixBatch&&<div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 space-y-2" role="status">
-                                        <p className="text-xs text-amber-200">No hay un lote emitido para {printFormatLabel(printConfig.templateType)}. Tu diseño sigue seleccionado; crea un lote del mismo formato para asignar TAG únicos.</p>
-                                        <button type="button" onClick={()=>{setBatchFormatRequest(printConfig.templateType);setAdminTab('batch')}} className="w-full min-h-[40px] rounded-xl border border-amber-500/40 text-amber-100 text-xs font-semibold">Crear lote de este formato</button>
+                                        {printLotsState==='loading'?<p className="text-xs text-amber-200">Consultando lotes recientes… Tu diseño sigue seleccionado.</p>:printLotsState==='error'?<><p className="text-xs text-amber-200">No se pudieron consultar las reservas. Tu diseño sigue seleccionado.</p><button type="button" onClick={()=>setPrintLotsRetry(v=>v+1)} className="text-xs text-cyan-200 underline">Reintentar lotes</button></>:matchingReservations.length?<><p className="text-xs text-amber-200">Tienes {matchingReservations.length} reserva(s) de este formato sin emitir. Elige una en Lote base para emitir sus TAG sin crear otro lote.</p><button type="button" onClick={()=>{setPrintMixBatchPickerOpen(true);setPrintMixBatchSearch('')}} className="w-full min-h-[40px] rounded-xl border border-amber-500/40 text-amber-100 text-xs font-semibold">Elegir reserva existente</button></>:<><p className="text-xs text-amber-200">No hay un lote emitido para {printFormatLabel(printConfig.templateType)}. Tu diseño sigue seleccionado; crea un lote del mismo formato para asignar TAG únicos.</p><button type="button" onClick={()=>{setBatchFormatRequest(printConfig.templateType);setAdminTab('batch')}} className="w-full min-h-[40px] rounded-xl border border-amber-500/40 text-amber-100 text-xs font-semibold">Crear lote de este formato</button></>}
                                     </div>}
                                     <div className="grid grid-cols-[120px_1fr] gap-2 items-end">
                                         <div>
@@ -3771,7 +3795,7 @@ const resetTestInventory = async () => {
                                                             <div className="p-2 border-b border-slate-800"><div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3"><i className="fa-solid fa-magnifying-glass text-slate-500 text-[10px]"></i><input value={printBatchSearch} onChange={e=>setPrintBatchSearch(e.target.value)} placeholder="Buscar lote…" className="w-full bg-transparent py-2 text-xs text-white outline-none placeholder:text-slate-600"/></div></div>
                                                             <div className="max-h-56 overflow-y-auto p-1.5 space-y-1">
                                                                 <button type="button" onClick={()=>{setSelectedQrIdsForSheet([]);setPrintBatchFilter('all');setPrintDirectPage(1);setPrintBatchPickerOpen(false);try{sessionStorage.removeItem('tocaqui_print_locked_batch_v1')}catch{}}} className={'w-full rounded-lg p-2 text-left flex justify-between gap-2 '+(printBatchFilter==='all'?'bg-blue-500/15 text-white':'text-slate-300 hover:bg-slate-900')}><span className="text-[11px] font-semibold">Todos los lotes</span><span className="text-[9px]">{qrs.length}</span></button>
-                                                                {filteredPrintBatches.map(batch=><button type="button" key={batch.id} onClick={()=>{const allowed=qrs.filter(q=>(q.batchId||'legacy')===batch.id);const allowedIds=new Set(allowed.map(q=>q.id));setSelectedQrIdsForSheet([]);setPrintBatchFilter(batch.id);setPrintDirectPage(1);setPrintBatchPickerOpen(false);try{sessionStorage.setItem('tocaqui_print_locked_batch_v1',batch.id)}catch{}const first=allowed[0];if(first){const format=first.productType||'pvc-horizontal';setPrintMixBatchId(batch.id);setPrintConfig(prev=>format===prev.templateType?prev:{...prev,templateType:format,selectedTemplateId:null,customFrontBg:'',customBackBg:'',theme:'dark-neon'});}}} className={'w-full rounded-lg p-2 text-left flex justify-between gap-2 '+(printBatchFilter===batch.id?'bg-blue-500/15 text-white':'text-slate-300 hover:bg-slate-900')}><span className="min-w-0"><strong className="block truncate text-[11px]">{batch.name}</strong><span className="block truncate text-[9px] text-slate-500">{batch.id}</span></span><span className="text-[9px] shrink-0">{batch.total}</span></button>)}
+                                                                {filteredPrintBatches.map(batch=><button type="button" key={batch.id} onClick={()=>{if(batch.reserved){openReservedLot(batch);return}const allowed=qrs.filter(q=>(q.batchId||'legacy')===batch.id);const allowedIds=new Set(allowed.map(q=>q.id));setSelectedQrIdsForSheet([]);setPrintBatchFilter(batch.id);setPrintDirectPage(1);setPrintBatchPickerOpen(false);try{sessionStorage.setItem('tocaqui_print_locked_batch_v1',batch.id)}catch{}const first=allowed[0];if(first){const format=first.productType||'pvc-horizontal';setPrintMixBatchId(batch.id);setPrintConfig(prev=>format===prev.templateType?prev:{...prev,templateType:format,selectedTemplateId:null,customFrontBg:'',customBackBg:'',theme:'dark-neon'});}}} className={'w-full rounded-lg p-2 text-left flex justify-between gap-2 '+(printBatchFilter===batch.id?'bg-blue-500/15 text-white':'text-slate-300 hover:bg-slate-900')}><span className="min-w-0"><strong className="block truncate text-[11px]">{batch.name}</strong><span className="block truncate text-[9px] text-slate-500">{batch.reserved?'Sin emitir · '+printFormatLabel(batch.productType):batch.id}</span></span><span className="text-[9px] shrink-0">{batch.total}</span></button>)}
                                                             </div>
                                                         </div>
                                                     </>)}
