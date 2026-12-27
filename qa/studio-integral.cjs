@@ -549,6 +549,12 @@ test('add another lot directly from composition, choose the appropriate template
  assert.equal(await dialog.count(),0); assert.equal(await preview.locator('.a4-sheet-preview').count(),1);
  assert.deepEqual(await sheet.locator('.card-plaque-10x10 [data-identifier-ink]').allTextContents(),mainIds);
  assert.deepEqual(await sheet.locator('.card-plaque-8x8 [data-identifier-ink]').allTextContents(),['31','32']);
+ await page.locator('.studio-signature-options summary').click();
+ await page.getByRole('button',{name:'Agregar firma comercial',exact:true}).click();
+ assert.equal(await sheet.locator('.card-plaque-10x10 [data-print-signature]').count(),4);
+ assert.equal(await sheet.locator('.card-plaque-8x8 [data-print-signature]').count(),2);
+ assert.deepEqual(await page.locator('#print-area-wrapper [data-print-signature]').allTextContents(),Array(6).fill('tocaqui.store'));
+ await page.getByRole('button',{name:'Quitar firma comercial',exact:true}).click();
  await page.getByRole('button',{name:'Editar lote complementario',exact:true}).click();
  await dialog.getByRole('button',{name:/TAG 31/}).click();
  await dialog.getByRole('button',{name:'Cancelar',exact:true}).click();
@@ -736,4 +742,53 @@ test('choosing a theme clears the old format and shows designs of all sizes, the
  assert.match(await rows.allTextContents().then(x=>x.join(' ')),/10 × 15/);
  assert.match(await rows.allTextContents().then(x=>x.join(' ')),/10 × 10/);
  assert.ok(!payloads.some(p=>['saveOne','delete','patchCard','markCardsExposed'].includes(p.action)));
+});
+
+test('optional signature renders exactly the same in preview and print without changing QR or TAG; warns before overlap',async t=>{
+ const {page,nav,payloads}=await fixture(t,390,'dark',false,true);await nav('Estudio Impresión A4');
+ await page.getByRole('button',{name:/Placa 10 × 10/}).click();
+ await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ const preview=page.locator('.a4-sheet-preview').first(),printed=page.locator('#print-area-wrapper .print-page-a4').first();
+ await preview.locator('[data-identifier-ink]').first().waitFor();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.a4-sheet-preview img[alt="QR Code"]')].every(i=>i.complete&&i.naturalWidth>0));
+ const ids=await preview.locator('[data-identifier-ink]').allTextContents(),qr=await preview.locator('img[alt="QR Code"]').evaluateAll(img=>img.map(i=>i.getAttribute('src')));
+ assert.equal(await preview.locator('[data-print-signature]').count(),0);
+ await page.locator('.studio-signature-options summary').click();
+ await page.getByRole('button',{name:'Agregar firma comercial',exact:true}).click();
+ assert.deepEqual(await preview.locator('[data-print-signature]').allTextContents(),ids.map(()=> 'tocaqui.store'));
+ assert.deepEqual(await printed.locator('[data-print-signature]').allTextContents(),ids.map(()=> 'tocaqui.store'));
+ assert.equal(await preview.locator('[data-print-signature]').first().getAttribute('data-signature-position'),'bottom-center');
+ await page.getByRole('button',{name:'Firma Centro',exact:true}).click();
+ await page.getByText('La firma se superpone al QR o al identificador. Selecciona otra posición.',{exact:true}).waitFor();
+ await page.evaluate(()=>{window.print=()=>{window.__printed=true}});
+ await page.getByRole('button',{name:/Imprimir ANVERSO/}).click();
+ await page.getByText(/La firma se superpone al QR o al TAG/).waitFor();
+ assert.equal(payloads.filter(p=>p.action==='markCardsExposed').length,0);
+ assert.equal(await page.evaluate(()=>!!window.__printed),false);
+ await page.getByRole('button',{name:'Firma Arriba izquierda',exact:true}).click();
+ await page.getByRole('button',{name:'Firma: WhatsApp',exact:true}).click();
+ const input=page.getByLabel('Texto que se imprimirá');
+ await input.fill('+56 9 1234 5678');
+ assert.deepEqual(await preview.locator('[data-print-signature]').allTextContents(),ids.map(()=> 'WhatsApp +56 9 1234 5678'));
+ assert.deepEqual(await preview.locator('[data-identifier-ink]').allTextContents(),ids);
+ assert.deepEqual(await preview.locator('img[alt="QR Code"]').evaluateAll(img=>img.map(i=>i.getAttribute('src'))),qr);
+ const upload=async color=>{
+  const data=await page.evaluate(color=>{const c=document.createElement('canvas');c.width=400;c.height=400;let x=c.getContext('2d');x.fillStyle=color;x.fillRect(0,0,400,400);return c.toDataURL().split(',')[1]},color);
+  await page.locator('input[type=file]').first().setInputFiles({name:color+'.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')});
+  await page.getByText('Imagen aplicada al Anverso.',{exact:true}).waitFor();
+ };
+ for(const [color,rgb] of [['white','rgb(0, 0, 0)'],['black','rgb(255, 255, 255)']]){
+   await upload(color);
+   await page.waitForFunction(rgb=>{const a=document.querySelector('.a4-sheet-preview [data-print-signature]'),b=document.querySelector('#print-area-wrapper [data-print-signature]');return a?.dataset.signatureInk==='ready'&&b?.dataset.signatureInk==='ready'&&getComputedStyle(a).color===rgb&&getComputedStyle(b).color===rgb},rgb,{timeout:7000});
+ }
+ if(process.env.STUDIO_SCREENSHOTS){await page.locator('.studio-signature-options').scrollIntoViewIfNeeded();await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/firma-control.png'});}
+ await page.getByRole('button',{name:'Firma: Dirección',exact:true}).click();await input.fill('Av. Central 100');
+ assert.deepEqual(await printed.locator('[data-print-signature]').allTextContents(),ids.map(()=> 'Av. Central 100'));
+ await page.getByRole('button',{name:'Firma: Web',exact:true}).click();assert.equal(await input.inputValue(),'tocaqui.store');
+ await page.emulateMedia({media:'print'});
+ assert.equal(await printed.locator('[data-print-signature]').first().evaluate(n=>getComputedStyle(n).color),'rgb(255, 255, 255)');
+ await page.emulateMedia({media:'screen'});
+ await page.getByRole('button',{name:/Imprimir ANVERSO/}).click();await page.waitForFunction(()=>window.__printed===true);
+ assert.equal(payloads.filter(p=>p.action==='markCardsExposed').length,1);
+ await page.getByRole('button',{name:'Quitar firma comercial',exact:true}).click();assert.equal(await preview.locator('[data-print-signature]').count(),0);
 });

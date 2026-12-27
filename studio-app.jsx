@@ -369,6 +369,17 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
             return <span className={`absolute z-10 font-mono font-bold ${fontClass}`} data-identifier-ink={ink.state}
                 style={{...location,color:ink.color,opacity:1,textShadow:api.shadowFor(ink)}}>{value}</span>;
         };
+        const StudioPrintSignature=({value,source,format,position,theme,widthPct,bleedMm})=>{
+            const api=window.TocaquiIdentifierContrast;
+            const length=String(value??'').length,fontSize=api.signatureFont(format,length);
+            const options=React.useMemo(()=>({format,position,theme,widthPct,bleedMm,length,fontSize,wrap:true}),[format,position,theme,widthPct,bleedMm,length,fontSize]);
+            const [result,setResult]=React.useState(null);
+            React.useEffect(()=>{if(!source)return;let live=true;api.resolveInk(source,options).then(ink=>{if(live)setResult({source,options,ink})});return()=>{live=false}},[source,options]);
+            const ink=!source?{color:theme==='clean-white'?'#000000':'#ffffff',outline:false,state:'ready'}:
+                result?.source===source&&result.options===options?result.ink:{color:'#000000',outline:true,state:'pending'};
+            return <span className="studio-print-signature" data-print-signature="true" data-signature-position={position} data-signature-ink={ink.state}
+                style={{...api.signaturePosition(position),fontSize:fontSize+'px',color:ink.color,textShadow:api.shadowFor(ink)}}>{value}</span>;
+        };
         const TqTopDialog=({children,onClose,label})=>{const ref=useRef(null);useEffect(()=>{const el=ref.current;if(el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[]);return <dialog ref={ref} className="tq-global-dialog" aria-label={label} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget)onClose()}}><div className="tq-global-dialog-body">{children}</div></dialog>};
 
         const PersonalClaimDialog=({card,session,onClose})=>{
@@ -733,7 +744,12 @@ const App = ({cloud}) => {
                 qrBgStyle: 'white-box',
                 idPosition: 'bottom-right',
                 idFontSize: 'text-[7px]',
-                idOpacity: 'opacity-60'
+                idOpacity: 'opacity-60',
+                signatureEnabled:false,
+                signatureKind:'web',
+                signatureValues:{web:'tocaqui.store',whatsapp:'',email:'',address:'',custom:''},
+                signaturePosition:'bottom-center',
+                signatureSide:'front'
             });
 
             const [selectedQrIdsForSheet, setSelectedQrIdsForSheet] = useState([]);
@@ -3135,10 +3151,22 @@ const resetTestInventory = async () => {
                     if(singleSidePoster&&(printConfig.activeSide!=='front'||printConfig.idPosition==='back'))
                         setPrintConfig(prev=>({...prev,activeSide:'front',idPosition:prev.idPosition==='back'?'bottom-right':prev.idPosition}));
                 },[singleSidePoster,printConfig.activeSide,printConfig.idPosition]);
+                const signatureText=window.TocaquiIdentifierContrast.signatureText(printConfig.signatureKind,printConfig.signatureValues[printConfig.signatureKind]);
+                const signatureOnSide=side=>printConfig.signatureEnabled&&(singleSidePoster?'front':printConfig.signatureSide)===side;
+                const [signatureWarning,setSignatureWarning]=useState('');
+                React.useEffect(()=>{
+                    if(!signatureOnSide(printConfig.activeSide)){setSignatureWarning('');return;}
+                    const frame=requestAnimationFrame(()=>{
+                        const issue=!signatureText?'Escribe la firma o desactívala.':window.TocaquiIdentifierContrast.signatureCollision(document.getElementById('studio-print-preview'))?'La firma se superpone al QR o al identificador. Selecciona otra posición.':'';
+                        setSignatureWarning(issue);
+                    });
+                    return()=>cancelAnimationFrame(frame);
+                });
                 const printInFlight=React.useRef(false);
                 const printSelectionRef=React.useRef([]);
                 const printA4Sheets = async () => {
                     if(printInFlight.current)return;
+                    if(signatureOnSide(printConfig.activeSide)&&!signatureText){showToast('Escribe la firma comercial o desactívala antes de imprimir.','warning');return;}
                     if(!artworkReady){showToast('Espera a que termine la adaptación de la imagen.','warning');return;}
                     const root = document.getElementById('print-area-wrapper');
                     if (!root || !root.querySelector('.print-page-a4')) {
@@ -3149,10 +3177,13 @@ const resetTestInventory = async () => {
                     try{
                     const ids=[...new Set(allPrintItems.map(item=>item.id))].sort();
                     const images=Array.from(root.querySelectorAll('img')),sources=images.map(img=>img.getAttribute('src')),side=root.dataset.printSide;
-                    const intact=()=>root.isConnected&&root.dataset.printSide===side&&JSON.stringify(ids)===JSON.stringify([...new Set(printSelectionRef.current)].sort())&&images.length===root.querySelectorAll('img').length&&images.every((img,i)=>img.isConnected&&img.getAttribute('src')===sources[i]&&img.complete&&img.naturalWidth>0);
+                    const signatureSnapshot=()=>JSON.stringify([...root.querySelectorAll('[data-print-signature]')].map(n=>[n.textContent,n.dataset.signaturePosition,n.style.fontSize]));
+                    const beforeSignature=signatureSnapshot();
+                    const intact=()=>root.isConnected&&signatureSnapshot()===beforeSignature&&root.dataset.printSide===side&&JSON.stringify(ids)===JSON.stringify([...new Set(printSelectionRef.current)].sort())&&images.length===root.querySelectorAll('img').length&&images.every((img,i)=>img.isConnected&&img.getAttribute('src')===sources[i]&&img.complete&&img.naturalWidth>0);
                     await window.TocaquiPrintReadiness.waitForPrintImages(images);
                     await window.TocaquiIdentifierContrast.waitForLabels(root);
                     if(!intact())throw new Error('La selección o el diseño cambió; vuelve a iniciar la impresión.');
+                    if(signatureOnSide(side)&&window.TocaquiIdentifierContrast.signatureCollision(document.getElementById('studio-print-preview')))throw new Error('La firma se superpone al QR o al TAG. Cambia su posición.');
                     await markCardsExposed(ids,'print');
                     await window.TocaquiIdentifierContrast.waitForLabels(root);
                     if(!intact())throw new Error('La selección o el diseño cambió; vuelve a iniciar la impresión.');
@@ -3706,6 +3737,7 @@ const resetTestInventory = async () => {
                             {side === 'front' && (
                                 <div className={itemQrPosition ? 'absolute inset-0 pointer-events-none' : `flex-1 flex ${alignY} ${alignX} my-1`}>
                                     <div
+                                        data-signature-obstacle="qr"
                                         onPointerDown={event => {
                                             if (item._printFormat || !qrMoveEnabled || !event.currentTarget.closest('.a4-sheet-preview')) return;
                                             event.preventDefault();
@@ -3753,6 +3785,8 @@ const resetTestInventory = async () => {
                                     position={printConfig.idPosition} theme={effectiveTheme} widthPct={effectiveArtworkWidth}
                                     bleedMm={effectiveArtworkBleed} fontClass={printConfig.idFontSize}/>
                             )}
+                            {signatureOnSide(side)&&signatureText&&<StudioPrintSignature value={signatureText} source={bgToUse} format={itemFormat}
+                                position={printConfig.signaturePosition} theme={effectiveTheme} widthPct={effectiveArtworkWidth} bleedMm={effectiveArtworkBleed}/>}
                         </div>
                     );
                 };
@@ -3862,6 +3896,23 @@ const resetTestInventory = async () => {
                                         </div>
                                         <p className="text-[10px] text-slate-500">El identificador usa negro o blanco automáticamente según el fondo del diseño, sin cambiar de posición.</p>
                                     </div>
+                                    <details className="tq-fold studio-signature-options rounded-xl border border-slate-700 bg-slate-900/75 p-3 no-print">
+                                        <summary className="cursor-pointer text-xs font-bold text-white"><i className="fa-solid fa-signature mr-2 text-cyan-400" aria-hidden="true"></i>Firma comercial (opcional) <span className="text-slate-400 font-normal">· {printConfig.signatureEnabled?'Activa':'Sin firma'}</span></summary>
+                                        <div className="space-y-3 mt-3">
+                                            <p className="text-xs text-slate-400">Mini publicidad impresa, independiente del destino del QR y del folio TAG.</p>
+                                            <button type="button" aria-pressed={printConfig.signatureEnabled} onClick={()=>setPrintConfig(prev=>({...prev,signatureEnabled:!prev.signatureEnabled}))} className={`w-full rounded-xl border px-3 py-2.5 text-xs font-bold ${printConfig.signatureEnabled?'border-emerald-400 bg-emerald-500/15 text-emerald-200':'border-slate-600 bg-slate-900 text-slate-300'}`}>{printConfig.signatureEnabled?'Quitar firma comercial':'Agregar firma comercial'}</button>
+                                            {printConfig.signatureEnabled&&<>
+                                                <div className="grid grid-cols-2 gap-2">{[['web','Web'],['whatsapp','WhatsApp'],['email','Correo'],['address','Dirección'],['custom','Texto libre']].map(([kind,label])=><button key={kind} type="button" aria-label={'Firma: '+label} aria-pressed={printConfig.signatureKind===kind} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${printConfig.signatureKind===kind?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 text-slate-400'}`} onClick={()=>setPrintConfig(prev=>({...prev,signatureKind:kind}))}>{label}</button>)}</div>
+                                                <label htmlFor="studio-signature-value" className="block text-xs font-semibold text-slate-300">Texto que se imprimirá</label>
+                                                <input id="studio-signature-value" type="text" inputMode={printConfig.signatureKind==='email'?'email':printConfig.signatureKind==='web'?'url':printConfig.signatureKind==='whatsapp'?'tel':'text'} maxLength={60} value={printConfig.signatureValues[printConfig.signatureKind]} onChange={e=>{const value=e.target.value;setPrintConfig(prev=>({...prev,signatureValues:{...prev.signatureValues,[prev.signatureKind]:value}}))}} placeholder={printConfig.signatureKind==='whatsapp'?'+56 9 …':printConfig.signatureKind==='email'?'contacto@empresa.cl':printConfig.signatureKind==='address'?'Dirección del local':printConfig.signatureKind==='web'?'tocaqui.store':'Tu firma comercial'} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white"/>
+                                                <span className="text-[10px] text-slate-500 block">{signatureText||'Sin texto'} · tamaño discreto, contraste automático</span>
+                                                {!singleSidePoster&&<div className="grid grid-cols-2 gap-2">{[['front','Frente'],['back','Reverso']].map(([side,label])=><button type="button" key={side} aria-pressed={printConfig.signatureSide===side} onClick={()=>setPrintConfig(prev=>({...prev,signatureSide:side}))} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${printConfig.signatureSide===side?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 text-slate-400'}`}>{'Firma · '+label}</button>)}</div>}
+                                                <span className="block text-xs font-semibold text-slate-300">Posición de la firma</span>
+                                                <div className="studio-signature-grid">{[['top-left','Arriba izquierda','Arriba izq.'],['top-center','Arriba centro','Arriba centro'],['top-right','Arriba derecha','Arriba der.'],['center-left','Medio izquierda','Medio izq.'],['center-center','Centro','Centro'],['center-right','Medio derecha','Medio der.'],['bottom-left','Abajo izquierda','Abajo izq.'],['bottom-center','Abajo centro','Abajo centro'],['bottom-right','Abajo derecha','Abajo der.']].map(([position,label,short])=><button type="button" key={position} aria-label={'Firma '+label} aria-pressed={printConfig.signaturePosition===position} onClick={()=>setPrintConfig(prev=>({...prev,signaturePosition:position}))} className={`rounded-lg border px-1 py-2 text-[10px] font-semibold ${printConfig.signaturePosition===position?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 text-slate-400'}`}>{short}</button>)}</div>
+                                                {signatureWarning&&<p role="alert" className="text-xs text-amber-300">{signatureWarning}</p>}
+                                            </>}
+                                        </div>
+                                    </details>
                                     <div className="pt-4 border-t border-slate-800">
                                         <label className="block text-xs font-semibold text-slate-300 mb-2">
                                             Plantilla o Imagen Personalizada

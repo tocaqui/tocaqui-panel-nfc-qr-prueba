@@ -24,3 +24,19 @@ test('sample follows the corner, center, reverse, horizontal stretching and prin
  assert.ok(s.x>=0&&s.y>=0&&s.w>0&&s.h>0);
  assert.notDeepEqual(s,t);
 });
+test('optional commercial signature sanitizes print-only text, wraps, supports middle and detects collisions',()=>{
+ const {signatureText,signatureFont,signaturePosition,overlap}=require('../studio-identifier-contrast.js');
+ assert.equal(signatureText('web','  tocaqui.store  '),'tocaqui.store');
+ assert.equal(signatureText('whatsapp','+56 9 1234 5678'),'WhatsApp +56 9 1234 5678');
+ assert.equal(signatureText('address','Av. Central\n100'),'Av. Central 100');
+ assert.equal(signatureText('unknown','x'),'');
+ assert.equal(signatureText('custom','x'.repeat(100)).length,60);
+ assert.equal(signatureFont('plaque-10x10',12),7);
+ assert.equal(signatureFont('magnet-square',60),6);
+ assert.deepEqual(signaturePosition('center-center'),{top:'50%',left:'50%',textAlign:'center',transform:'translateX(-50%) translateY(-50%)'});
+ const r=identifierRegion({format:'plaque-10x10',position:'center-center',length:12,wrap:true});
+ assert.ok(Math.abs(r.y+r.h/2-r.cardH/2)<.01);
+ const rect={left:10,right:50,top:10,bottom:20,width:40,height:10};
+ assert.ok(overlap(rect,{...rect,left:40,right:80}));
+ assert.equal(overlap(rect,{...rect,left:60,right:100}),false);
+});

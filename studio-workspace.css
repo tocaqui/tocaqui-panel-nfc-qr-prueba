@@ -395,3 +395,10 @@ html[data-tq-theme=light] .tq-library-detail-actions .tq-library-delete{color:#a
  .studio-module .tq-library-card .tq-library-thumb{aspect-ratio:1.3/1}
 }
 }
+
+/* Firma comercial independiente, con la misma tinta adaptable en vista e impresión. */
+.studio-signature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.studio-signature-grid button{min-width:0;min-height:34px;overflow-wrap:anywhere;line-height:1.15}
+.studio-print-signature{position:absolute!important;z-index:8;max-width:90%;width:max-content;line-height:1.25;font-family:Arial,Helvetica,sans-serif;font-weight:700;letter-spacing:.02em;overflow-wrap:anywhere;white-space:normal;pointer-events:none;opacity:1}
+.studio-signature-options input{font-size:16px;min-width:0}
+@media print{.studio-print-signature{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
