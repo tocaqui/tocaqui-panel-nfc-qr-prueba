@@ -607,3 +607,14 @@ test('inventory renders large production lots only when the folder is opened',as
  assert.equal(await folder.locator('.tq-folder-card-row').count(),120);
  await folder.locator('summary').click();await page.waitForFunction(()=>!document.querySelector('.tq-folder-card-row'));
 });
+
+test('Inicio uses consistent local line icons without stacked decorative glyphs',async t=>{
+ const {page}=await fixture(t,390,'dark');
+ const icons=await page.locator('.tocaqui-dashboard .studio-line-icon').evaluateAll(nodes=>nodes.map(n=>({name:n.dataset.icon,w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height,mask:getComputedStyle(n).maskImage})));
+ assert.ok(icons.length>=17,'home icon set incomplete');
+ assert.ok(icons.every(i=>i.mask.startsWith('url("data:image/svg+xml')&&i.w>10&&i.w===i.h),JSON.stringify(icons));
+ assert.equal(await page.locator('.tq-hero-art .studio-line-icon').count(),1);
+ assert.equal(await page.locator('.tocaqui-dashboard i.fa-solid').count(),0);
+ assert.equal(await page.locator('.tq-mobile-nav .studio-line-icon').count(),5);
+ if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/home-icons-390.png',fullPage:true});
+});

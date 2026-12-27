@@ -1233,13 +1233,17 @@ const resetTestInventory = async () => {
                 }catch(e){showToast('No se pudo abrir el Activador: '+(e.message||e),'error');}
             };
 
+            // Lucide local line icons (ISC license, see identidades/assets/icons/LICENSE).
+            const studioIconNames={"fa-chart-pie":"layout-dashboard","fa-layer-group":"layers","fa-qrcode":"qr-code","fa-users":"users","fa-id-card":"contact-round","fa-swatchbook":"swatch-book","fa-print":"printer","fa-sliders":"settings-2","fa-gift":"gift","fa-plus":"plus","fa-credit-card":"credit-card","fa-circle-check":"badge-check","fa-box-open":"package-open","fa-plus-circle":"layers","fa-bolt":"nfc","fa-chart-line":"scan-line","fa-mobile-screen":"smartphone","fa-chevron-right":"chevron-right","fa-bars":"menu","fa-xmark":"x","fa-circle-half-stroke":"contrast","fa-user-shield":"shield-check","fa-user-tie":"user-round"};
+            const StudioLineIcon=({icon,size=18})=><span className="studio-line-icon" data-icon={studioIconNames[icon]||icon} aria-hidden="true" style={{'--studio-icon-size':size+'px'}}/>;
+
             // --- HEADER & NAVIGATION ---
             const TopHeader = () => (
                 <header className="app-shell-header bg-slate-900/95 border-b border-slate-800 sticky top-0 z-40 no-print backdrop-blur-md">
                     <div className="studio-header-row max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2">
                         <div className="studio-header-brand flex items-center gap-2 sm:gap-3 min-w-0">
-                            <button type="button" className="tq-appearance-trigger" aria-label="Apariencia" onClick={()=>window.tqOpenAppearance()}><i className="fa-solid fa-circle-half-stroke"/></button><button onClick={() => setMobileSidebarOpen(true)} className="md:hidden w-11 h-11 -ml-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/70 flex items-center justify-center flex-shrink-0 transition-colors">
-                                <i className="fa-solid fa-bars text-xl"></i>
+                            <button type="button" className="tq-appearance-trigger" aria-label="Apariencia" onClick={()=>window.tqOpenAppearance()}><StudioLineIcon icon="fa-circle-half-stroke"/></button><button onClick={() => setMobileSidebarOpen(true)} className="md:hidden w-11 h-11 -ml-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/70 flex items-center justify-center flex-shrink-0 transition-colors">
+                                <StudioLineIcon icon="fa-bars"/>
                             </button>
                             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                                 <img src="./workshop-brand.webp" alt="TOCAQUI — logo oficial" className="h-9 sm:h-11 w-auto max-w-[190px] sm:max-w-[220px] object-contain flex-shrink-0 tq-original-logo" />
@@ -1258,7 +1262,7 @@ const resetTestInventory = async () => {
                                     title="Modo Admin"
                                     className={`w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${roleMode === 'admin' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}
                                 >
-                                    <i className="fa-solid fa-user-shield"></i>
+                                    <StudioLineIcon icon="fa-user-shield"/>
                                     <span className="hidden sm:inline">Modo Admin</span>
                                 </button>
                                 <button
@@ -1267,7 +1271,7 @@ const resetTestInventory = async () => {
                                     title="Portal Cliente"
                                     className={`w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${roleMode === 'client' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}
                                 >
-                                    <i className="fa-solid fa-user-tie"></i>
+                                    <StudioLineIcon icon="fa-user-tie"/>
                                     <span className="hidden sm:inline">Portal Cliente</span>
                                 </button>
                             </div>
@@ -1278,7 +1282,7 @@ const resetTestInventory = async () => {
                                 title="Abrir app rápida de activación"
                                 className="w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 bg-cyan-600/15 hover:bg-cyan-600/25 text-cyan-300 border border-cyan-500/25 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
                             >
-                                <i className="fa-solid fa-bolt"></i>
+                                <StudioLineIcon icon="fa-bolt"/>
                                 <span className="hidden lg:inline">Activador</span>
                             </button>
 
@@ -1288,7 +1292,7 @@ const resetTestInventory = async () => {
                                 title="Buscar negocio y asignar tarjeta"
                                 className="w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
                             >
-                                <i className="fa-solid fa-id-card"></i>
+                                <StudioLineIcon icon="fa-id-card"/>
                                 <span className="hidden sm:inline">Asignar</span>
                             </button>
                         </div>
@@ -1318,7 +1322,7 @@ const resetTestInventory = async () => {
                             <nav className="p-3 sm:p-4 space-y-1.5 overflow-y-auto min-h-0">
                                 <div className="flex items-center justify-between gap-2 px-2 py-2">
                                     <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono">Menú de Control</div>
-                                    <button type="button" onClick={()=>setMobileSidebarOpen(false)} className="md:hidden w-8 h-8 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center" aria-label="Cerrar menú"><i className="fa-solid fa-xmark"></i></button>
+                                    <button type="button" onClick={()=>setMobileSidebarOpen(false)} className="md:hidden w-8 h-8 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center" aria-label="Cerrar menú"><StudioLineIcon icon="fa-xmark"/></button>
                                 </div>
                                 {menuItems.map(item => (
                                     <button
@@ -1327,7 +1331,7 @@ const resetTestInventory = async () => {
                                         onClick={() => { setAdminTab(item.id); setMobileSidebarOpen(false); }}
                                         className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${adminTab === item.id ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/25' : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'}`}
                                     >
-                                        <i className={`fa-solid ${item.icon} w-5 text-center text-base`}></i>
+                                        <StudioLineIcon icon={item.icon}/>
                                         {item.label}
                                     </button>
                                 ))}
@@ -1336,7 +1340,7 @@ const resetTestInventory = async () => {
                                     onClick={()=>setMobileSidebarOpen(false)}
                                     className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-cyan-200 border border-cyan-500/20 bg-cyan-500/10 hover:bg-cyan-500/15 transition-colors"
                                 >
-                                    <i className="fa-solid fa-gift w-5 text-center text-base"></i>
+                                    <StudioLineIcon icon="fa-gift"/>
                                     TOCAQUI Loyalty
                                     <span className="ml-auto text-[9px] rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">BETA</span>
                                 </a>
@@ -1387,7 +1391,7 @@ const resetTestInventory = async () => {
                 const recentLots=dashboardLotGroups.slice(0,4);
                 const reservedUnits=dashboardLotsStatus==='ready'?dashboardLotGroups.filter(b=>b.reserved).reduce((sum,b)=>sum+Number(b.total||0),0):'—';
                 const openDashboardLot=id=>{setBatchOpenOrigin('dashboard');setBatchOpenRequest(id);setAdminTab('batch')};
-                const kpiButton=([label,value,icon,go])=><button key={label} type="button" onClick={go} className="premium-kpi"><span className="tq-kpi-icon"><i className={'fa-solid '+icon} aria-hidden="true"></i></span><strong>{value}</strong><span>{label}</span></button>;
+                const kpiButton=([label,value,icon,go])=><button key={label} type="button" onClick={go} className="premium-kpi"><span className="tq-kpi-icon"><StudioLineIcon icon={icon}/></span><strong>{value}</strong><span>{label}</span></button>;
                 const [activityModal,setActivityModal]=useState(null);
                 const recentCardActivity = qrs.flatMap(card=>(Array.isArray(card.history)?card.history:[])
                     .map((event,index)=>({card,event,index})))
@@ -1397,8 +1401,8 @@ const resetTestInventory = async () => {
                 return (
                     <div className="tocaqui-dashboard space-y-4">
                         <div className="dashboard-hero tq-dynamic-hero">
-<div className="tq-hero-copy"><div className="text-[10px] tracking-[.18em] font-bold uppercase text-blue-200">TOCAQUI · Centro operativo</div><h1>Tu taller digital</h1><p>Diseña, fabrica y conecta tus tarjetas NFC y QR.</p><button type="button" onClick={()=>setAdminTab('batch')} className="tq-hero-action"><i className="fa-solid fa-plus" aria-hidden="true"></i> Crear lote</button></div>
-<div className="tq-hero-art" aria-hidden="true"><i className="fa-solid fa-credit-card"></i><i className="fa-solid fa-wifi"></i></div>
+<div className="tq-hero-copy"><div className="text-[10px] tracking-[.18em] font-bold uppercase text-blue-200">TOCAQUI · Centro operativo</div><h1>Tu taller digital</h1><p>Diseña, fabrica y conecta tus tarjetas NFC y QR.</p><button type="button" onClick={()=>setAdminTab('batch')} className="tq-hero-action"><StudioLineIcon icon="fa-plus"/> Crear lote</button></div>
+<div className="tq-hero-art" aria-hidden="true"><StudioLineIcon icon="nfc" size={76}/></div>
 </div>
 <div className="studio-dashboard-primary premium-kpis" aria-label="Producción del taller">
                             {[
@@ -1408,13 +1412,13 @@ const resetTestInventory = async () => {
                                 ['Unidades reservadas',reservedUnits,'fa-layer-group',()=>setAdminTab('batch')]
                             ].map(kpiButton)}
                         </div>
-                        <h2 className="font-bold text-white">Estaciones de trabajo</h2><div className="dashboard-actions grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"><button type="button" onClick={()=>setAdminTab('identidades')} className="glass-panel p-5 rounded-2xl text-left border border-blue-500/20"><div className="w-10 h-10 bg-blue-600/20 text-blue-400 rounded-xl flex items-center justify-center text-lg"><i className="fa-solid fa-id-card"/></div><h3 className="font-bold text-white text-base">Identidades profesionales</h3><p className="text-xs text-slate-400 mt-1">Perfiles digitales y diseños recuperados.</p></button>
+                        <h2 className="font-bold text-white">Estaciones de trabajo</h2><div className="dashboard-actions grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"><button type="button" onClick={()=>setAdminTab('identidades')} className="glass-panel p-5 rounded-2xl text-left border border-blue-500/20"><div className="w-10 h-10 bg-blue-600/20 text-blue-400 rounded-xl flex items-center justify-center text-lg"><StudioLineIcon icon="fa-id-card"/></div><h3 className="font-bold text-white text-base">Identidades profesionales</h3><p className="text-xs text-slate-400 mt-1">Perfiles digitales y diseños recuperados.</p></button>
                             <button
                                 onClick={() => setAdminTab('batch')}
                                 className="glass-panel p-5 rounded-2xl text-left border border-blue-500/20 hover:border-blue-500/50 transition-all group"
                             >
                                 <div className="w-10 h-10 bg-blue-600/20 text-blue-400 rounded-xl flex items-center justify-center mb-3 text-lg group-hover:scale-110 transition-transform">
-                                    <i className="fa-solid fa-plus-circle"></i>
+                                    <StudioLineIcon icon="fa-plus-circle"/>
                                 </div>
                                 <h3 className="font-bold text-white text-base">Generar Lote A4</h3>
                                 <p className="text-xs text-slate-400 mt-1">Crea lotes identificados para PVC y carteles.</p>
@@ -1425,7 +1429,7 @@ const resetTestInventory = async () => {
                                 className="glass-panel p-5 rounded-2xl text-left border border-purple-500/20 hover:border-purple-500/50 transition-all group"
                             >
                                 <div className="w-10 h-10 bg-purple-600/20 text-purple-400 rounded-xl flex items-center justify-center mb-3 text-lg group-hover:scale-110 transition-transform">
-                                    <i className="fa-solid fa-swatchbook"></i>
+                                    <StudioLineIcon icon="fa-swatchbook"/>
                                 </div>
                                 <h3 className="font-bold text-white text-base">Plantillas Guardadas</h3>
                                 <p className="text-xs text-slate-400 mt-1">Reutiliza diseños guardados y envíalos al Estudio A4.</p>
@@ -1436,7 +1440,7 @@ const resetTestInventory = async () => {
                                 className="glass-panel p-5 rounded-2xl text-left border border-indigo-500/20 hover:border-indigo-500/50 transition-all group"
                             >
                                 <div className="w-10 h-10 bg-indigo-600/20 text-indigo-400 rounded-xl flex items-center justify-center mb-3 text-lg group-hover:scale-110 transition-transform">
-                                    <i className="fa-solid fa-print"></i>
+                                    <StudioLineIcon icon="fa-print"/>
                                 </div>
                                 <h3 className="font-bold text-white text-base">Estudio Impresión A4</h3>
                                 <p className="text-xs text-slate-400 mt-1">Prepara hojas A4, PVC y carteles con vista previa.</p>
@@ -1447,7 +1451,7 @@ const resetTestInventory = async () => {
                                 className="glass-panel p-5 rounded-2xl text-left border border-emerald-500/20 hover:border-emerald-500/50 transition-all group"
                             >
                                 <div className="w-10 h-10 bg-emerald-600/20 text-emerald-400 rounded-xl flex items-center justify-center mb-3 text-lg group-hover:scale-110 transition-transform">
-                                    <i className="fa-solid fa-bolt"></i>
+                                    <StudioLineIcon icon="fa-bolt"/>
                                 </div>
                                 <h3 className="font-bold text-white text-base">Activador</h3>
                                 <p className="text-xs text-slate-400 mt-1">Asigna y activa tarjetas NFC / QR.</p>
@@ -1475,7 +1479,7 @@ const resetTestInventory = async () => {
                         </section>
 
                         <section className="premium-panel studio-recent-production"><div className="flex justify-between items-center mb-3"><h2 className="font-bold text-white">Últimos lotes</h2><button type="button" onClick={()=>setAdminTab('batch')} className="text-xs text-blue-300">Ver todos</button></div>
-{recentLots.map(b=><button key={b.id} type="button" onClick={()=>openDashboardLot(b.id)} className="tq-recent-lot"><span className="flex items-center gap-2"><i className="fa-solid fa-layer-group text-indigo-400"/><strong className="min-w-0 flex-1 break-words">{b.name}</strong><span className={'text-xs shrink-0 '+(b.reserved?'text-amber-300':'text-emerald-300')}>{b.reserved?'Sin emitir':b.active+'/'+b.total}</span><i className="fa-solid fa-chevron-right text-slate-500"/></span>{b.reserved?<span className="block text-xs text-slate-400 mt-1">{b.total} unidades reservadas</span>:<span className="tq-progress-track"><span style={{width:(b.total?b.active/b.total*100:0)+'%'}}/></span>}</button>)}
+{recentLots.map(b=><button key={b.id} type="button" onClick={()=>openDashboardLot(b.id)} className="tq-recent-lot"><span className="flex items-center gap-2"><StudioLineIcon icon="fa-layer-group"/><strong className="min-w-0 flex-1 break-words">{b.name}</strong><span className={'text-xs shrink-0 '+(b.reserved?'text-amber-300':'text-emerald-300')}>{b.reserved?'Sin emitir':b.active+'/'+b.total}</span><StudioLineIcon icon="fa-chevron-right" size={14}/></span>{b.reserved?<span className="block text-xs text-slate-400 mt-1">{b.total} unidades reservadas</span>:<span className="tq-progress-track"><span style={{width:(b.total?b.active/b.total*100:0)+'%'}}/></span>}</button>)}
 {dashboardLotsStatus==='loading'&&<p className="text-xs text-slate-400 mt-2">Consultando reservas recientes…</p>}
 {dashboardLotsStatus==='error'&&<p className="text-xs text-amber-300 mt-2">No se pudieron consultar las reservas. <button type="button" onClick={()=>setDashboardLotsRetry(v=>v+1)} className="underline">Reintentar</button></p>}
 {dashboardLotsStatus==='ready'&&!recentLots.length&&<p className="text-xs text-slate-400">No hay lotes vigentes.</p>}</section>
@@ -5831,7 +5835,7 @@ const resetTestInventory = async () => {
                                         {adminTab === 'settings' && <StableSettingsView />}
                                     </div>
                                 </main>
-<nav className="tq-mobile-nav no-print" aria-label="Accesos rápidos">{[['dashboard','Inicio','fa-chart-pie'],['batch','Lotes','fa-layer-group'],['qrs','Tarjetas','fa-credit-card'],['templates','Diseños','fa-swatchbook'],['more','Más','fa-bars']].map(([id,label,icon])=><button key={id} type="button" aria-current={adminTab===id?'page':undefined} onClick={()=>{if(id==='more'){setMobileSidebarOpen(true);}else{setAdminTab(id);setMobileSidebarOpen(false);}}}><i className={'fa-solid '+icon} aria-hidden="true"/><span>{label}</span></button>)}</nav>
+<nav className="tq-mobile-nav no-print" aria-label="Accesos rápidos">{[['dashboard','Inicio','fa-chart-pie'],['batch','Lotes','fa-layer-group'],['qrs','Tarjetas','fa-credit-card'],['templates','Diseños','fa-swatchbook'],['more','Más','fa-bars']].map(([id,label,icon])=><button key={id} type="button" aria-current={adminTab===id?'page':undefined} onClick={()=>{if(id==='more'){setMobileSidebarOpen(true);}else{setAdminTab(id);setMobileSidebarOpen(false);}}}><StudioLineIcon icon={icon} size={20}/><span>{label}</span></button>)}</nav>
                             </>
                         ) : (
                             <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 no-print">
