@@ -18,7 +18,7 @@ test('configured services, booking, map, social network and gallery are preserve
  assert.equal((html.match(/data-pro-action="vcard"/g)||[]).length,1);
  assert.equal((html.match(/data-pro-action="booking"/g)||[]).length,1);
 });
-for(const width of [320,414,900])test('public V77 compact layout and working internal QR menu at '+width,async t=>{
+for(const width of [320,414,900,1440])test('public V77 compact layout and working internal QR menu at '+width,async t=>{
  const {chromium}=require('playwright');const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/tmp/chromium',args:['--no-sandbox']});t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width,height:830},isMobile:width<700,hasTouch:width<700,acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));let post=0;
@@ -30,8 +30,8 @@ for(const width of [320,414,900])test('public V77 compact layout and working int
  return r.abort();});
  await page.goto('https://test.local/perfil/?slug=perfil-prueba');const card=page.locator('.tqp-v90');await card.waitFor();
  await card.locator('.tqp-avatar-photo').evaluate(img=>img.decode());
- const bounds=await card.evaluate(e=>{const a=e.querySelector('.tqp-avatar').getBoundingClientRect(),header=e.querySelector('.tqp-head').getBoundingClientRect(),cta=e.querySelector('.tqp-primary').getBoundingClientRect();return [e.scrollWidth,e.clientWidth,document.documentElement.scrollWidth,innerWidth,a.width,a.height,header.y,cta.bottom]});
- assert.ok(bounds[0]<=bounds[1]+2&&bounds[2]<=bounds[3]+2,JSON.stringify(bounds));assert.equal(bounds[4],bounds[5]);assert.ok(bounds[6]>=12&&bounds[7]<440,JSON.stringify(bounds));
+ const bounds=await card.evaluate(e=>{const a=e.querySelector('.tqp-avatar').getBoundingClientRect(),header=e.querySelector('.tqp-head').getBoundingClientRect(),cta=e.querySelector('.tqp-primary').getBoundingClientRect();return [e.scrollWidth,e.clientWidth,document.documentElement.scrollWidth,innerWidth,a.width,a.height,header.y,cta.bottom,e.getBoundingClientRect().width,e.getBoundingClientRect().height,innerHeight]});
+ assert.ok(bounds[0]<=bounds[1]+2&&bounds[2]<=bounds[3]+2,JSON.stringify(bounds));assert.equal(bounds[4],bounds[5]);assert.ok(bounds[6]>=12&&bounds[7]<bounds[10],JSON.stringify(bounds));assert.ok(bounds[4]>=116 && bounds[8]>=width-2 && bounds[9]>=bounds[10]-2,JSON.stringify(bounds));
  assert.equal(await card.locator('.tqp-hero-mock,.tqp-social-inactive,.tqp-online').count(),0);
  if(process.env.PROFILE_SCREENSHOTS)await page.screenshot({path:process.env.PROFILE_SCREENSHOTS+'/compact-'+width+'.png',fullPage:true});
  await card.getByRole('button',{name:'Más opciones'}).click();await card.locator('.tqp-menu').getByRole('button',{name:'Mi código QR'}).click();const qr=card.locator('dialog.tqp-dialog');await qr.waitFor();assert.equal(await qr.locator('svg[role=img]').count(),1);await qr.getByRole('button',{name:'Cerrar',exact:true}).click();await qr.waitFor({state:'detached'});assert.equal(await qr.count(),0);

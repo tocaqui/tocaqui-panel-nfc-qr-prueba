@@ -1,7 +1,7 @@
 /** TOCAQUI V71 · única presentación para preview privado y páginas públicas. */
 import {categoryFor,themeFor,PROFILE_THEMES} from './profile-categories.mjs';
 import {founderV83Markup} from './profile-founder-v83.mjs';
-import {professionProfileMarkup} from './profession-card-v77.mjs?v=compact90';
+import {professionProfileMarkup} from './profession-card-v77.mjs?v=fullscreen91';
 import {referenceSeriesMarkup} from './profession-series-card-v78.mjs';
 import {referenceTemplateFor} from './profession-series-v78.mjs';
 import {brandIcon} from './social-brand-v79.mjs';

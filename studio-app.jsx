@@ -613,8 +613,8 @@ const App = ({cloud}) => {
 
             // Print & Studio Configuration State
             const [printConfig, setPrintConfig] = useState({
-                templateType: 'pvc-horizontal',
-                selectedTemplateId: 'TPL-001',
+                templateType: (()=>{try{const saved=localStorage.getItem('tocaqui_print_format_v2');return ['pvc-horizontal','pvc-vertical','10x15','plaque-10x10','plaque-12x12','magnet-horizontal','magnet-square'].includes(saved)?saved:'pvc-horizontal'}catch{return 'pvc-horizontal'}})(),
+                selectedTemplateId: null,
                 activeSide: 'front', // 'front' (Anverso) | 'back' (Reverso)
                 theme: 'dark-neon',
                 customFrontBg: '',
@@ -629,6 +629,8 @@ const App = ({cloud}) => {
             });
 
             const [selectedQrIdsForSheet, setSelectedQrIdsForSheet] = useState([]);
+            const [batchFormatRequest,setBatchFormatRequest]=useState('');
+            useEffect(()=>{try{localStorage.setItem('tocaqui_print_format_v2',printConfig.templateType)}catch{}},[printConfig.templateType]);
             const [printComposition, setPrintComposition] = useState(() => {
                 try { return JSON.parse(localStorage.getItem('tocaqui_print_composition_v1') || '[]'); } catch { return []; }
             });
@@ -1416,7 +1418,8 @@ const resetTestInventory = async () => {
             const BatchView = () => {
                 const [count, setCount] = useState(10);
                 const [batchName, setBatchName] = useState('Lote nuevo');
-                const [productType, setProductType] = useState('pvc-horizontal');
+                const [fromPrint]=useState(!!batchFormatRequest);
+                const [productType, setProductType] = useState(batchFormatRequest||'pvc-horizontal');
                 const [selectedBatchId, setSelectedBatchId] = useState('');
                 const [batchQuery,setBatchQuery] = useState('');
                 const [batchProgress,setBatchProgress] = useState('all');
@@ -1438,7 +1441,8 @@ const resetTestInventory = async () => {
                 const [batchHistoryStatus,setBatchHistoryStatus] = useState('idle');
                 const [batchLayout,setBatchLayout] = useState('list');
                 const [creatingBatch, setCreatingBatch] = useState(false);
-                const [createBatchOpen,setCreateBatchOpen]=useState(false);
+                const [createBatchOpen,setCreateBatchOpen]=useState(fromPrint);
+                useEffect(()=>{if(batchFormatRequest)setBatchFormatRequest('')},[]);
                 const pendingReservationRequest=React.useRef(null);
                 const pendingManagementRequest=React.useRef(null);
                 const [selectedBatchTab, setSelectedBatchTab] = useState('summary');
@@ -1768,7 +1772,10 @@ const resetTestInventory = async () => {
                     setPrintComposition([]);
                     setSelectedQrIdsForSheet([]);
                     try{sessionStorage.setItem('tocaqui_print_locked_batch_v1',batch.id)}catch{}
-                    setPrintConfig(prev=>({...prev,templateType:batch.productType||'pvc-vertical'}));
+                    setPrintMixBatchId(batch.id);
+                    const format=batch.productType||'pvc-vertical';
+                    if(format!==printConfig.templateType)setPrintMixTemplateId('');
+                    setPrintConfig(prev=>format===prev.templateType?prev:{...prev,templateType:format,selectedTemplateId:null,customFrontBg:'',customBackBg:'',theme:'dark-neon'});
                     setAdminTab('print');
                 };
 
@@ -1803,6 +1810,7 @@ const resetTestInventory = async () => {
                             <div>
                                 <div className="text-[10px] uppercase tracking-[.18em] text-blue-300 font-bold mb-1">Fabricación & trazabilidad</div>
                                 <h1 className="text-2xl font-bold text-white tracking-tight">Centro de Lotes</h1>
+                                {fromPrint&&<button type="button" onClick={()=>setAdminTab('print')} className="text-sm text-cyan-300 mt-2">← Volver al Estudio A4</button>}
                                 <p className="text-slate-400 text-sm mt-1">Crea, revisa y prepara lotes de tarjetas con TAG únicos antes de asignar diseños o destinos.</p>
                             </div>
                             <div className="text-xs text-slate-500">
@@ -2811,16 +2819,28 @@ const resetTestInventory = async () => {
 
                                     <button
                                         onClick={() => {
+                                            // The library is the source of truth for both design and physical format.
+                                            // Never let a previous PVC/other-format lot override this explicit choice.
+                                            const compatibleCards=qrs.filter(card=>(card.productType||'pvc-horizontal')===tpl.category);
+                                            const previous=compatibleCards.find(card=>(card.batchId||'legacy')===printMixBatchId);
+                                            const batchId=(previous||compatibleCards.find(card=>card.batchId)||compatibleCards[0])?.batchId || (compatibleCards.length?'legacy':'');
+                                            setPrintComposition([]);
+                                            setSelectedQrIdsForSheet([]);
+                                            setPrintMixBatchId(batchId);
+                                            setPrintMixTemplateId(tpl.id);
+                                            setPrintMixQty(1);
+                                            try{if(batchId)sessionStorage.setItem('tocaqui_print_locked_batch_v1',batchId);else sessionStorage.removeItem('tocaqui_print_locked_batch_v1')}catch{}
                                             setPrintConfig(prev => ({
                                                 ...prev,
                                                 selectedTemplateId: tpl.id,
                                                 templateType: tpl.category,
-                                                customFrontBg: tpl.frontBg,
-                                                customBackBg: tpl.backBg,
-                                                theme: tpl.frontBg ? 'custom' : tpl.defaultTheme
+                                                activeSide:'front',
+                                                customFrontBg: tpl.frontBg||'',
+                                                customBackBg: tpl.backBg||'',
+                                                theme: tpl.frontBg ? 'custom' : (tpl.defaultTheme||'dark-neon')
                                             }));
                                             setAdminTab('print');
-                                            showToast(`Plantilla "${tpl.name}" cargada en el Estudio A4.`, 'info');
+                                            showToast(`Plantilla "${tpl.name}" seleccionada.${batchId?' Elige los TAG para imprimir.':' Crea o elige un lote del mismo formato.'}`+(printComposition.length?' Se inició una nueva composición de impresión.':''), 'info');
                                         }}
                                         className="w-full py-2 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 text-xs font-semibold rounded-xl"
                                     >
@@ -2868,7 +2888,7 @@ const resetTestInventory = async () => {
                                                     ['magnet-horizontal','Imán 6×4'],
                                                     ['magnet-square','Imán 5×5']
                                                 ].map(([value,label])=>(
-                                                    <button key={value} type="button" onClick={()=>setForm(prev=>prev.category===value?prev:{...prev,category:value,frontBg:'',backBg:'',frontName:'',backName:''})} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${form.category===value?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700 bg-slate-900 text-slate-400'}`}>{label}</button>
+                                                    <button key={value} type="button" disabled={templateSaving||templateImageBusy.front||templateImageBusy.back} onClick={()=>setForm(prev=>prev.category===value?prev:{...prev,category:value,frontBg:'',backBg:'',frontName:'',backName:''})} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${form.category===value?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700 bg-slate-900 text-slate-400'}`}>{label}</button>
                                                 ))}
                                             </div>
                                             <p className="text-[11px] text-slate-500 mt-1">Selecciona el formato antes de cargar las imágenes; se adaptan automáticamente a sus medidas.</p>
@@ -3126,7 +3146,7 @@ const resetTestInventory = async () => {
                 const safePrintDirectPage=Math.min(printDirectPage,printDirectPageCount);
                 const pagedPrintQrs=visiblePrintQrs.slice((safePrintDirectPage-1)*printDirectPageSize,safePrintDirectPage*printDirectPageSize);
                 const selectedPrintBatch=printBatchFilter==='all'?null:printBatches.find(batch=>batch.id===printBatchFilter);
-                const selectedMixBatch = printBatches.find(batch=>batch.id===printMixBatchId) || null;
+                const selectedMixBatch = printBatches.find(batch=>batch.id===printMixBatchId && batch.productType===printConfig.templateType) || null;
                 const mixBatchCards = useMemo(() => {
                     if(!selectedMixBatch) return [];
                     return qrs.filter(card=>(card.batchId||'legacy')===selectedMixBatch.id);
@@ -3137,7 +3157,7 @@ const resetTestInventory = async () => {
                 const isPrintTemplateCompatible = (format, category) => format === '10x15' || format === category;
                 const mixTemplates = useMemo(() => {
                     const term=printTemplateSearch.trim().toLowerCase();
-                    const format=selectedMixBatch?.productType || printConfig.templateType;
+                    const format=printConfig.templateType;
                     return templates
                         .filter(t=>isPrintTemplateCompatible(format, t.category))
                         .filter(t=>!term || String(t.name||'').toLowerCase().includes(term) || String(t.category||'').toLowerCase().includes(term))
@@ -3176,9 +3196,12 @@ const resetTestInventory = async () => {
                         showToast('Se cambió el lote base y se limpió la composición anterior.','info');
                     }
                     setPrintMixBatchId(batchId);
+                    setSelectedQrIdsForSheet([]);setPrintBatchFilter(batchId);setPrintDirectPage(1);
                     const batch=printBatches.find(item=>item.id===batchId);
-                    if(batch) setPrintConfig(prev=>({...prev,templateType:batch.productType||prev.templateType}));
-                    setPrintMixTemplateId('');
+                    if(batch && batch.productType!==printConfig.templateType){
+                        setPrintConfig(prev=>({...prev,templateType:batch.productType,selectedTemplateId:null,customFrontBg:'',customBackBg:'',theme:'dark-neon'}));
+                        setPrintMixTemplateId('');
+                    }
                     setPrintMixQty(1);
                 };
 
@@ -3187,7 +3210,7 @@ const resetTestInventory = async () => {
                         showToast('La plantilla debe usar el mismo formato físico del lote.','warning');
                         return;
                     }
-                    setPrintConfig(prev=>({...prev,templateType:selectedMixBatch?.productType || tpl.category,selectedTemplateId:tpl.id}));
+                    setPrintConfig(prev=>({...prev,selectedTemplateId:tpl.id,customFrontBg:tpl.frontBg||'',customBackBg:tpl.backBg||'',theme:tpl.frontBg?'custom':(tpl.defaultTheme||'dark-neon')}));
                     selectQrTemplate(tpl);
                     setPrintTemplatePickerOpen(false);
                     setPrintTemplateSearch('');
@@ -3195,17 +3218,15 @@ const resetTestInventory = async () => {
                 };
 
                 useEffect(() => {
-                    if(!printMixBatchId || !printBatches.some(batch=>batch.id===printMixBatchId)){
+                    const compatible=printBatches.filter(batch=>batch.productType===printConfig.templateType);
+                    if(!compatible.some(batch=>batch.id===printMixBatchId)){
                         const existingCard=qrs.find(card=>card.id===printComposition[0]?.cardId);
-                        const existingBatch=existingCard ? printBatches.find(batch=>batch.id===(existingCard.batchId||'legacy')) : null;
-                        const preferred=printBatchFilter!=='all' ? printBatches.find(batch=>batch.id===printBatchFilter) : null;
-                        const first=existingBatch || preferred || printBatches.find(batch=>batch.id!=='legacy') || printBatches[0];
-                        if(first){
-                            setPrintMixBatchId(first.id);
-                            setPrintConfig(prev=>({...prev,templateType:first.productType||prev.templateType}));
-                        }
+                        const existingBatch=existingCard ? compatible.find(batch=>batch.id===(existingCard.batchId||'legacy')) : null;
+                        const preferred=printBatchFilter!=='all' ? compatible.find(batch=>batch.id===printBatchFilter) : null;
+                        const next=existingBatch || preferred || compatible.find(batch=>batch.id!=='legacy') || compatible[0];
+                        setPrintMixBatchId(next?.id||'');
                     }
-                }, [printBatches, printBatchFilter, printMixBatchId, qrs, printComposition]);
+                }, [printBatches, printBatchFilter, printMixBatchId, qrs, printComposition,printConfig.templateType]);
 
                 useEffect(() => {
                     setPrintComposition(prev=>{
@@ -3220,10 +3241,11 @@ const resetTestInventory = async () => {
                 }, []);
 
                 useEffect(() => {
-                    const format=selectedMixBatch?.productType || printConfig.templateType;
+                    const format=printConfig.templateType;
                     const compatible=templates.find(t=>t.id===printMixTemplateId && isPrintTemplateCompatible(format, t.category));
                     if(!compatible){
-                        const first=templates.find(t=>t.category===format)
+                        const first=templates.find(t=>t.id===printConfig.selectedTemplateId && isPrintTemplateCompatible(format,t.category))
+                            || templates.find(t=>t.category===format)
                             || templates.find(t=>isPrintTemplateCompatible(format, t.category));
                         setPrintMixTemplateId(first?.id || '');
                     }
@@ -3233,21 +3255,21 @@ const resetTestInventory = async () => {
                     return printComposition.map(entry => {
                         const card = qrs.find(q => q.id === entry.cardId);
                         const tpl = templates.find(t => t.id === entry.templateId);
-                        if (!card || !tpl || !isPrintTemplateCompatible(printConfig.templateType, tpl.category)) return null;
+                        if (!card || !tpl || (card.batchId||'legacy')!==selectedMixBatch?.id || !isPrintTemplateCompatible(printConfig.templateType, tpl.category)) return null;
                         return {...card, _printEntryId:entry.id, _printTemplate:tpl};
                     }).filter(Boolean);
-                }, [printComposition, qrs, templates, printConfig.templateType]);
+                }, [printComposition, qrs, templates, printConfig.templateType,selectedMixBatch?.id]);
 
                 const selectedItems = useMemo(() => {
-                    if (compositionItems.length) return compositionItems;
+                    if (printComposition.length) return compositionItems.length===printComposition.length?compositionItems:[];
                     return qrs
                         .filter(q => selectedQrIdsForSheet.includes(q.id))
                         .filter(q => printBatchFilter==='all' || (q.batchId||'legacy')===printBatchFilter)
                         .map(q => {
-                            const tpl = q.designTemplateId ? templates.find(t => t.id === q.designTemplateId) : null;
+                            const tpl = !printConfig.selectedTemplateId && q.designTemplateId ? templates.find(t => t.id === q.designTemplateId && isPrintTemplateCompatible(printConfig.templateType,t.category)) : null;
                             return tpl ? { ...q, _printTemplate:tpl } : q;
                         });
-                }, [compositionItems, qrs, selectedQrIdsForSheet, templates, printBatchFilter]);
+                }, [compositionItems, qrs, selectedQrIdsForSheet, templates, printBatchFilter,printConfig.selectedTemplateId,printConfig.templateType,printComposition.length]);
                 printSelectionRef.current=selectedItems.map(item=>item.id);
                 const selectedPosterKey=printConfig.templateType==='10x15'&&selectedItems.length===1?String(selectedItems[0]._printEntryId||selectedItems[0].id):'';
                 const duplicatePoster=Boolean(selectedPosterKey&&selectedPosterKey===duplicatePosterKey);
@@ -3272,7 +3294,7 @@ const resetTestInventory = async () => {
                 const addToPrintComposition = () => {
                     const tpl=templates.find(t=>t.id===printMixTemplateId);
                     if(!selectedMixBatch){showToast('Selecciona un lote base.','warning');return;}
-                    if(!tpl){showToast('Selecciona una plantilla.','warning');return;}
+                    if(!tpl||!isPrintTemplateCompatible(selectedMixBatch.productType,tpl.category)){showToast('Selecciona una plantilla compatible con el lote.','warning');return;}
                     if(!mixAvailableCards.length){showToast('Todas las tarjetas de este lote ya tienen diseño en la composición.','info');return;}
                     const qty=Math.max(1,Math.min(Number(printMixQty)||1,mixAvailableCards.length));
                     const stamp=Date.now().toString(36);
@@ -3299,7 +3321,7 @@ const resetTestInventory = async () => {
                     const tpl=templates.find(t=>t.id===templateId);
                     const used=new Set(printComposition.map(entry=>entry.cardId));
                     const next=mixBatchCards.find(card=>!used.has(card.id));
-                    if(!tpl || !next){showToast('No quedan TAG libres en este lote.','info');return;}
+                    if(!tpl || !next || !isPrintTemplateCompatible(printConfig.templateType,tpl.category)){showToast('No quedan TAG libres en este lote.','info');return;}
                     setPrintComposition(prev=>[...prev,{
                         id:'PRINT-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),
                         cardId:next.id,
@@ -3513,7 +3535,7 @@ const resetTestInventory = async () => {
                                                 {id:'magnet-square',icon:'fa-square',title:'Imán cuadrado',desc:'50×50 mm · 15/A4'}
                                             ].map(format => (
                                                 <button key={format.id} type="button" aria-pressed={printConfig.templateType===format.id}
-                                                    onClick={() => { if (format.id!==printConfig.templateType && printComposition.length) setPrintComposition([]); setPrintConfig(prev => ({...prev,templateType:format.id})); }}
+                                                    onClick={() => { if (format.id!==printConfig.templateType && printComposition.length) setPrintComposition([]); setPrintConfig(prev => format.id===prev.templateType?prev:{...prev,templateType:format.id,selectedTemplateId:null,customFrontBg:'',customBackBg:'',theme:'dark-neon'}); }}
                                                     className={`min-w-0 rounded-xl border p-3 text-left transition-colors ${printConfig.templateType===format.id?'bg-blue-600/20 border-blue-400 text-white':'bg-slate-900/70 border-slate-700 text-slate-300 hover:border-slate-500'}`}>
                                                     <i className={`fa-solid ${format.icon} text-blue-400 mr-2`}></i><span className="text-xs font-bold">{format.title}</span>
                                                     <span className="block text-[10px] text-slate-400 mt-1">{format.desc}</span>
@@ -3647,19 +3669,23 @@ const resetTestInventory = async () => {
 
                                         <div>
                                             <span className="block text-[9px] uppercase tracking-wider text-slate-500 mb-1">2 · Diseño / plantilla</span>
-                                            <button type="button" onClick={()=>{setPrintTemplatePickerOpen(v=>!v);setPrintMixBatchPickerOpen(false);setPrintBatchPickerOpen(false);setPrintCardPickerOpen(false)}} className={'w-full min-h-[42px] rounded-xl border px-2.5 py-2 text-left flex items-center gap-2 '+(printTemplatePickerOpen?'border-violet-400 bg-violet-500/10':'border-slate-700 bg-slate-950/45')}>
+                                            <button type="button" onClick={()=>{setPrintTemplatePickerOpen(v=>!v);setPrintTemplateSearch('');setPrintMixBatchPickerOpen(false);setPrintBatchPickerOpen(false);setPrintCardPickerOpen(false)}} className={'w-full min-h-[42px] rounded-xl border px-2.5 py-2 text-left flex items-center gap-2 '+(printTemplatePickerOpen?'border-violet-400 bg-violet-500/10':'border-slate-700 bg-slate-950/45')}>
                                                 {selectedPrintTemplate?.frontBg
                                                     ? <img src={selectedPrintTemplate.frontBg} alt="" className="w-14 h-14 shrink-0 rounded-lg object-contain bg-slate-950 border border-slate-700"/>
                                                     : <span className="w-8 h-8 shrink-0 rounded-lg bg-violet-500/10 text-violet-300 flex items-center justify-center"><i className="fa-solid fa-swatchbook"></i></span>}
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block text-xs font-semibold text-white truncate">{selectedPrintTemplate?.name||'Elegir plantilla'}</span>
-                                                    <span className="block text-[9px] text-slate-500 truncate">{selectedMixBatch?printFormatLabel(selectedMixBatch.productType):'Primero elige un lote'}</span>
+                                                    <span className="block text-[9px] text-slate-500 truncate">{selectedMixBatch?printFormatLabel(selectedMixBatch.productType):printFormatLabel(printConfig.templateType)+' · Falta lote'}</span>
                                                 </span>
                                                 <i className="fa-solid fa-chevron-down text-slate-500 text-[10px]"></i>
                                             </button>
                                         </div>
                                     </div>
 
+                                    {!selectedMixBatch&&<div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 space-y-2" role="status">
+                                        <p className="text-xs text-amber-200">No hay un lote emitido para {printFormatLabel(printConfig.templateType)}. Tu diseño sigue seleccionado; crea un lote del mismo formato para asignar TAG únicos.</p>
+                                        <button type="button" onClick={()=>{setBatchFormatRequest(printConfig.templateType);setAdminTab('batch')}} className="w-full min-h-[40px] rounded-xl border border-amber-500/40 text-amber-100 text-xs font-semibold">Crear lote de este formato</button>
+                                    </div>}
                                     <div className="grid grid-cols-[120px_1fr] gap-2 items-end">
                                         <div>
                                             <span className="block text-[9px] uppercase tracking-wider text-slate-500 mb-1">3 · Cantidad</span>
@@ -3706,12 +3732,12 @@ const resetTestInventory = async () => {
                                         <section aria-label="Biblioteca de diseños" className="rounded-xl border border-violet-500/30 bg-slate-950 p-3 space-y-3">
                                             <div className="flex items-center justify-between gap-2"><div><div className="text-sm font-bold text-white">Elegir diseño</div><div className="text-[10px] text-slate-400">{mixTemplates.length} diseños · toca una imagen para seleccionarla</div></div><button type="button" onClick={()=>setPrintTemplatePickerOpen(false)} className="w-9 h-9 rounded-lg bg-slate-800 text-slate-300" aria-label="Cerrar selector de diseños"><i className="fa-solid fa-xmark"></i></button></div>
                                             <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3"><i className="fa-solid fa-magnifying-glass text-slate-500 text-xs"></i><input value={printTemplateSearch} onChange={e=>setPrintTemplateSearch(e.target.value)} placeholder="Buscar Google, WiFi, Catálogo…" className="w-full bg-transparent py-2.5 text-sm text-white outline-none placeholder:text-slate-600"/></div>
-                                            {selectedMixBatch?.productType==='10x15' && <p className="text-[10px] text-amber-300">Puedes usar diseños de otros formatos. La imagen se adapta a 10 × 15 cm y puede recortarse; revisa la vista previa y la posición del QR antes de imprimir.</p>}
+                                            {printConfig.templateType==='10x15' && <p className="text-[10px] text-amber-300">Puedes usar diseños de otros formatos. La imagen se adapta a 10 × 15 cm y puede recortarse; revisa la vista previa y la posición del QR antes de imprimir.</p>}
                                             <div className="tq-choice-table max-h-[26rem] overflow-y-auto overscroll-contain">
                                                 {mixTemplates.length?mixTemplates.map(tpl=><button key={tpl.id} type="button" onClick={()=>choosePrintTemplate(tpl)} aria-pressed={tpl.id===printMixTemplateId} className={'min-w-0 rounded-xl border p-2 text-left '+(tpl.id===printMixTemplateId?'border-violet-400 bg-violet-500/15':'border-slate-700 bg-slate-900/70')}>
                                                     <span className="h-28 sm:h-32 w-full rounded-lg bg-slate-950 flex items-center justify-center overflow-hidden">{tpl.frontBg?<img src={tpl.frontBg} alt="" loading="lazy" decoding="async" className="max-w-full max-h-full object-contain"/>:<i className="fa-solid fa-image text-slate-500"></i>}</span>
                                                     <span className="block text-xs font-semibold text-white mt-2 truncate">{tpl.name}</span><span className="block text-[10px] text-slate-400 mt-0.5">{printFormatLabel(tpl.category)} {tpl.id===printMixTemplateId?'· Seleccionada':''}</span>
-                                                </button>):<p className="col-span-2 text-xs text-slate-400 p-4">No hay plantillas compatibles con este lote.</p>}
+                                                </button>):<p className="col-span-2 text-xs text-slate-400 p-4">No hay diseños que coincidan con el formato o la búsqueda. Cambia el formato o limpia la búsqueda.</p>}
                                             </div>
                                         </section>
                                     )}
@@ -3745,7 +3771,7 @@ const resetTestInventory = async () => {
                                                             <div className="p-2 border-b border-slate-800"><div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3"><i className="fa-solid fa-magnifying-glass text-slate-500 text-[10px]"></i><input value={printBatchSearch} onChange={e=>setPrintBatchSearch(e.target.value)} placeholder="Buscar lote…" className="w-full bg-transparent py-2 text-xs text-white outline-none placeholder:text-slate-600"/></div></div>
                                                             <div className="max-h-56 overflow-y-auto p-1.5 space-y-1">
                                                                 <button type="button" onClick={()=>{setSelectedQrIdsForSheet([]);setPrintBatchFilter('all');setPrintDirectPage(1);setPrintBatchPickerOpen(false);try{sessionStorage.removeItem('tocaqui_print_locked_batch_v1')}catch{}}} className={'w-full rounded-lg p-2 text-left flex justify-between gap-2 '+(printBatchFilter==='all'?'bg-blue-500/15 text-white':'text-slate-300 hover:bg-slate-900')}><span className="text-[11px] font-semibold">Todos los lotes</span><span className="text-[9px]">{qrs.length}</span></button>
-                                                                {filteredPrintBatches.map(batch=><button type="button" key={batch.id} onClick={()=>{const allowed=qrs.filter(q=>(q.batchId||'legacy')===batch.id);const allowedIds=new Set(allowed.map(q=>q.id));setSelectedQrIdsForSheet([]);setPrintBatchFilter(batch.id);setPrintDirectPage(1);setPrintBatchPickerOpen(false);try{sessionStorage.setItem('tocaqui_print_locked_batch_v1',batch.id)}catch{}const first=allowed[0];if(first)setPrintConfig(prev=>({...prev,templateType:first.productType||prev.templateType}));}} className={'w-full rounded-lg p-2 text-left flex justify-between gap-2 '+(printBatchFilter===batch.id?'bg-blue-500/15 text-white':'text-slate-300 hover:bg-slate-900')}><span className="min-w-0"><strong className="block truncate text-[11px]">{batch.name}</strong><span className="block truncate text-[9px] text-slate-500">{batch.id}</span></span><span className="text-[9px] shrink-0">{batch.total}</span></button>)}
+                                                                {filteredPrintBatches.map(batch=><button type="button" key={batch.id} onClick={()=>{const allowed=qrs.filter(q=>(q.batchId||'legacy')===batch.id);const allowedIds=new Set(allowed.map(q=>q.id));setSelectedQrIdsForSheet([]);setPrintBatchFilter(batch.id);setPrintDirectPage(1);setPrintBatchPickerOpen(false);try{sessionStorage.setItem('tocaqui_print_locked_batch_v1',batch.id)}catch{}const first=allowed[0];if(first){const format=first.productType||'pvc-horizontal';setPrintMixBatchId(batch.id);setPrintConfig(prev=>format===prev.templateType?prev:{...prev,templateType:format,selectedTemplateId:null,customFrontBg:'',customBackBg:'',theme:'dark-neon'});}}} className={'w-full rounded-lg p-2 text-left flex justify-between gap-2 '+(printBatchFilter===batch.id?'bg-blue-500/15 text-white':'text-slate-300 hover:bg-slate-900')}><span className="min-w-0"><strong className="block truncate text-[11px]">{batch.name}</strong><span className="block truncate text-[9px] text-slate-500">{batch.id}</span></span><span className="text-[9px] shrink-0">{batch.total}</span></button>)}
                                                             </div>
                                                         </div>
                                                     </>)}

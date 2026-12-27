@@ -1,8 +1,8 @@
 /** Página pública independiente del panel administrativo. */
-import {publicProfileMarkup,profileVcard} from './profile-public-core.mjs?v=compact90';
+import {publicProfileMarkup,profileVcard} from './profile-public-core.mjs?v=fullscreen91';
 import {attachFounderActions} from './profile-founder.mjs';
 import {attachFounderV83Actions} from './profile-founder-v83.mjs';
-import {attachProfessionActions} from './profession-card-v77.mjs?v=compact90';
+import {attachProfessionActions} from './profession-card-v77.mjs?v=fullscreen91';
 import {attachOptionalModules} from './profile-modules-v89.mjs?v=3';
 import {openProfileBooking,attachProfileReviewSummary} from './profile-booking.mjs?v=3';
 import {getPublishedProfile,slugOK} from './identity-data.mjs';
@@ -18,7 +18,7 @@ async function show(){
   document.title=(data.name||'Perfil')+' · TOCAQUI';
   root.innerHTML=publicProfileMarkup(data,record.categoryId);
   document.body.classList.toggle('tqpublic-founder',data.presentationVariant==='tocaqui-founder');
-  document.body.classList.toggle('tqpublic-profession',data.presentationVariant==='profession-v77');
+  document.body.classList.toggle('tqpublic-profession',!!root.querySelector('.tqp-v90'));
   attachFounderActions(root,data,profileVcard,slug);
   attachFounderV83Actions(root,data);
   attachProfessionActions(root,data,record.categoryId,profileVcard,slug);

@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const clients=[{id:'c1',name:'Ana Demo',company:'Local Alfa'},{id:'c2',name:'Luis Demo',company:'Local Beta'}];
 const cards=[{id:'TAG-DEMO01',trackingCode:'TAG-DEMO01',serialNumber:1,batchId:'lot1',batchName:'Lote pruebas',clientId:'c1',status:'active',businessName:'Local Alfa',dynamicUrl:'https://example.com/alfa',history:[]},{id:'TAG-DEMO02',trackingCode:'TAG-DEMO02',serialNumber:2,batchId:'lot1',batchName:'Lote pruebas',clientId:'c2',status:'pending',businessName:'Local Beta',history:[]}];
-async function fixture(t,width,theme,failTemplates=false,allowPrint=false,delayVendor=0,fixtureCards=cards){
+async function fixture(t,width,theme,failTemplates=false,allowPrint=false,delayVendor=0,fixtureCards=cards,fixtureTemplates=[{id:"design1",name:"Diseño prueba",category:"pvc-horizontal"}]){
  const browser=process.env.STUDIO_WEBKIT==='1'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width,height:width>=1000?960:760},isMobile:width<1000,hasTouch:width<1000,serviceWorkers:'block'});let failed=failTemplates;const errors=[],actions=[],requests=[],payloads=[];
  page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>requests.push(r.url()));
@@ -20,7 +20,8 @@ async function fixture(t,width,theme,failTemplates=false,allowPrint=false,delayV
    let o={ok:true};
    if(p.action==='resume')o={ok:true,session:'b'.repeat(64)};
    if(p.action==='listCore')o={ok:true,cards:fixtureCards,clients};
-   if(p.action==='listTemplates'){if(failed)return r.fulfill({status:503,json:{error:'Fixture sin biblioteca'}});o={ok:true,templates:[{id:'design1',name:'Diseño prueba',category:'pvc-horizontal'}]}}
+   if(p.action==='listTemplates'){if(failed)return r.fulfill({status:503,json:{error:'Fixture sin biblioteca'}});o={ok:true,templates:fixtureTemplates}}
+   if(p.action==='saveOne'&&p.kind==='templates'){const idx=fixtureTemplates.findIndex(t=>t.id===p.item.id);if(idx<0)fixtureTemplates.push(p.item);else fixtureTemplates[idx]=p.item;o={ok:true,item:p.item};}
    if(p.action==='listBatches')o={ok:true,batches:[]};
    if(p.action==='analytics')o={ok:true,scans:7,activations:1,dailyScans:{},perCard:{}};
    if(p.action==='googlePlacesStatus')o={ok:true,configured:true};
@@ -272,4 +273,78 @@ test('plaque formats are selectable in lot creation and single-face template edi
  await editor.getByRole('button',{name:'PVC horizontal',exact:true}).click();
  assert.equal(await editor.locator('input[type=file]').count(),2);
  await editor.getByRole('button',{name:'Cerrar',exact:true}).click();
+});
+
+test('uploaded square template is selected and visible when applied from library, even with an older PVC batch',async t=>{
+ const mixed=[...cards,...cards.map((c,i)=>({...c,id:'TAG-SQUARE0'+(i+1),trackingCode:'TAG-SQUARE0'+(i+1),batchId:'square',batchName:'Lote placas',productType:'plaque-10x10',serialNumber:101+i}))];
+ const {page,nav,payloads}=await fixture(t,390,'dark',false,false,0,mixed);
+ await nav('Estudio Impresión A4');
+ await page.getByRole('button',{name:/PVC horizontal/}).first().click();
+ await nav('Biblioteca Plantillas');
+ await page.getByRole('button',{name:'Nueva Plantilla',exact:true}).click();
+ const editor=page.getByRole('dialog',{name:'Nueva plantilla'});
+ await editor.getByPlaceholder(/Nombre de la Plantilla/).fill('Nueva placa Google prueba');
+ await editor.getByRole('button',{name:'Placa 10×10',exact:true}).click();
+ const data=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=120;c.height=120;const ctx=c.getContext('2d');ctx.fillStyle='#0d5394';ctx.fillRect(0,0,120,120);return c.toDataURL().split(',')[1]});
+ await editor.locator('input[type=file]').setInputFiles({name:'placa.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')});
+ await editor.getByText('Imagen cargada',{exact:true}).waitFor();
+ await editor.getByRole('button',{name:'Guardar Plantilla Permanente'}).click();
+ const row=page.locator('.tq-library-row').filter({hasText:'Nueva placa Google prueba'});
+ await row.getByRole('button',{name:/Aplicar diseño al Estudio A4/}).click();
+ await page.getByRole('heading',{name:'Estudio de Impresión Masiva en Hoja A4'}).waitFor();
+ assert.equal(await page.getByRole('button',{name:/Placa 10 × 10/}).getAttribute('aria-pressed'),'true');
+ const sel=page.getByRole('button',{name:/Nueva placa Google prueba/});
+ await sel.waitFor({timeout:3000});await sel.click();
+ const picker=page.getByRole('region',{name:'Biblioteca de diseños'});
+ await picker.getByRole('button',{name:/Nueva placa Google prueba/}).waitFor();
+ assert.equal(await picker.getByRole('button',{name:/Nueva placa Google prueba/}).getAttribute('aria-pressed'),'true');
+ await picker.getByRole('button',{name:/Nueva placa Google prueba/}).click();
+ await page.getByRole('button',{name:/Asignar a 1 TAG/}).click();
+ const preview=page.locator('.a4-sheet-preview .card-plaque-10x10');
+ await preview.waitFor();
+ assert.equal(await preview.locator('.print-artwork-img img').getAttribute('src'),payloads.find(p=>p.action==='saveOne').item.frontBg);
+ assert.equal(await preview.locator('[data-identifier-ink]').innerText(),'101');
+ assert.equal(payloads.filter(p=>p.action==='saveOne').length,1);
+});
+
+test('a new design without a matching lot remains selectable and never assigns PVC TAGs to a square mixed lot',async t=>{
+ const templates=[{id:'design1',name:'PVC anterior',category:'pvc-horizontal'},{id:'square',name:'Placa recién subida',category:'plaque-12x12'}];
+ const {page,nav,payloads}=await fixture(t,390,'dark',false,false,0,cards,templates);
+ await nav('Biblioteca Plantillas');
+ await page.locator('.tq-library-row').filter({hasText:'Placa recién subida'}).getByRole('button',{name:/Aplicar diseño al Estudio A4/}).click();
+ await page.getByRole('button',{name:/Placa recién subida/}).waitFor();
+ await page.getByRole('button',{name:/Placa recién subida/}).click();
+ const picker=page.getByRole('region',{name:'Biblioteca de diseños'});
+ await picker.getByRole('button',{name:/Placa recién subida/}).waitFor();
+ assert.equal(await picker.getByRole('button',{name:/PVC anterior/}).count(),0);
+ await picker.getByRole('button',{name:'Cerrar selector de diseños'}).click();
+ assert.equal(await page.getByRole('button',{name:/Asignar a 0 TAG/}).isDisabled(),true);
+ await page.getByRole('button',{name:'Crear lote de este formato'}).click();
+ const modal=page.getByRole('dialog',{name:'Crear nuevo lote'});await modal.waitFor();
+ assert.equal(await modal.getByRole('button',{name:/Placa adhesiva 12 × 12/}).getAttribute('aria-pressed'),'true');
+ await modal.getByRole('button',{name:'Cerrar',exact:true}).click();
+ await page.getByRole('button',{name:/Volver al Estudio A4/}).click();
+ await page.getByRole('button',{name:/Placa recién subida/}).waitFor();
+ assert.equal(payloads.some(p=>p.action==='saveOne'),false);
+});
+test('every library format opens its exact design, not a prior filter, without writing TAGs',async t=>{
+ const formats=[['pvc-horizontal','PVC horizontal'],['pvc-vertical','PVC vertical'],['10x15','Letrero 10 × 15'],['plaque-10x10','Placa 10 × 10'],['plaque-12x12','Placa 12 × 12'],['magnet-horizontal','Imán horizontal'],['magnet-square','Imán cuadrado']];
+ const templates=formats.map(([category],i)=>({id:'format-'+i,name:'Diseño exacto '+i,category}));
+ const {page,nav}=await fixture(t,390,'dark',false,false,0,cards,templates);
+ for(const [i,[category,label]] of formats.entries()){
+  await nav('Biblioteca Plantillas');
+  await page.locator('.tq-library-row').filter({hasText:'Diseño exacto '+i}).getByRole('button',{name:/Aplicar diseño al Estudio A4/}).click();
+  const button=page.getByRole('button',{name:new RegExp('^'+label.replaceAll(' ','\\s*'))}).first();
+  // The format controls are the only selected physical format buttons.
+  await page.getByRole('button',{name:new RegExp('Diseño exacto '+i)}).waitFor();
+  assert.equal(await button.getAttribute('aria-pressed'),'true',category);
+  await page.getByRole('button',{name:new RegExp('Diseño exacto '+i)}).click();
+  const picker=page.getByRole('region',{name:'Biblioteca de diseños'});
+  assert.equal(await picker.getByRole('button',{name:new RegExp('Diseño exacto '+i)}).getAttribute('aria-pressed'),'true',category);
+  await picker.getByPlaceholder('Buscar Google, WiFi, Catálogo…').fill('no existe');
+  await picker.getByRole('button',{name:'Cerrar selector de diseños'}).click();
+  await page.getByRole('button',{name:new RegExp('Diseño exacto '+i)}).click();
+  await picker.getByRole('button',{name:new RegExp('Diseño exacto '+i)}).waitFor();
+  await picker.getByRole('button',{name:'Cerrar selector de diseños'}).click();
+ }
 });
