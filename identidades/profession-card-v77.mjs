@@ -69,60 +69,55 @@ export function professionProfileMarkup(info,categoryId,options={}){
  const baseStyle='--tqp-accent:'+accent+';--tqp-secondary:'+t.secondary+';--tqp-category:'+categoryId+';';
  const quick=t.quick.map(([label,kind],i)=>({label:(content.professionQuickLabels?.[i]||label),kind})).filter(x=>String(x.label||'').trim());
  const previewMarker=preview?'<div class="tqp-preview-label">VISTA PREVIA · '+E(t.name)+' · Los datos de ejemplo no se publican</div>':'';
- const primaryLabel=t.quick[0][0];
- const primaryReady=({booking:!!(booking||wa),website:!!(website||wa),whatsapp:!!wa}).booking;
- const mediaMarkup=photoUrl?'<img class="tqp-avatar-photo" src="'+E(photoUrl)+'" alt="Foto de '+E(name)+'">':'<span class="tqp-avatar-placeholder">'+E(name.charAt(0).toUpperCase())+'</span>';
+ const mediaMarkup=photoUrl?'<img class="tqp-avatar-photo" src="'+E(photoUrl)+'" alt="Foto de '+E(name)+'" decoding="async">':'<span class="tqp-avatar-placeholder">'+E(name.charAt(0).toUpperCase())+'</span>';
  const iconName=t.icon;
- const h=(text)=>E(text);
- const firstCTA='<button type="button" class="tqp-primary" data-pro-action="'+E(t.quick[0][1])+'">'+ico('calendar')+' '+h(primaryLabel)+' <span aria-hidden="true">→</span></button>';
- const whatsapp='<button type="button" class="tqp-whatsapp" data-pro-action="whatsapp">'+ico('whatsapp')+' WhatsApp <span aria-hidden="true">→</span></button>';
- const contactAction='<button type="button" class="tqp-secondary-btn" data-pro-action="vcard">'+ico('contact')+' Guardar contacto</button>';
- const mapAction='<button type="button" class="tqp-secondary-btn" data-pro-action="map">'+ico('pin')+' Ubicación</button>';
- const socialKeys=[['whatsapp',wa],['phone',phone],['mail',email],['instagram',URL_OK(socials.instagram)],['facebook',URL_OK(socials.facebook)],['tiktok',URL_OK(socials.tiktok)],['linkedin',URL_OK(socials.linkedin)],['youtube',URL_OK(socials.youtube)],['spotify',URL_OK(socials.spotify)],['x',URL_OK(socials.x)],['website',website]];
- const socHtml=socialKeys.filter(([kind,val])=>['whatsapp','phone','mail','instagram','linkedin','website'].includes(kind)||!!val).map(([kind,val])=>
-  '<button type="button" title="'+h(kind==='mail'?'Correo electrónico':kind==='phone'?'Llamar':kind)+'" aria-label="'+h(kind)+'" data-pro-action="'+kind+'" class="tqp-social-btn'+(!val?' tqp-social-inactive':'')+'">'+(brandIcon(kind,'tqp-icon')||ico(kind))+'</button>').join('');
- const banner=pictures.length?'<img src="'+h(pictures[0])+'" alt="Galería de '+h(name)+'" loading="lazy">':
- '<div class="tqp-visual-decor">'+ico(iconName)+'</div>';
- const descSection='<section class="tqp-panel tqp-about"><div><h2>'+ico('person')+' Sobre mí</h2><p>'+h(about||'Información profesional disponible próximamente.')+'</p></div><div class="tqp-about-art">'+banner+'</div></section>';
- const servicesPanel='<section class="tqp-panel" id="tqp-servicios"><h2>'+ico(iconName)+' Especialidades / Servicios</h2>'+
- '<div class="tqp-service-grid">'+(services.length?services.map((x,i)=>'<div class="tqp-service">'+ico(getIconForService(categoryId,i))+'<span>'+h(x)+'</span></div>').join(''):
- '<p class="tqp-missing">Consulta los servicios disponibles directamente con este profesional.</p>')+'</div></section>';
- const hoursPanel=hours||saturday?'<section class="tqp-panel tqp-hours"><h2>'+ico('calendar')+' Horarios</h2><div>'+h(hours||'Con agenda previa')+'</div>'+
- (saturday?'<div>'+ico('calendar')+' '+h(saturday)+'</div>':'')+'</section>':'';
- const haveReview=review.length>0;
- const reviewMarkup=haveReview?'<section class="tqp-panel tqp-review"><h2>'+ico('star')+' Opiniones de clientes</h2>'+
- '<div class="tqp-review-main">'+(rating>=1&&rating<=5?'<strong class="tqp-rating">★ '+h(rating.toFixed(1).replace('.',','))+' / 5</strong>':'')+
- '<blockquote>“'+h(review)+'”'+(reviewName?'<cite>'+h(reviewName)+'</cite>':'')+'</blockquote></div></section>':
- (preview?'<section class="tqp-panel tqp-review tqp-review-placeholder"><h2>'+ico('star')+' Opiniones de clientes</h2><p>Configura una opinión real del cliente para mostrarla aquí.</p></section>':'');
- const quickHTML='<section class="tqp-panel tqp-quick"><h2>'+ico('spark')+' Accesos rápidos</h2><div class="tqp-quick-grid">'+
- quick.map((x,i)=>'<button type="button" data-pro-action="'+h(x.kind)+'" class="tqp-quick-link '+(i===0?'featured':'')+'">'+ico(x.kind==='booking'?'calendar':x.kind==='website'?'website':x.kind==='whatsapp'?'whatsapp':x.kind==='map'?'pin':x.kind==='vcard'?'contact':x.kind==='gallery'?'gallery':x.kind==='share'?'share':'layers')+
- '<span>'+h(x.label)+'</span></button>').join('')+'</div></section>';
+ const h=E;
+ const company=String(info?.company||'').trim();
+ const actionIcon=kind=>kind==='booking'?'calendar':kind==='website'?'website':kind==='whatsapp'?'whatsapp':kind==='map'?'pin':kind==='vcard'?'contact':kind==='gallery'?'gallery':kind==='share'?'share':kind==='phone'?'phone':kind==='mail'?'mail':'layers';
+ const action=(kind,label,cls,arrow=false)=>'<button type="button" class="'+cls+'" data-pro-action="'+E(kind)+'">'+(brandIcon(cls.includes('tqp-primary-wa')?'whatsapp':kind,'tqp-icon')||ico(actionIcon(kind)))+'<span>'+E(label)+'</span>'+(arrow?'<span class="tqp-action-arrow" aria-hidden="true">→</span>':'')+'</button>';
+ const ready={booking:!!(booking||wa),website:!!website,whatsapp:!!wa,map:!!address,vcard:true,gallery:!!pictures.length,services:!!services.length,contact:!!(phone||email||address),phone:!!phone,mail:!!email,share:true};
+ const firstKind=t.quick[0][1],firstLabel=String(content.professionQuickLabels?.[0]||t.quick[0][0]).trim();
+ const primaryKind=preview?firstKind:ready[firstKind]?firstKind:wa?'whatsapp':phone?'phone':email?'mail':website?'website':'';
+ const primaryLabel=primaryKind===firstKind?(primaryKind==='booking'&&!booking&&!preview?'Consultar disponibilidad · WhatsApp':firstLabel):primaryKind==='whatsapp'?'Contactar por WhatsApp':primaryKind==='phone'?'Llamar':primaryKind==='mail'?'Enviar correo':'Ver sitio web';
+ const primaryViaWhatsapp=primaryKind==='whatsapp'||(primaryKind==='booking'&&!booking&&!preview);
+ const firstCTA=primaryKind?action(primaryKind,primaryLabel,'tqp-primary'+(primaryViaWhatsapp?' tqp-primary-wa':''),true):'';
+ const whatsapp=(preview||wa)&&!primaryViaWhatsapp?action('whatsapp','WhatsApp','tqp-whatsapp',true):'';
+ const contactAction=action('vcard','Guardar contacto','tqp-secondary-btn');
+ const mapAction=(preview||address)?action('map','Ubicación','tqp-secondary-btn'):'';
+ const socialKeys=[['instagram',URL_OK(socials.instagram)],['facebook',URL_OK(socials.facebook)],['tiktok',URL_OK(socials.tiktok)],['linkedin',URL_OK(socials.linkedin)],['youtube',URL_OK(socials.youtube)],['spotify',URL_OK(socials.spotify)],['x',URL_OK(socials.x)],['website',website]];
+ const socialHtml=socialKeys.filter(([kind,val])=>!!val&&kind!==primaryKind).map(([kind])=>'<button type="button" title="'+h(SOCIAL_BRANDS[kind]||'Sitio web')+'" aria-label="'+h(SOCIAL_BRANDS[kind]||'Sitio web')+'" data-pro-action="'+kind+'" class="tqp-social-btn">'+(brandIcon(kind,'tqp-icon')||ico(kind))+'</button>').join('');
+ const descSection=about&&about!==intro?'<section class="tqp-panel tqp-about"><h2>'+ico('person')+' Sobre mí</h2><p>'+h(about)+'</p></section>':'';
+ const servicesPanel=services.length?'<section class="tqp-panel" id="tqp-servicios"><h2>'+ico(iconName)+' Especialidades / Servicios</h2><div class="tqp-service-grid">'+services.map((x,i)=>'<div class="tqp-service">'+ico(getIconForService(categoryId,i))+'<span>'+h(x)+'</span></div>').join('')+'</div></section>':'';
+ const hoursPanel=hours||saturday?'<section class="tqp-panel tqp-hours"><h2>'+ico('calendar')+' Horarios</h2><div>'+h(hours||'Con agenda previa')+'</div>'+(saturday?'<div>'+ico('calendar')+' '+h(saturday)+'</div>':'')+'</section>':'';
+ const reviewMarkup=review?'<section class="tqp-panel tqp-review"><h2>'+ico('star')+' Opiniones de clientes</h2><div class="tqp-review-main">'+(rating>=1&&rating<=5?'<strong class="tqp-rating">★ '+h(rating.toFixed(1).replace('.',','))+' / 5</strong>':'')+'<blockquote>“'+h(review)+'”'+(reviewName?'<cite>'+h(reviewName)+'</cite>':'')+'</blockquote></div></section>':'';
+ const displayed=new Set([primaryKind,'vcard',...(whatsapp?['whatsapp']:[]),...(mapAction?['map']:[]),...(socialHtml?['website']:[]),'phone','mail','contact','gallery','services']);
+ const quickLinks=quick.filter(x=>ready[x.kind]&&!displayed.has(x.kind));
+ const quickHTML=quickLinks.length?'<section class="tqp-panel tqp-quick"><h2>'+ico('spark')+' Accesos rápidos</h2><div class="tqp-quick-grid">'+quickLinks.map(x=>action(x.kind,x.label,'tqp-quick-link',true)).join('')+'</div></section>':'';
  const gall=pictures.length?'<section class="tqp-panel tqp-gallery" id="tqp-galeria"><h2>'+ico('gallery')+' Galería</h2><div>'+pictures.map(p=>'<img loading="lazy" src="'+h(p)+'" alt="Trabajo profesional de '+h(name)+'">').join('')+'</div></section>':'';
- const contact='<section class="tqp-panel tqp-last-contact"><h2>'+ico('contact')+' Contacto</h2><div>'+
- (phone?'<span>'+ico('phone')+' '+h(phone)+'</span>':'')+
- (email?'<span>'+ico('mail')+' '+h(email)+'</span>':'')+
- (address?'<span>'+ico('pin')+' '+h(address)+'</span>':'')+
- (!phone&&!email&&!address?'<span>Consulta disponibilidad y datos de contacto.</span>':'')+'</div></section>';
+ const contact=phone||email||address?'<section class="tqp-panel tqp-last-contact"><h2>'+ico('contact')+' Contacto</h2><div>'+
+ (phone?action('phone',phone,'tqp-contact-row',true):'')+
+ (email?action('mail',email,'tqp-contact-row',true):'')+
+ (address?'<span>'+ico('pin')+' '+h(address)+'</span>':'')+'</div></section>':'';
  const hero='<section class="tqp-hero"><div class="tqp-hero-person">'+
- '<div class="tqp-avatar">'+mediaMarkup+'<span class="tqp-online" aria-hidden="true"></span></div>'+
- '<div class="tqp-identity"><h1>'+h(name)+'</h1><p class="tqp-headline">'+h(title)+'</p><span class="tqp-tag">'+ico(t.icon)+' '+h(t.tag)+'</span></div></div>'+
- '<div class="tqp-hero-mock"><div class="tqp-phone"><img class="tqp-mock-official" src="'+logo+'" alt="TOCAQUI" loading="lazy"></div><div class="tqp-tap-card"><img class="tqp-mock-official" src="'+logo+'" alt="TOCAQUI" loading="lazy"></div></div></section>';
- return '<article class="tqp-card tqp-rubro-'+categoryId+'" style="'+baseStyle+'" data-profession-profile data-rubro="'+h(categoryId)+'" data-preview="'+(preview?'1':'0')+'">'+
+ '<div class="tqp-avatar">'+mediaMarkup+'</div>'+
+ '<div class="tqp-identity"><span class="tqp-tag">'+ico(t.icon)+' '+h(t.tag)+'</span><h1>'+h(name)+'</h1><p class="tqp-headline">'+h(title)+'</p>'+
+ (company?'<p class="tqp-company">'+h(company)+'</p>':'')+'</div></div></section>';
+ return '<article class="tqp-card tqp-v90 tqp-rubro-'+categoryId+'" style="'+baseStyle+'" data-profession-profile data-rubro="'+h(categoryId)+'" data-preview="'+(preview?'1':'0')+'">'+
  previewMarker+'<div class="tqp-wave-top"></div>'+
- '<header class="tqp-head"><div class="tqp-brand"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"></div>'+
+ '<header class="tqp-head"><div class="tqp-brand"><img src="'+logo+'" alt="TOCAQUI" loading="eager"></div>'+
  '<div class="tqp-head-tools"><button type="button" data-pro-action="share" aria-label="Compartir perfil">'+ico('share')+'</button>'+
  '<button type="button" data-pro-action="qr" aria-label="Mostrar QR">'+ico('qr')+'</button>'+
- '<button type="button" data-pro-action="more" aria-label="Más opciones">'+ico('dots')+'</button></div></header>'+
- hero+
- '<p class="tqp-intro">'+h(intro||'Contáctame para conocer mis servicios profesionales.')+'</p>'+
- '<div class="tqp-primary-actions">'+firstCTA+whatsapp+'</div>'+
- '<div class="tqp-secondary-actions">'+contactAction+mapAction+'</div>'+
- '<div class="tqp-social-actions">'+socHtml+'</div>'+
- descSection+servicesPanel+hoursPanel+reviewMarkup+quickHTML+gall+contact+
- '<footer class="tqp-footer"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><p>Perfil digital con tecnología TOCAQUI NFC</p></footer>'+
- '<div class="tqp-toast" role="status" aria-live="polite" hidden></div>'+
- '</article>';
+ '<button type="button" data-pro-action="more" aria-label="Más opciones" aria-expanded="false">'+ico('dots')+'</button></div></header>'+
+ hero+(intro?'<p class="tqp-intro">'+h(intro)+'</p>':'')+
+ '<div class="tqp-command">'+
+ (firstCTA||whatsapp?'<div class="tqp-primary-actions'+(!whatsapp||!firstCTA?' tqp-one-action':'')+'">'+firstCTA+whatsapp+'</div>':'')+
+ '<div class="tqp-secondary-actions'+(!mapAction?' tqp-one-action':'')+'">'+contactAction+mapAction+'</div>'+
+ (socialHtml?'<div class="tqp-social-actions" aria-label="Redes sociales">'+socialHtml+'</div>':'')+'</div>'+
+ '<div class="tqp-sections">'+descSection+servicesPanel+hoursPanel+reviewMarkup+quickHTML+gall+contact+'</div>'+
+ '<footer class="tqp-footer"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><p>Perfil digital profesional</p></footer>'+
+ '<div class="tqp-toast" role="status" aria-live="polite" hidden></div></article>';
 }
+
 export function attachProfessionActions(container,info,categoryId,profileVcard,slug){
  const root=container.querySelector('[data-profession-profile]');if(!root||root.dataset.preview==='1')return;
  const t=templateForCategory(categoryId);if(!t)return;
@@ -150,8 +145,9 @@ export function attachProfessionActions(container,info,categoryId,profileVcard,s
   }catch{toast('No se pudo generar el QR')}
  }
  root.addEventListener('click',async e=>{
-  const target=e.target.closest('[data-pro-action]');if(!target)return;
+  const target=e.target.closest('[data-pro-action]');if(!target){if(root.classList.contains('tqp-v90')){root.querySelector('.tqp-menu')?.remove();root.querySelector('[data-pro-action=more]')?.setAttribute('aria-expanded','false')}return;}
   const action=target.dataset.proAction;
+  if(action!=='more'&&root.classList.contains('tqp-v90')){root.querySelector('.tqp-menu')?.remove();root.querySelector('[data-pro-action=more]')?.setAttribute('aria-expanded','false')}
   if(action==='booking'){if(!openProfileBooking(info,categoryId))booking?open(booking):waOpen('consultar disponibilidad para '+t.name);}
   else if(action==='whatsapp')waOpen('los servicios');
   else if(action==='website')website?open(website):waOpen('el catálogo o portafolio');
@@ -171,10 +167,16 @@ export function attachProfessionActions(container,info,categoryId,profileVcard,s
   else if(action==='services')root.querySelector('#tqp-servicios')?.scrollIntoView({behavior:'smooth'});
   else if(action==='contact')root.querySelector('.tqp-last-contact, .tqv78-contact')?.scrollIntoView({behavior:'smooth'});
   else if(action==='more'){
-   const previous=root.querySelector('.tqp-menu');if(previous){previous.remove();return}
+   const previous=root.querySelector('.tqp-menu');if(previous){previous.remove();target.setAttribute('aria-expanded','false');return}
    const menu=document.createElement('div');menu.className='tqp-menu';
-   menu.innerHTML='<button type="button" data-pro-action="contact">Contacto</button><button type="button" data-pro-action="services">Servicios</button><button type="button" data-pro-action="share">Compartir perfil</button>';
-   root.querySelector('.tqp-head, .tqv78-head')?.append(menu);
+   const compact=root.classList.contains('tqp-v90');
+   menu.innerHTML=compact?[
+    ...(root.querySelector('.tqp-last-contact')?['<button type="button" data-pro-action="contact">Contacto</button>']:[]),
+    ...(root.querySelector('#tqp-servicios')?['<button type="button" data-pro-action="services">Servicios</button>']:[]),
+    ...(root.querySelector('#tqp-galeria')?['<button type="button" data-pro-action="gallery">Galería</button>']:[]),
+    '<button type="button" data-pro-action="share">Compartir perfil</button>','<button type="button" data-pro-action="qr">Mi código QR</button>'].join(''):
+    '<button type="button" data-pro-action="contact">Contacto</button><button type="button" data-pro-action="services">Servicios</button><button type="button" data-pro-action="share">Compartir perfil</button>';
+   root.querySelector('.tqp-head, .tqv78-head')?.append(menu);target.setAttribute('aria-expanded','true');
   }
  });
 }

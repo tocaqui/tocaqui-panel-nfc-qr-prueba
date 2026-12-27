@@ -1,7 +1,7 @@
 import {identityConfirm} from './identity-confirm.mjs';
 /** TOCAQUI V71 · centro de perfiles: un módulo, no un segundo panel. */
 import {PROFILE_CATEGORIES,PROFILE_THEMES,categoryFor,themeFor} from './profile-categories.mjs';
-import {publicProfileMarkup,escapeProfile as esc} from './profile-public-core.mjs';
+import {publicProfileMarkup,escapeProfile as esc} from './profile-public-core.mjs?v=compact90';
 import {optimizeProfileImage,fileBase64,normalizePublicSlug} from './profile-media.mjs';
 import {PROFESSION_TEMPLATES} from './profession-templates-v77.mjs';
 import {templateForCategory,referenceTemplateFor,isExtendedProfessionCategory,ALL_PROFESSION_TEMPLATES} from './profession-series-v78.mjs';

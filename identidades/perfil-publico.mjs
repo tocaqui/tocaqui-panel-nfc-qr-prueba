@@ -1,8 +1,8 @@
 /** Página pública independiente del panel administrativo. */
-import {publicProfileMarkup,profileVcard} from './profile-public-core.mjs';
+import {publicProfileMarkup,profileVcard} from './profile-public-core.mjs?v=compact90';
 import {attachFounderActions} from './profile-founder.mjs';
 import {attachFounderV83Actions} from './profile-founder-v83.mjs';
-import {attachProfessionActions} from './profession-card-v77.mjs?v=3';
+import {attachProfessionActions} from './profession-card-v77.mjs?v=compact90';
 import {attachOptionalModules} from './profile-modules-v89.mjs?v=3';
 import {openProfileBooking,attachProfileReviewSummary} from './profile-booking.mjs?v=3';
 import {getPublishedProfile,slugOK} from './identity-data.mjs';
