@@ -18,6 +18,7 @@ test('galería de 19 perfiles: agenda funcional de muestra, cierre y viewport',a
  assert.equal(await page.locator('.identity-option').count(),19);
  for(const x of SERIES_19){
   await page.locator('.identity-option').filter({hasText:x.name}).click();const modal=page.locator('.identity-modal');
+  assert.equal(await modal.locator(':scope>header').evaluate(e=>getComputedStyle(e).position),'sticky');assert.notEqual(await modal.locator('.tqv78-head').evaluate(e=>getComputedStyle(e).position),'sticky',x.id+' nested profile header must not cover content');
   await modal.locator('.tq-sector-agenda button[data-pro-action=booking]').click();const book=page.locator('dialog.tq-booking');
   if(x.id==='barberia'){
    await book.getByRole('heading',{name:'Elige un profesional'}).waitFor();assert.equal(await book.locator('.bk-professional-face img').count(),2);

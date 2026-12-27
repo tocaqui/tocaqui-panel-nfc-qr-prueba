@@ -7,7 +7,7 @@ import {referenceTemplateFor} from './profession-series-v78.mjs';
 import {sectorFor,sectorIcon,bookingTarget} from './sector-actions.mjs';
 import {brandIcon} from './social-brand-v79.mjs';
 import {originalMask,originalIcon} from './profile-icon-v92.mjs';
-import {editorialFor} from './editorial-v94.mjs';
+import {editorialFor} from './editorial-v94.mjs?v=editorial95';
 import {BARBER_DEMO_SERVICES} from './barber-demo-v93.mjs';
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanHex=s=>/^#[a-fA-F0-9]{6}$/.test(String(s||''))?String(s):'';
@@ -81,14 +81,14 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
  '<button type="button" data-pro-action="vcard" class="tqv78-save">'+icon('contact')+' Guardar contacto (vCard)</button></section></div>';
  const footer='<footer class="tqv78-footer"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><p>Toca y conecta</p></footer>'+
  '<button type="button" class="tqv78-final-cta" data-pro-action="'+E(t.action)+'">'+icon(actionIcon(t.action))+' '+E(mainCTA)+' →</button>';
- // Five approved professional identities: one shared profile and the native TOCAQUI reservation system.
+ // Professional identities share the profile and native TOCAQUI reservation system.
  const ed=editorialFor(categoryId);
  if(ed){
   const demo=preview&&options.demo===true,target=bookingTarget(booking),nativeAgenda=!!target&&!target.professional?.invalid;
   const displayName=demo?ed.name:name,displayTitle=demo?ed.title:title,displayCompany=demo?ed.company:company;
   const displayPortrait=demo?'<img src="/identidades/assets/demo/'+categoryId+'-editorial.jpg" alt="Retrato ilustrativo" loading="eager">':avatar;
   const lead=demo?ed.intro:intro,ownServices=demo?ed.services:serviceTitles.map(name=>({name}));
-  const label=demo||nativeAgenda||preview?ed.cta:categoryId==='chef'?'Solicitar experiencia':categoryId==='electricidad'?'Solicitar cotización':'Consultar disponibilidad';
+  const label=demo||nativeAgenda||preview?ed.cta:({chef:'Solicitar experiencia',electricidad:'Solicitar cotización',telecomunicaciones:'Solicitar cotización',gasfiteria:'Solicitar cotización',comercio:'Consultar por productos',restaurante:'Consultar al restaurante',medicina:'Consultar atención',psicologia:'Consultar atención',inmobiliaria:'Consultar propiedad',abogacia:'Consultar asesoría',contabilidad:'Consultar asesoría'}[categoryId]||'Consultar disponibilidad');
   const contactKind=whatsapp?'whatsapp':email?'mail':phone?'phone':'';
   const showAgenda=preview||nativeAgenda;
   const action=(kind,label,cls='')=>'<button type="button" class="'+cls+'" data-pro-action="'+kind+'">'+icon(kind)+'<span>'+E(label)+'</span><span aria-hidden="true">›</span></button>';
@@ -116,8 +116,9 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
   const ownServices=demo?BARBER_DEMO_SERVICES:serviceTitles.map(name=>({name}));
   const fmtPrice=v=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP'}).format(v);
   const serviceRows=ownServices.map((svc,i)=>'<article class="tq-barber-service"><span class="tq-barber-service-icon">'+icon(i===2?'spark':'scissors')+'</span><div class="tq-barber-service-name"><strong>'+E(svc.name)+'</strong>'+(svc.duration?'<small>'+E(svc.duration)+' min</small>':'')+'</div>'+(svc.price!=null?'<strong class="tq-barber-price">'+E(fmtPrice(svc.price))+'</strong>':'')+'</article>').join('');
-  const bookingLabel=demo||agendaReady?'Reservar hora':'Consultar disponibilidad';
-  const barberAgenda=agendaAction?'<section class="tq-sector-agenda tq-barber-agenda" aria-label="Agenda"><button type="button" class="tq-barber-book" data-pro-action="booking">'+icon('booking')+'<span>'+E(bookingLabel)+'</span><span class="tq-barber-chevron" aria-hidden="true">›</span></button><p class="tq-barber-agenda-note">'+E(demo?'Elige servicio, profesional y horario · ejemplo':bookingTarget(booking)?'Selecciona servicio, profesional y horario.':booking?'Consulta la agenda publicada por el profesional.':'Consulta los horarios por WhatsApp.')+'</p></section>':'';
+  const barberTarget=bookingTarget(booking),barberNative=!!barberTarget&&!barberTarget.professional?.invalid;
+  const bookingLabel=demo||preview||barberNative?'Reservar hora':'Consultar disponibilidad';
+  const barberAgenda=(preview||barberNative)?'<section class="tq-sector-agenda tq-barber-agenda" aria-label="Agenda"><button type="button" class="tq-barber-book" data-pro-action="booking">'+icon('booking')+'<span>'+E(bookingLabel)+'</span><span class="tq-barber-chevron" aria-hidden="true">›</span></button><p class="tq-barber-agenda-note">'+E(demo?'Elige servicio, profesional y horario · ejemplo':barberNative?'Selecciona servicio, profesional y horario.':'Vincula la agenda de TOCAQUI para habilitar reservas.')+ '</p></section>':(whatsapp||email||phone)?'<div class="tq-barber-contact-primary"><button type="button" class="tq-barber-book" data-pro-action="'+(whatsapp?'whatsapp':email?'mail':'phone')+'">'+icon(whatsapp?'whatsapp':email?'mail':'phone')+'<span>Consultar disponibilidad</span><span class="tq-barber-chevron" aria-hidden="true">›</span></button></div>':'';
   const socialButton=([label,kind,active,href],compact=false)=>{
    const cls=compact?'tq-barber-social-icon':'tq-barber-contact-action';
    const content=icon(kind)+(compact?'':'<span>'+E(label)+'</span>');

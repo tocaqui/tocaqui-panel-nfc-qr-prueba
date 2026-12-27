@@ -256,3 +256,35 @@ body.identity-public .tqv78-card.tq-barber{border:0;border-radius:0;max-width:68
 @media(max-width:700px){.tqv78-card.tq-editorial{border-radius:0;max-width:100%;padding:18px 20px 24px}}
 @media(max-width:365px){.tqv78-card.tq-editorial{padding:14px}.tq-editorial .tqv78-head-tools button{width:34px}.tq-editorial .tq-ed-contact{grid-template-columns:repeat(auto-fit,minmax(54px,1fr))}}
 .tqph-preview-sticky .tqv78-card.tq-editorial{padding:10px;min-height:0;border-radius:14px}.tqph-preview-sticky .tq-editorial .tqv78-brand img{width:105px}.tqph-preview-sticky .tq-editorial .tqv78-head-tools button{width:30px}.tqph-preview-sticky .tq-editorial .tq-ed-identity h1{font-size:25px}
+
+/* Rubros 07–19: editorial profiles with native TOCAQUI actions and sector-specific visual identity. */
+.tq-editorial.tqv78-rubro-musica{--ed-accent:#d8a7f3;--ed-base:#1b1426;--ed-shade:#402451;--ed-muted:#d7c9df}
+.tq-editorial.tqv78-rubro-entrenamiento{--ed-accent:#c5ed8f;--ed-base:#14231d;--ed-shade:#284739;--ed-muted:#c1d6c8}
+.tq-editorial.tqv78-rubro-educacion{--ed-accent:#efca8d;--ed-base:#20232d;--ed-shade:#463a39;--ed-muted:#d9d0c2}
+.tq-editorial.tqv78-rubro-empresa{--ed-accent:#a2c7ff;--ed-base:#111c30;--ed-shade:#273e5b;--ed-muted:#c3cfe0}
+.tq-editorial.tqv78-rubro-comercio{--ed-accent:#f4b08c;--ed-base:#291e1d;--ed-shade:#4c3026;--ed-muted:#e3c8b9}
+.tq-editorial.tqv78-rubro-restaurante{--ed-accent:#f1c079;--ed-base:#211c18;--ed-shade:#503a25;--ed-muted:#d9cfc4}
+.tq-editorial.tqv78-rubro-telecomunicaciones{--ed-accent:#83d7fc;--ed-base:#101d30;--ed-shade:#203f63;--ed-muted:#bfd1e3}
+.tq-editorial.tqv78-rubro-gasfiteria{--ed-accent:#79dfd2;--ed-base:#15262b;--ed-shade:#25464e;--ed-muted:#bdcfd1}
+.tq-editorial.tqv78-rubro-psicologia{--ed-accent:#c0d9b4;--ed-base:#232b26;--ed-shade:#3c4c3b;--ed-muted:#cdd8cf}
+.tq-editorial.tqv78-rubro-abogacia{--ed-accent:#e9c2a1;--ed-base:#281c25;--ed-shade:#492f3d;--ed-muted:#ddcbd2}
+.tq-editorial.tqv78-rubro-contabilidad{--ed-accent:#a2c8ed;--ed-base:#18232e;--ed-shade:#334658;--ed-muted:#c5d1dc}
+.tq-editorial.tqv78-rubro-inmobiliaria{--ed-accent:#e4ca9d;--ed-base:#25302c;--ed-shade:#455247;--ed-muted:#d5d9ce}
+.tq-editorial.tqv78-rubro-medicina{--ed-accent:#93e2d5;--ed-base:#112b30;--ed-shade:#245256;--ed-muted:#c3dcda}
+/* Large editorial photography: musician, trainer, restaurants, property. */
+.tq-editorial:is(.tqv78-rubro-musica,.tqv78-rubro-entrenamiento,.tqv78-rubro-restaurante,.tqv78-rubro-inmobiliaria) .tq-ed-hero{align-items:stretch;text-align:left;gap:0}
+.tq-editorial:is(.tqv78-rubro-musica,.tqv78-rubro-entrenamiento,.tqv78-rubro-restaurante,.tqv78-rubro-inmobiliaria) .tqv78-avatar.tq-ed-avatar{width:100%;height:clamp(180px,55vw,262px);border-radius:15px;border-color:var(--ed-line);box-shadow:none}
+.tq-editorial:is(.tqv78-rubro-musica,.tqv78-rubro-entrenamiento,.tqv78-rubro-restaurante,.tqv78-rubro-inmobiliaria) .tq-ed-avatar img{object-position:center 8%}
+.tq-editorial:is(.tqv78-rubro-musica,.tqv78-rubro-entrenamiento,.tqv78-rubro-restaurante,.tqv78-rubro-inmobiliaria) .tq-ed-identity{padding:13px 1px 0;position:relative}
+/* Professional credentials: compact portrait, direct information, room for long names. */
+.tq-editorial:is(.tqv78-rubro-empresa,.tqv78-rubro-telecomunicaciones,.tqv78-rubro-gasfiteria,.tqv78-rubro-abogacia,.tqv78-rubro-contabilidad,.tqv78-rubro-medicina) .tq-ed-hero{display:grid;grid-template-columns:minmax(94px,35%) minmax(0,1fr);gap:15px;text-align:left;align-items:center}
+.tq-editorial:is(.tqv78-rubro-empresa,.tqv78-rubro-telecomunicaciones,.tqv78-rubro-gasfiteria,.tqv78-rubro-abogacia,.tqv78-rubro-contabilidad,.tqv78-rubro-medicina) .tqv78-avatar.tq-ed-avatar{width:100%;height:clamp(123px,39vw,173px);border-radius:12px;border-color:var(--ed-line);box-shadow:none}
+.tq-editorial:is(.tqv78-rubro-empresa,.tqv78-rubro-telecomunicaciones,.tqv78-rubro-gasfiteria,.tqv78-rubro-abogacia,.tqv78-rubro-contabilidad,.tqv78-rubro-medicina) .tq-ed-identity h1{font-size:clamp(24px,6.3vw,33px)}
+.tq-editorial:is(.tqv78-rubro-empresa,.tqv78-rubro-entrenamiento,.tqv78-rubro-telecomunicaciones,.tqv78-rubro-gasfiteria,.tqv78-rubro-contabilidad,.tqv78-rubro-medicina) :is(.tq-ed-identity h1,.tq-ed-intro,.tq-ed-section h2){font-family:Inter,-apple-system,system-ui,sans-serif;font-weight:740;letter-spacing:-.035em}
+.tq-editorial:is(.tqv78-rubro-educacion,.tqv78-rubro-comercio,.tqv78-rubro-psicologia) .tq-ed-intro{text-align:center}
+.tq-editorial:is(.tqv78-rubro-psicologia,.tqv78-rubro-comercio) .tq-ed-primary{border-radius:28px}
+.tq-editorial.tqv78-rubro-educacion .tqv78-avatar.tq-ed-avatar{border-radius:25px}
+.tq-editorial.tqv78-rubro-comercio .tqv78-avatar.tq-ed-avatar{border-radius:45% 45% 14px 14px}
+.tq-editorial.tqv78-rubro-abogacia .tq-ed-identity h1{font-variant:small-caps}
+.tq-editorial.tqv78-rubro-restaurante .tq-ed-identity h1{font-style:italic}
+.tq-editorial .tq-ed-kicker{overflow-wrap:anywhere}

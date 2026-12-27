@@ -1,6 +1,6 @@
 import {sectorFor,bookingTarget} from './sector-actions.mjs?v=3';
 import {N,B,modal,heading,row,dayKey,dateTime,stateName,money,ics,reserveFlow,addReceiptFeedback,reviewSummary,showVerifiedReviews,eligibleServicesFor} from './booking-ui-v1.mjs?v=3';
-import {editorialFor} from './editorial-v94.mjs';
+import {editorialFor} from './editorial-v94.mjs?v=editorial95';
 import {BARBER_DEMO_SERVICES} from './barber-demo-v93.mjs';
 // Public booking endpoint; no profile admin token or service-role credential is sent.
 const API="https://nasdgjalsfxnwymqicio.supabase.co/rest/v1/rpc/catalog_booking_public";
@@ -27,7 +27,7 @@ export async function attachProfileReviewSummary(root,info){
  try{
   const q=profileQuery(target.slug),r=await q('list');if(!section.isConnected)return;
   if(!r.enabled){
-   if(root.querySelector('[data-barber-template], [data-editorial-template]')){
+   if(section.closest('[data-barber-template], [data-editorial-template]')){
     const note=section.querySelector('.tq-barber-agenda-note, .tq-ed-agenda-note');if(note)note.textContent='La agenda todavía no tiene disponibilidad publicada.';
     const button=section.querySelector('[data-pro-action=booking]');
     if(button){const number=String(info?.whatsapp||info?.phone||'').replace(/\D/g,'');if(number.length>=8&&number.length<=15){button.dataset.proAction='whatsapp';button.querySelector('span:not([aria-hidden])').textContent='Consultar por WhatsApp';}else{button.disabled=true;button.querySelector('span:not([aria-hidden])').textContent='Agenda no disponible';}}
@@ -35,7 +35,7 @@ export async function attachProfileReviewSummary(root,info){
    return;
   }
   const person=target.professional?.id?r.staff?.find(x=>x.id===target.professional.id&&x.active!==false):null;
-  if(target.professional?.id&&!person){const note=section.querySelector('.tq-ed-agenda-note');if(note)note.textContent='El profesional no tiene disponibilidad publicada.';const button=section.querySelector('.tq-ed-primary');if(button)button.disabled=true;return;}
+  if(target.professional?.id&&!person){const note=section.querySelector('.tq-ed-agenda-note,.tq-barber-agenda-note');if(note)note.textContent='El profesional no tiene disponibilidad publicada.';const button=section.querySelector('.tq-ed-primary,.tq-barber-book');if(button)button.disabled=true;return;}
   hydrateProfileServices(root,r,person);
   const summary=N('div','tq-sector-review-summary');const label=person?reviewSummary(person.rating,person.review_count):reviewSummary(r.business_rating,r.business_review_count);
   summary.append(N('strong','',person?'Opiniones de '+person.name:'Opiniones verificadas del negocio'),N('span','',label),B('Ver opiniones',()=>showVerifiedReviews(q,person),'tq-sector-review-button'));section.append(summary);
@@ -43,7 +43,7 @@ export async function attachProfileReviewSummary(root,info){
 }
 let active=null;
 export function openProfileBooking(info,categoryId,token=null){
- const target=bookingTarget(info?.bookingUrl||info?.booking_url);if(!target)return false;
+ const target=bookingTarget(info?.bookingUrl||info?.booking_url);if(!target||target.professional?.invalid)return false;
  const slug=target.slug;
  const query=profileQuery(slug);
  let config=null;
