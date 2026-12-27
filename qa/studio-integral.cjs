@@ -395,3 +395,51 @@ test('direct A4 selector exposes reserved lots, omits archived reservations and 
  await page.getByRole('heading',{name:'Estudio de Impresión Masiva en Hoja A4'}).waitFor();
  assert.equal(payloads.some(p=>p.action==='manageReservation'||p.action==='createBatchReservation'),false);
 });
+
+test('portrait artwork uploaded for a square plaque preserves top and bottom, extends edges and follows format changes',async t=>{
+ const squareCards=cards.map((c,i)=>({...c,id:'TAG-FIT'+i,trackingCode:'TAG-FIT'+i,batchId:'fit',batchName:'Lote adaptación',productType:'plaque-10x10'}));
+ const {page,nav,payloads}=await fixture(t,390,'dark',false,false,0,squareCards,[]);
+ const image=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=200;c.height=300;const x=c.getContext('2d');x.fillStyle='#f4f4f4';x.fillRect(0,0,200,150);x.fillStyle='#173d85';x.fillRect(0,150,200,150);x.fillStyle='#ff0000';x.fillRect(40,5,120,15);x.fillStyle='#00ff00';x.fillRect(40,280,120,15);return c.toDataURL().split(',')[1]});
+ await nav('Biblioteca Plantillas');await page.getByRole('button',{name:'Nueva Plantilla',exact:true}).click();
+ const editor=page.getByRole('dialog',{name:'Nueva plantilla'});
+ await editor.getByPlaceholder(/Nombre de la Plantilla/).fill('Retrato adaptable');
+ await editor.getByRole('button',{name:'Placa 10×10',exact:true}).click();
+ await editor.locator('input[type=file]').setInputFiles({name:'vertical.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
+ await editor.getByText('Imagen cargada',{exact:true}).waitFor();
+ await editor.getByRole('button',{name:'Guardar Plantilla Permanente'}).click();
+ const saved=payloads.find(p=>p.action==='saveOne').item.frontBg;
+ const source=await page.evaluate(async s=>{const i=new Image();i.src=s;await i.decode();return [i.naturalWidth,i.naturalHeight]},saved);
+ assert.ok(Math.abs(source[0]/source[1]-2/3)<0.01,'source must preserve original portrait proportions: '+source);
+ await page.locator('.tq-library-row').filter({hasText:'Retrato adaptable'}).getByRole('button',{name:/Aplicar diseño al Estudio A4/}).click();
+ await page.getByRole('button',{name:/Asignar a 1 TAG/}).click();
+ const preview=page.locator('.a4-sheet-preview .print-artwork-img img').first();await preview.waitFor();
+ await page.waitForFunction(()=>{const i=document.querySelector('.a4-sheet-preview .print-artwork-img img');return i?.complete&&i.naturalWidth===i.naturalHeight});
+ const check=async locator=>locator.evaluate(async img=>{await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const px=(x,y)=>[...ctx.getImageData(Math.floor(c.width*x),Math.floor(c.height*y),1,1).data].slice(0,3);return {ratio:c.width/c.height,top:px(.5,.03),bottom:px(.5,.96),edgeTop:px(.02,.15),edgeBottom:px(.02,.8)}});
+ const out=await check(preview);assert.ok(out.top[0]>210&&out.top[1]<55,'top text intact '+JSON.stringify(out));assert.ok(out.bottom[1]>200&&out.bottom[0]<60,'bottom text intact '+JSON.stringify(out));assert.ok(out.edgeTop[0]>210&&out.edgeBottom[2]>100&&out.edgeBottom[0]<70,JSON.stringify(out));
+ const printed=page.locator('#print-area-wrapper .print-artwork-img img').first();assert.deepEqual(await check(printed),out);
+ await page.getByRole('button',{name:/Placa 12 × 12/}).click();
+ await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ await page.waitForFunction(()=>{const i=document.querySelector('.a4-sheet-preview .print-artwork-img img');return i?.complete&&i.naturalWidth===i.naturalHeight&&i.naturalWidth===1440});
+ const next=await check(page.locator('.a4-sheet-preview .print-artwork-img img').first());assert.equal(next.ratio,out.ratio);for(const k of ['top','bottom','edgeTop','edgeBottom'])next[k].forEach((v,i)=>assert.ok(Math.abs(v-out[k][i])<8,k+': '+v));
+});
+
+test('direct uploaded artwork adapts across all seven formats and mode changes without reupload',async t=>{
+ const {page,nav}=await fixture(t,390,'dark');await nav('Estudio Impresión A4');
+ await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ const image=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=300;c.height=200;const x=c.getContext('2d');x.fillStyle='#152950';x.fillRect(0,0,300,200);x.fillStyle='#ff0000';x.fillRect(4,55,12,90);x.fillStyle='#00ff00';x.fillRect(284,55,12,90);return c.toDataURL().split(',')[1]});
+ await page.locator('input[type=file]').first().setInputFiles({name:'horizontal.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
+ await page.getByText('Imagen aplicada al Anverso.',{exact:true}).waitFor();
+ const formats=[['PVC horizontal',1712,1080],['PVC vertical',1080,1712],['Letrero 10 × 15',1200,1800],['Placa 10 × 10',1200,1200],['Placa 12 × 12',1440,1440],['Imán horizontal',300,200],['Imán cuadrado',1200,1200]];
+ for(const [label,w,h] of formats){
+  await page.getByRole('button',{name:new RegExp('^'+label)}).first().click();
+  await page.waitForFunction(([w,h])=>{const i=document.querySelector('.a4-sheet-preview .print-artwork-img img');return i?.complete&&i.naturalWidth===w&&i.naturalHeight===h},[w,h]);
+  const fitted=await page.locator('.a4-sheet-preview .print-artwork-img img').first().evaluate(async img=>{await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const ctx=c.getContext('2d');ctx.drawImage(img,0,0);const sr=300/200,scale=Math.min(c.width/300,c.height/200),dx=(c.width-300*scale)/2; const px=x=>[...ctx.getImageData(Math.round(dx+x*scale),Math.floor(c.height/2),1,1).data];return [px(10),px(290)]});
+  assert.ok(fitted[0][0]>210&&fitted[0][1]<50,label+JSON.stringify(fitted));assert.ok(fitted[1][1]>210&&fitted[1][0]<50,label+JSON.stringify(fitted));
+ }
+ const preview=page.locator('#studio-print-preview');await preview.getByText('Ajustes de imagen y papel',{exact:false}).click();
+ await preview.getByRole('button',{name:'Sin deformar (recorta)'}).click();
+ await page.waitForFunction(()=>!document.querySelector('button[disabled]')?.textContent?.includes('Imprimir'));
+ await preview.getByRole('button',{name:'Adaptar automáticamente'}).click();
+ await page.waitForFunction(()=>{const i=document.querySelector('.a4-sheet-preview .print-artwork-img img');return i?.complete&&i.naturalWidth===i.naturalHeight});
+ assert.equal(await preview.getByRole('button',{name:'Adaptar automáticamente'}).getAttribute('aria-pressed'),'true');
+});

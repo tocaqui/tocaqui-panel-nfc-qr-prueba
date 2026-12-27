@@ -181,15 +181,22 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
                     const img = new Image();
                     img.onload = () => {
                         const canvas = document.createElement('canvas');
-                        canvas.width = targetWidth;
-                        canvas.height = targetHeight;
+                        if(fitMode==='original'){
+                            const scale=Math.min(1,Math.max(1800,targetWidth,targetHeight)/Math.max(img.naturalWidth,img.naturalHeight));
+                            canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+                            canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+                        }else{
+                            canvas.width = targetWidth;
+                            canvas.height = targetHeight;
+                        }
                         const ctx = canvas.getContext('2d');
 
                         ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, 0, targetWidth, targetHeight);
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
                         ctx.imageSmoothingEnabled = true;
                         ctx.imageSmoothingQuality = 'high';
-                        if (fitMode === 'cover' || fitMode === 'contain') {
+                        if(fitMode==='original'){ctx.drawImage(img,0,0,canvas.width,canvas.height);}
+                        else if (fitMode === 'cover' || fitMode === 'contain') {
                             if (targetWidth > targetHeight && img.height > img.width) {
                                 const rotated = document.createElement('canvas');
                                 rotated.width = img.height; rotated.height = img.width;
@@ -217,6 +224,44 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
             });
         };
 
+
+        const artworkDimensions={'pvc-horizontal':[1712,1080],'pvc-vertical':[1080,1712],'10x15':[1200,1800],'plaque-10x10':[1200,1200],'plaque-12x12':[1440,1440],'magnet-horizontal':[1500,1000],'magnet-square':[1200,1200]};
+        const artworkFitCache=new Map();
+        const fitPrintArtwork=(source,format,mode='auto')=>{
+            const key=JSON.stringify([source,format,mode]);
+            if(artworkFitCache.has(key))return artworkFitCache.get(key);
+            const promise=new Promise((resolve,reject)=>{
+                const image=new Image();
+                if(/^https?:/i.test(source)&&new URL(source,location.href).origin!==location.origin)image.crossOrigin='anonymous';
+                image.onload=()=>{
+                    try{
+                        const [w,h]=artworkDimensions[format]||artworkDimensions['pvc-horizontal'];
+                        const sw=image.naturalWidth,sh=image.naturalHeight;
+                        if(!sw||!sh)throw new Error('Imagen vacía');
+                        if(Math.abs((sw/sh)/(w/h)-1)<0.002){resolve(source);return}
+                        const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+                        const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);
+                        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+                        const scale=(mode==='cover'?Math.max:Math.min)(w/sw,h/sh);
+                        const dw=Math.round(sw*scale),dh=Math.round(sh*scale),x=Math.floor((w-dw)/2),y=Math.floor((h-dh)/2);
+                        if(mode==='auto'){
+                            // Extend the actual edge colours, never stretch the image's text, circles or logos.
+                            if(x>0)ctx.drawImage(image,0,0,1,sh,0,y,x,dh);
+                            if(x+dw<w)ctx.drawImage(image,sw-1,0,1,sh,x+dw,y,w-x-dw,dh);
+                            if(y>0)ctx.drawImage(image,0,0,sw,1,x,0,dw,y);
+                            if(y+dh<h)ctx.drawImage(image,0,sh-1,sw,1,x,y+dh,dw,h-y-dh);
+                        }
+                        ctx.drawImage(image,x,y,dw,dh);
+                        resolve(canvas.toDataURL('image/jpeg',0.95));
+                    }catch(e){reject(e)}
+                };
+                image.onerror=()=>reject(new Error('No se pudo adaptar la imagen'));
+                image.src=source;
+            });
+            artworkFitCache.set(key,promise);promise.catch(()=>artworkFitCache.delete(key));
+            while(artworkFitCache.size>20)artworkFitCache.delete(artworkFitCache.keys().next().value);
+            return promise;
+        };
 
         const TocaquiThumb = ({src,alt='',className=''}) => {
             const [ready,setReady]=useState(false);
@@ -2891,10 +2936,10 @@ const resetTestInventory = async () => {
                                                     ['magnet-horizontal','Imán 6×4'],
                                                     ['magnet-square','Imán 5×5']
                                                 ].map(([value,label])=>(
-                                                    <button key={value} type="button" disabled={templateSaving||templateImageBusy.front||templateImageBusy.back} onClick={()=>setForm(prev=>prev.category===value?prev:{...prev,category:value,frontBg:'',backBg:'',frontName:'',backName:''})} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${form.category===value?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700 bg-slate-900 text-slate-400'}`}>{label}</button>
+                                                    <button key={value} type="button" disabled={templateSaving||templateImageBusy.front||templateImageBusy.back} onClick={()=>setForm(prev=>prev.category===value?prev:{...prev,category:value})} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${form.category===value?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700 bg-slate-900 text-slate-400'}`}>{label}</button>
                                                 ))}
                                             </div>
-                                            <p className="text-[11px] text-slate-500 mt-1">Selecciona el formato antes de cargar las imágenes; se adaptan automáticamente a sus medidas.</p>
+                                            <p className="text-[11px] text-slate-500 mt-1">Puedes cambiar el formato sin perder la imagen. Se guarda completa y se adapta al imprimir.</p>
                                         </div>
                                         <div>
                                             <label className="block text-xs text-slate-300 mb-1">Anverso (Imagen Frente)</label>
@@ -2903,7 +2948,7 @@ const resetTestInventory = async () => {
                                                 if (!file) return;
                                                 setTemplateImageBusy(prev=>({...prev,front:true}));
                                                 try {
-                                                    const b64 = await compressImageToDataURL(file, ...templateImageSize, 0.92, 'cover');
+                                                    const b64 = await compressImageToDataURL(file, ...templateImageSize, 0.92, 'original');
                                                     setTemplateDraft(prev => ({ ...prev, frontBg:b64, frontName:file.name }));
                                                 } catch (error) {
                                                     showToast('No se pudo procesar la imagen del anverso.', 'error');
@@ -2914,7 +2959,7 @@ const resetTestInventory = async () => {
                                             }} className="text-xs text-slate-300 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-purple-600 file:text-white" />
                                             {templateImageBusy.front && <div className="mt-2 rounded-xl border border-purple-500/20 bg-purple-500/10 p-3 text-xs text-purple-200"><i className="fa-solid fa-spinner fa-spin mr-2"></i>Procesando imagen…</div>}
                                             {!templateImageBusy.front && form.frontBg && <div className="mt-2 rounded-xl border border-emerald-500/20 bg-slate-950/50 p-2.5 flex items-center gap-3">
-                                                <img src={form.frontBg} alt="Previsualización anverso" className="w-16 h-20 rounded-lg object-cover border border-slate-700" />
+                                                <img src={form.frontBg} alt="Previsualización anverso" className="w-16 h-20 rounded-lg object-contain border border-slate-700" />
                                                 <div className="min-w-0"><div className="text-xs font-semibold text-emerald-300"><i className="fa-solid fa-circle-check mr-1.5"></i>Imagen cargada</div><div className="text-[10px] text-slate-500 truncate mt-1">{form.frontName||'Anverso listo'}</div></div>
                                             </div>}
 
@@ -2927,7 +2972,7 @@ const resetTestInventory = async () => {
                                                 if (!file) return;
                                                 setTemplateImageBusy(prev=>({...prev,back:true}));
                                                 try {
-                                                    const b64 = await compressImageToDataURL(file, ...templateImageSize, 0.92, 'cover');
+                                                    const b64 = await compressImageToDataURL(file, ...templateImageSize, 0.92, 'original');
                                                     setTemplateDraft(prev => ({ ...prev, backBg:b64, backName:file.name }));
                                                 } catch (error) {
                                                     showToast('No se pudo procesar la imagen del reverso.', 'error');
@@ -2938,7 +2983,7 @@ const resetTestInventory = async () => {
                                             }} className="text-xs text-slate-300 file:mr-2 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-purple-600 file:text-white" />
                                             {templateImageBusy.back && <div className="mt-2 rounded-xl border border-purple-500/20 bg-purple-500/10 p-3 text-xs text-purple-200"><i className="fa-solid fa-spinner fa-spin mr-2"></i>Procesando imagen…</div>}
                                             {!templateImageBusy.back && form.backBg && <div className="mt-2 rounded-xl border border-emerald-500/20 bg-slate-950/50 p-2.5 flex items-center gap-3">
-                                                <img src={form.backBg} alt="Previsualización reverso" className="w-16 h-20 rounded-lg object-cover border border-slate-700" />
+                                                <img src={form.backBg} alt="Previsualización reverso" className="w-16 h-20 rounded-lg object-contain border border-slate-700" />
                                                 <div className="min-w-0"><div className="text-xs font-semibold text-emerald-300"><i className="fa-solid fa-circle-check mr-1.5"></i>Imagen cargada</div><div className="text-[10px] text-slate-500 truncate mt-1">{form.backName||'Reverso listo'}</div></div>
                                             </div>}
 
@@ -2967,6 +3012,7 @@ const resetTestInventory = async () => {
                 const printSelectionRef=React.useRef([]);
                 const printA4Sheets = async () => {
                     if(printInFlight.current)return;
+                    if(!artworkReady){showToast('Espera a que termine la adaptación de la imagen.','warning');return;}
                     const root = document.getElementById('print-area-wrapper');
                     if (!root || !root.querySelector('.print-page-a4')) {
                         showToast('Selecciona al menos una tarjeta para imprimir.','warning');
@@ -3021,7 +3067,7 @@ const resetTestInventory = async () => {
                 React.useLayoutEffect(()=>{if(fitPreview&&paperViewportRef.current)paperViewportRef.current.scrollLeft=0;},[fitPreview,effectiveZoom]);
                 const [showCutGuides, setShowCutGuides] = useState(roundedPlaque);
                 useEffect(()=>{if(roundedPlaque)setShowCutGuides(true);},[roundedPlaque]);
-                const [artworkFitMode, setArtworkFitMode] = useState('cover');
+                const [artworkFitMode, setArtworkFitMode] = useState('auto');
                 const [artworkBleedMm, setArtworkBleedMm] = useState(() => {
                     const raw=localStorage.getItem('tocaqui_print_bleed_mm_v1');
                     const saved=Number(raw);
@@ -3291,11 +3337,31 @@ const resetTestInventory = async () => {
                         .filter(q => selectedQrIdsForSheet.includes(q.id))
                         .filter(q => printBatchFilter==='all' || (q.batchId||'legacy')===printBatchFilter)
                         .map(q => {
-                            const tpl = !printConfig.selectedTemplateId && q.designTemplateId ? templates.find(t => t.id === q.designTemplateId && isPrintTemplateCompatible(printConfig.templateType,t.category)) : null;
+                            const tpl = !printConfig.selectedTemplateId && !printConfig.customFrontBg && !printConfig.customBackBg && q.designTemplateId ? templates.find(t => t.id === q.designTemplateId && isPrintTemplateCompatible(printConfig.templateType,t.category)) : null;
                             return tpl ? { ...q, _printTemplate:tpl } : q;
                         });
-                }, [compositionItems, qrs, selectedQrIdsForSheet, templates, printBatchFilter,printConfig.selectedTemplateId,printConfig.templateType,printComposition.length]);
+                }, [compositionItems, qrs, selectedQrIdsForSheet, templates, printBatchFilter,printConfig.selectedTemplateId,printConfig.customFrontBg,printConfig.customBackBg,printConfig.templateType,printComposition.length]);
                 printSelectionRef.current=selectedItems.map(item=>item.id);
+                const artworkSourceFor=(item,side)=>item._printTemplate
+                    ?(side==='front'?item._printTemplate.frontBg:item._printTemplate.backBg)
+                    :(side==='front'?printConfig.customFrontBg:printConfig.customBackBg);
+                const artworkSources=useMemo(()=>[...new Set(selectedItems.map(item=>artworkSourceFor(item,printConfig.activeSide)).filter(Boolean))],
+                    [selectedItems,printConfig.activeSide,printConfig.customFrontBg,printConfig.customBackBg]);
+                const [fittedArtwork,setFittedArtwork]=useState({format:'',mode:'',values:new Map(),error:false});
+                const [artworkRetry,setArtworkRetry]=useState(0);
+                useEffect(()=>{
+                    let live=true;
+                    const format=printConfig.templateType,mode=artworkFitMode;
+                    Promise.all(artworkSources.map(async source=>[source,await fitPrintArtwork(source,format,mode)]))
+                        .then(entries=>{if(live)setFittedArtwork({format,mode,values:new Map(entries),error:false})})
+                        .catch(()=>{if(live)setFittedArtwork({format,mode,values:new Map(),error:true})});
+                    return ()=>{live=false};
+                },[artworkSources,printConfig.templateType,artworkFitMode,artworkRetry]);
+                const fitCurrent=fittedArtwork.format===printConfig.templateType&&fittedArtwork.mode===artworkFitMode;
+                const artworkReady=!artworkSources.length||(fitCurrent&&!fittedArtwork.error&&artworkSources.every(source=>fittedArtwork.values.has(source)));
+                // Automatic mode uses the exact safe trim area. Manual expansion remains available in crop mode.
+                const effectiveArtworkBleed=artworkFitMode==='cover'?artworkBleedMm:0;
+                const effectiveArtworkWidth=artworkFitMode==='cover'?artworkWidthPct:100;
                 const selectedPosterKey=printConfig.templateType==='10x15'&&selectedItems.length===1?String(selectedItems[0]._printEntryId||selectedItems[0].id):'';
                 const duplicatePoster=Boolean(selectedPosterKey&&selectedPosterKey===duplicatePosterKey);
                 useEffect(()=>{if(duplicatePosterKey!==selectedPosterKey)setDuplicatePosterKey('');},[selectedPosterKey]);
@@ -3425,9 +3491,9 @@ const resetTestInventory = async () => {
                         plaqueFormat ? `card-${printConfig.templateType} p-4 flex flex-col justify-between mx-auto` :
                         "card-poster-10x15 p-5 flex flex-col justify-between mx-auto";
 
-                    const bgToUse = itemTemplate
-                        ? (side === 'front' ? itemTemplate.frontBg : itemTemplate.backBg)
-                        : (side === 'front' ? printConfig.customFrontBg : printConfig.customBackBg);
+                    const rawArtwork=artworkSourceFor(item,side);
+                    const adaptedArtwork=fitCurrent?fittedArtwork.values.get(rawArtwork):null;
+                    const bgToUse=adaptedArtwork||rawArtwork;
 
                     return (
                         <div
@@ -3444,7 +3510,7 @@ const resetTestInventory = async () => {
                                 color: effectiveTheme === 'clean-white' ? '#0f172a' : '#ffffff'
                             }}
                         >
-                            {bgToUse && <div aria-hidden="true" className="print-artwork-img pointer-events-none" style={{'--artwork-bleed': artworkBleedMm+'mm','--artwork-width-scale': artworkWidthPct/100}}><img src={bgToUse} alt="" /></div>}
+                            {bgToUse && <div aria-hidden="true" className="print-artwork-img pointer-events-none" style={{'--artwork-bleed': effectiveArtworkBleed+'mm','--artwork-width-scale': effectiveArtworkWidth/100}}><img src={bgToUse} alt="" style={{objectFit:adaptedArtwork?"fill":"contain"}} /></div>}
                             {side === 'back' && <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-wider">
                                 <span className="truncate max-w-[120px]">{item.businessName || 'NFC CARD'}</span>
                                 <i className="fa-brands fa-nfc-symbol text-xs text-blue-400"></i>
@@ -3498,8 +3564,8 @@ const resetTestInventory = async () => {
                             </div>}
                             {(printConfig.idPosition === 'back' ? side === 'back' : side === 'front') && printConfig.idPosition !== 'hidden' && (
                                 <StudioIdentifier value={cardNumber(item)} source={bgToUse} format={printConfig.templateType}
-                                    position={printConfig.idPosition} theme={effectiveTheme} widthPct={artworkWidthPct}
-                                    bleedMm={artworkBleedMm} fontClass={printConfig.idFontSize}/>
+                                    position={printConfig.idPosition} theme={effectiveTheme} widthPct={effectiveArtworkWidth}
+                                    bleedMm={effectiveArtworkBleed} fontClass={printConfig.idFontSize}/>
                             )}
                         </div>
                     );
@@ -3515,12 +3581,13 @@ const resetTestInventory = async () => {
                                 <p className="text-slate-400 text-sm mt-1">{plaqueFormat?(`Placa ${roundedPlaque?"12 × 12":"10 × 10"} cm · una cara · ${itemsPerPage} piezas por hoja.`):singleSidePoster?"Letreros de 10 × 15 cm: una sola cara, dos espacios por hoja.":"Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado."}</p>
                             </div>
                             <div className="studio-print-actions"><button type="button" className="studio-back" onClick={()=>document.getElementById("studio-print-preview")?.scrollIntoView({block:"start",inline:"nearest",behavior:"smooth"})}><i className="fa-solid fa-eye"/> Ver vista previa</button><button
-                                onClick={printA4Sheets} disabled={!pages.length}
+                                onClick={printA4Sheets} disabled={!pages.length||!artworkReady}
                                 className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 rounded-xl text-xs shadow-lg shadow-emerald-600/25 flex items-center gap-2"
                             >
                                 <i className="fa-solid fa-print text-sm"></i> Imprimir {printConfig.activeSide==='front'?'ANVERSO':'REVERSO'} · {pages.length} hoja{pages.length===1?'':'s'}
                             </button>{selectedPosterKey&&<button type="button" aria-pressed={duplicatePoster} className="studio-paper-fit studio-duplicate-poster" onClick={()=>setDuplicatePosterKey(duplicatePoster?'':selectedPosterKey)}><i className="fa-solid fa-copy" aria-hidden="true"/> {duplicatePoster?'Quitar copia':'Duplicar letrero'}</button>}</div>
                         </div>
+                        {!artworkReady&&<div role="status" className="no-print text-xs text-amber-300">{fitCurrent&&fittedArtwork.error?<>No se pudo adaptar la imagen. <button type="button" className="underline" onClick={()=>setArtworkRetry(v=>v+1)}>Reintentar</button></>:'Adaptando imagen al formato seleccionado…'}</div>}
                         {singleSidePoster&&selectedItems.length>0&&<div className="studio-poster-count no-print" role="status"><strong>{selectedItems.length} TAG · {printItems.length} {printItems.length===1?'copia':'copias'} · {pages.length} {pages.length===1?'hoja':'hojas'}</strong>{duplicatePoster&&<span>Mismo identificador y QR en ambas piezas.</span>}</div>}
 
                         <div className="tq-print-controls grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
@@ -3560,7 +3627,7 @@ const resetTestInventory = async () => {
                                                 {id:'magnet-square',icon:'fa-square',title:'Imán cuadrado',desc:'50×50 mm · 15/A4'}
                                             ].map(format => (
                                                 <button key={format.id} type="button" aria-pressed={printConfig.templateType===format.id}
-                                                    onClick={() => { if (format.id!==printConfig.templateType && printComposition.length) setPrintComposition([]); setPrintConfig(prev => format.id===prev.templateType?prev:{...prev,templateType:format.id,selectedTemplateId:null,customFrontBg:'',customBackBg:'',theme:'dark-neon'}); }}
+                                                    onClick={() => { if (format.id!==printConfig.templateType && printComposition.length) setPrintComposition([]); setPrintConfig(prev => format.id===prev.templateType?prev:{...prev,templateType:format.id}); }}
                                                     className={`min-w-0 rounded-xl border p-3 text-left transition-colors ${printConfig.templateType===format.id?'bg-blue-600/20 border-blue-400 text-white':'bg-slate-900/70 border-slate-700 text-slate-300 hover:border-slate-500'}`}>
                                                     <i className={`fa-solid ${format.icon} text-blue-400 mr-2`}></i><span className="text-xs font-bold">{format.title}</span>
                                                     <span className="block text-[10px] text-slate-400 mt-1">{format.desc}</span>
@@ -3614,7 +3681,7 @@ const resetTestInventory = async () => {
                                                         const [targetWidth,targetHeight] = targetSize;
 
                                                         try {
-                                                            const adaptedImage = await compressImageToDataURL(file, targetWidth, targetHeight, 0.92, artworkFitMode);
+                                                            const adaptedImage = await compressImageToDataURL(file, targetWidth, targetHeight, 0.92, 'original');
                                                             setPrintConfig(prev => ({
                                                                 ...prev,
                                                                 theme: 'custom',
@@ -3832,23 +3899,24 @@ const resetTestInventory = async () => {
                                     <div className="space-y-3 mt-3">
                                 <div className="flex flex-wrap items-center gap-2 no-print text-xs text-slate-400">
                                     <span>Ajuste de imagen:</span>
+                                    <button type="button" onClick={()=>setArtworkFitMode('auto')} aria-pressed={artworkFitMode==='auto'} className={`rounded-lg border px-2 py-1 ${artworkFitMode==='auto'?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700'}`}>Adaptar automáticamente</button>
                                     <button type="button" onClick={()=>setArtworkFitMode('contain')} className={`rounded-lg border px-2 py-1 ${artworkFitMode==='contain'?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700'}`}>Diseño completo (sin recorte)</button>
                                     <button type="button" onClick={()=>setArtworkFitMode('cover')} className={`rounded-lg border px-2 py-1 ${artworkFitMode==='cover'?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700'}`}>Sin deformar (recorta)</button>
-                                    <span className="text-[10px]">Vuelve a cargar la imagen para aplicar el ajuste.</span>
+                                    <span className="text-[10px]">Automático conserva toda la imagen y extiende los colores de sus bordes. Los ajustes se aplican al instante.</span>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 no-print text-xs text-slate-400">
                                     <span>Sangrado del fondo:</span>
                                     {[0,0.5,1,1.5].map(mm=>(
-                                        <button key={mm} type="button" onClick={()=>saveArtworkBleed(mm)} className={`rounded-lg border px-2 py-1 ${artworkBleedMm===mm?'border-emerald-400 bg-emerald-500/20 text-emerald-100':'border-slate-700'}`}>
+                                        <button key={mm} type="button" disabled={artworkFitMode!=='cover'} onClick={()=>saveArtworkBleed(mm)} className={`rounded-lg border px-2 py-1 ${artworkBleedMm===mm?'border-emerald-400 bg-emerald-500/20 text-emerald-100':'border-slate-700'}`}>
                                             {mm===0?'Sin sangrado':mm+' mm'}
                                         </button>
                                     ))}
-                                    <span className="text-[10px] text-emerald-300">1 mm recomendado · cubre pequeñas diferencias de borde.</span>
+                                    <span className="text-[10px] text-emerald-300">Disponible al seleccionar recorte; el ajuste automático protege el área de corte.</span>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 no-print text-xs text-slate-400">
                                     <span>Ancho de imagen:</span>
                                     {[100,102,104,106,110].map(pct=>(
-                                        <button key={pct} type="button" onClick={()=>saveArtworkWidth(pct)} className={`rounded-lg border px-2 py-1 ${artworkWidthPct===pct?'border-cyan-400 bg-cyan-500/20 text-white':'border-slate-700'}`}>{pct}%</button>
+                                        <button key={pct} type="button" disabled={artworkFitMode!=='cover'} onClick={()=>saveArtworkWidth(pct)} className={`rounded-lg border px-2 py-1 ${artworkWidthPct===pct?'border-cyan-400 bg-cyan-500/20 text-white':'border-slate-700'}`}>{pct}%</button>
                                     ))}
                                     <span className="text-[10px]">Amplía solo a los lados; puede recortar los bordes. QR y tamaño de tarjeta no cambian.</span>
                                 </div>
