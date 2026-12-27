@@ -1,4 +1,4 @@
-const CACHE='tocaqui-activador-2026.12.27.nfc-integrado-3';
+const CACHE='tocaqui-activador-2026.12.27.nfc-unificado-4';
 const STATIC=['./','./manifest.webmanifest','../icon-180.png','../icon-192.png','../icon-512.png','./activation-safety.js','./dashboard.js','./dashboard.css','./assets/icons.css','./assets/google.png','./assets/instagram.png','./assets/whatsapp.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(STATIC)).catch(()=>{}));self.skipWaiting();

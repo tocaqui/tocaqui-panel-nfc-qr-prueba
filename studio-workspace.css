@@ -439,3 +439,43 @@ html[data-tq-theme=light] .tq-library-detail-actions .tq-library-delete{color:#a
 }
 
 @media screen{.studio-card-nfc-link{padding:10px 12px;margin:6px 0;background:var(--studio-raised,#17283e);color:var(--studio-text,#e2e8f0);border:1px solid var(--studio-line,#334155);border-radius:12px;min-width:0;max-width:100%}.studio-nfc-label{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700}.studio-nfc-label strong{overflow-wrap:anywhere}.studio-nfc-line{display:block;min-width:0;margin-top:7px}.studio-nfc-line textarea{display:block;width:100%;box-sizing:border-box;resize:none;overflow-wrap:anywhere;min-width:0;color:var(--studio-text,#e2e8f0);background:var(--studio-surface,#0f1d32);border:1px solid var(--studio-line,#334155);border-radius:8px;padding:10px 8px;font:12px/1.45 ui-monospace,monospace;user-select:all;-webkit-user-select:all}.studio-nfc-label button{flex:none;min-height:36px;padding:7px 9px;background:#1d4ed8;color:#fff;border-radius:8px;font-size:12px;font-weight:700}.studio-card-nfc-link small{display:block;font-size:11px;margin-top:6px;line-height:1.4;color:var(--studio-muted,#94a3b8)}}
+
+/* Print workspace: one sheet stage, ordered preparation and optional finishing. */
+@media screen {
+ .studio-print-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:16px!important}
+ .studio-print-preparation,#studio-print-preview{scroll-margin-top:20px;min-width:0}
+ .studio-print-step{display:flex;align-items:center;gap:10px;min-width:0;color:var(--studio-text);padding:4px 2px}
+ .studio-print-step>span{display:grid;place-items:center;border-radius:9px;background:var(--studio-raised);color:var(--studio-blue);border:1px solid var(--studio-line);font-size:12px;font-weight:800;flex:none;width:34px;height:34px}
+ .studio-print-step h2{font-size:15px;line-height:1.3;font-weight:750;margin:0;color:var(--studio-text)}
+ .studio-print-step p{font-size:11px;color:var(--studio-sub);line-height:1.4;margin:3px 0 0;overflow-wrap:anywhere}
+ .studio-format-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+ .studio-format-grid>button{min-width:0;padding:8px!important;border-radius:8px!important;line-height:1.15;min-height:48px}
+ .studio-format-grid>button>i{margin-right:4px}
+ .studio-format-grid>button>span:last-child{font-size:9px;margin-top:3px;overflow-wrap:anywhere}
+ .studio-print-preparation .glass-panel{border-radius:12px!important}
+ #studio-print-preview{gap:8px}
+ .studio-paper-stage{min-width:0;width:100%;border-radius:13px;overflow:hidden;background:var(--studio-surface);border:1px solid var(--studio-line)}
+ .studio-paper-stage>.studio-paper-toolbar{border:0;border-radius:0;background:transparent;padding:10px 12px;gap:7px;border-bottom:1px solid var(--studio-line)}
+ .studio-paper-stage>.studio-paper-scroll{border-radius:0;background:var(--studio-bg);padding-block:12px}
+ .studio-paper-empty{min-height:110px;display:grid;justify-items:center;align-content:center;gap:8px}
+ .studio-paper-empty>i{font-size:28px;color:var(--studio-blue)}
+ .studio-paper-empty>.studio-paper-fit{margin:0}
+ .studio-output-heading{margin-top:6px}
+ #studio-print-preview .studio-output-fold,#studio-print-preview .studio-output-row,#studio-print-preview .studio-output-note{background:var(--studio-surface);border:1px solid var(--studio-line);color:var(--studio-text);border-radius:10px;min-width:0;max-width:100%;padding:10px 12px;box-sizing:border-box}
+ #studio-print-preview .studio-output-fold>summary{color:var(--studio-text);cursor:pointer;font-size:12px;font-weight:650;min-height:26px;line-height:1.4}
+ #studio-print-preview .studio-output-fold[open]>summary{margin-bottom:4px}
+ #studio-print-preview .studio-output-row{font-size:12px}
+ #studio-print-preview .studio-output-row strong{color:var(--studio-text)}
+ .studio-print-workflow .studio-print-actions{gap:6px;align-items:center}
+ .studio-print-jump{min-height:40px!important;padding-inline:10px!important}
+ @media(max-width:767px){
+  .studio-print-layout.studio-print-populated>#studio-print-preview{order:-1}
+  .studio-print-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio-print-actions>button:not(.studio-print-jump){grid-column:1/-1;justify-content:center}
+  .studio-print-actions>.studio-print-jump{width:100%;justify-content:center}
+ }
+ @media(min-width:1024px){
+  .studio-print-layout{grid-template-columns:minmax(300px, .78fr) minmax(0,1.22fr)}
+ }
+}
+@container studio-workspace (max-width:810px){.studio-print-layout{grid-template-columns:minmax(0,1fr)}}

@@ -3798,7 +3798,7 @@ const resetTestInventory = async () => {
                 };
 
                 return (
-                    <div className="space-y-6">
+                    <div className="studio-print-workflow space-y-4">
                         <BackToDashboardButton />
 
                         <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -3806,7 +3806,7 @@ const resetTestInventory = async () => {
                                 <h1 className="text-2xl font-bold text-white tracking-tight">Estudio de Impresión Masiva en Hoja A4</h1>
                                 <p className="text-slate-400 text-sm mt-1">{plaqueFormat?(`Placa ${isLargePlaque?"12 × 12":printConfig.templateType==='plaque-8x8'?"8 × 8":"10 × 10"} cm · una cara · ${itemsPerPage} piezas por hoja.`):singleSidePoster?"Letreros de 10 × 15 cm: una sola cara, dos espacios por hoja.":"Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado."}</p>
                             </div>
-                            <div className="studio-print-actions"><button type="button" className="studio-back" onClick={()=>document.getElementById("studio-print-preview")?.scrollIntoView({block:"start",inline:"nearest",behavior:"smooth"})}><i className="fa-solid fa-eye"/> Ver vista previa</button><button
+                            <div className="studio-print-actions"><button type="button" className="studio-back studio-print-jump" onClick={()=>document.getElementById("studio-print-preparation")?.scrollIntoView({block:"start",inline:"nearest",behavior:"smooth"})}><i className="fa-solid fa-layer-group" aria-hidden="true"/> Preparar hoja</button><button type="button" className="studio-back studio-print-jump" onClick={()=>document.getElementById("studio-print-preview")?.scrollIntoView({block:"start",inline:"nearest",behavior:"smooth"})}><i className="fa-solid fa-eye" aria-hidden="true"/> Ver hoja</button><button
                                 onClick={printA4Sheets} disabled={!pages.length||!artworkReady}
                                 className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-5 py-3 rounded-xl text-xs shadow-lg shadow-emerald-600/25 flex items-center gap-2"
                             >
@@ -3843,9 +3843,10 @@ const resetTestInventory = async () => {
                         {!artworkReady&&<div role="status" className="no-print text-xs text-amber-300">{fitCurrent&&fittedArtwork.error?<>No se pudo adaptar la imagen. <button type="button" className="underline" onClick={()=>setArtworkRetry(v=>v+1)}>Reintentar</button></>:'Adaptando imagen al formato seleccionado…'}</div>}
                         {singleSidePoster&&selectedItems.length>0&&<div className="studio-poster-count no-print" role="status"><strong>{allPrintItems.length} TAG · {printItems.length+smallItems.length} {printItems.length+smallItems.length===1?'copia':'copias'} · {pages.length} {pages.length===1?'hoja':'hojas'}</strong>{duplicatePoster&&<span>Mismo identificador y QR en ambas piezas.</span>}</div>}
 
-                        <div className="tq-print-controls grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+                        <div className={'tq-print-controls studio-print-layout no-print'+(pages.length?' studio-print-populated':'')}>
                             {/* Controls */}
-                            <div className="lg:col-span-5 space-y-5">
+                            <div id="studio-print-preparation" className="studio-print-preparation space-y-3">
+                                <header className="studio-print-step"><span>01</span><div><h2>Preparar hoja</h2><p>Formato, diseño y tarjetas para imprimir.</p></div></header>
                                 {/* Side Selector (Anverso / Reverso) */}
                                 {singleSidePoster?<div className="studio-poster-side"><i className="fa-solid fa-image"/><span><strong>Anverso</strong><small>{plaqueFormat?"Placa de una sola cara":"Letrero de una sola cara"}</small></span></div>:<div className="glass-panel p-4 rounded-2xl flex items-center justify-between border border-blue-500/30">
                                     <span className="text-xs font-bold uppercase text-slate-300">Vista de Impresión:</span>
@@ -3866,10 +3867,10 @@ const resetTestInventory = async () => {
                                 </div>}
 
                                 <div className="glass-panel p-5 rounded-2xl space-y-4">
-                                    <h3 className="text-xs font-bold text-amber-400 uppercase tracking-wider">Control & Estilo del Código QR</h3>
+                                    <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">Formato y diseño</h3>
                                     <div className="space-y-2 border-b border-slate-800 pb-3">
                                         <label htmlFor="print-format" className="block text-xs font-semibold text-slate-300">Formato de impresión</label>
-                                        <div className="tq-choice-table ">
+                                        <div className="studio-format-grid">
                                             {[
                                                 {id:'pvc-horizontal',icon:'fa-address-card',title:'PVC horizontal',desc:'85.6×54 mm · 10/A4'},
                                                 {id:'pvc-vertical',icon:'fa-id-card',title:'PVC vertical',desc:'54×85.6 mm · 10/A4'},
@@ -3889,39 +3890,6 @@ const resetTestInventory = async () => {
                                             ))}
                                         </div>
                                     </div>
-                                    <div className="space-y-2 border-b border-slate-800 pb-3">
-                                        <label className="block text-xs font-semibold text-slate-300">Posición del identificador de tarjeta (TAG)</label>
-                                        <div className="tq-tag-grid">
-                                            {[
-                                                ['top-left','Arriba izquierda'],['top-center','Arriba centro'],['top-right','Arriba derecha'],
-                                                ['bottom-left','Abajo izquierda'],['bottom-center','Abajo centro'],['bottom-right','Abajo derecha'],
-                                                ['back','Solo reverso'],['hidden','Ocultar']
-                                            ].filter(([value])=>!singleSidePoster||value!=='back').map(([value,label]) => <button key={value} type="button" aria-pressed={printConfig.idPosition===value}
-                                                onClick={() => setPrintConfig(prev=>({...prev,idPosition:value}))}
-                                                className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${printConfig.idPosition===value?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 bg-slate-900 text-slate-400'}`}>{label}</button>)}
-                                        </div>
-                                        <p className="text-[10px] text-slate-500">El identificador usa negro o blanco automáticamente según el fondo del diseño, sin cambiar de posición.</p>
-                                    </div>
-                                    <details className="tq-fold studio-signature-options rounded-xl border border-slate-700 bg-slate-900/75 p-3 no-print">
-                                        <summary className="cursor-pointer text-xs font-bold text-white"><i className="fa-solid fa-signature mr-2 text-cyan-400" aria-hidden="true"></i>Firma comercial (opcional) <span className="text-slate-400 font-normal">· {printConfig.signatureEnabled?'Activa':'Sin firma'}</span></summary>
-                                        <div className="space-y-3 mt-3">
-                                            <p className="text-xs text-slate-400">Mini publicidad impresa, independiente del destino del QR y del folio TAG.</p>
-                                            <button type="button" aria-pressed={printConfig.signatureEnabled} onClick={()=>setPrintConfig(prev=>({...prev,signatureEnabled:!prev.signatureEnabled}))} className={`w-full rounded-xl border px-3 py-2.5 text-xs font-bold ${printConfig.signatureEnabled?'border-emerald-400 bg-emerald-500/15 text-emerald-200':'border-slate-600 bg-slate-900 text-slate-300'}`}>{printConfig.signatureEnabled?'Quitar firma comercial':'Agregar firma comercial'}</button>
-                                            {printConfig.signatureEnabled&&<>
-                                                <p className="text-[11px] text-slate-400">Marca todas las que quieras. Las que comparten posición se ordenan en líneas.</p>
-                                                <div className="grid grid-cols-2 gap-2">{[['web','Web'],['whatsapp','WhatsApp'],['email','Correo'],['address','Dirección'],['custom','Texto libre']].map(([kind,label])=><button key={kind} type="button" aria-label={'Firma: '+label} aria-pressed={printConfig.signatureKinds.includes(kind)} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${printConfig.signatureKinds.includes(kind)?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 text-slate-400'}`} onClick={()=>setPrintConfig(prev=>({...prev,signatureKinds:prev.signatureKinds.includes(kind)?prev.signatureKinds.filter(k=>k!==kind):[...prev.signatureKinds,kind]}))}>{printConfig.signatureKinds.includes(kind)&&<i className="fa-solid fa-check mr-1 text-cyan-300" aria-hidden="true"></i>}{label}</button>)}</div>
-                                                {[['web','Web'],['whatsapp','WhatsApp'],['email','Correo'],['address','Dirección'],['custom','Texto libre']].filter(([kind])=>printConfig.signatureKinds.includes(kind)).map(([kind,label])=><div key={kind} className="space-y-2 border-t border-slate-700 pt-3 studio-signature-field">
-                                                    <label htmlFor={'studio-signature-value-'+kind} className="block text-xs font-semibold text-slate-300">{label}</label>
-                                                    <input id={'studio-signature-value-'+kind} type="text" inputMode={kind==='email'?'email':kind==='web'?'url':kind==='whatsapp'?'tel':'text'} maxLength={60} value={printConfig.signatureValues[kind]} onChange={e=>{const value=e.target.value;setPrintConfig(prev=>({...prev,signatureValues:{...prev.signatureValues,[kind]:value}}))}} placeholder={kind==='whatsapp'?'+56 9 …':kind==='email'?'contacto@empresa.cl':kind==='address'?'Dirección del local':kind==='web'?'tocaqui.store':'Tu firma comercial'} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white"/>
-                                                    <div className="flex items-center gap-2"><label htmlFor={'studio-signature-size-'+kind} className="text-xs text-slate-300">Tamaño</label><input id={'studio-signature-size-'+kind} aria-label={'Tamaño de firma '+label} type="range" min="6" max="16" step="1" value={printConfig.signatureSizes[kind]||7} onChange={e=>{const size=Number(e.target.value);setPrintConfig(prev=>({...prev,signatureSizes:{...prev.signatureSizes,[kind]:size}}))}} className="flex-1 min-w-0 accent-cyan-400"/><span className="text-xs text-slate-300 tabular-nums">{((printConfig.signatureSizes[kind]||7)*.75).toFixed(1)} pt</span></div>
-                                                    <details className="studio-signature-position-options"><summary className="cursor-pointer text-xs font-semibold text-slate-300 py-1">Posición · {({'top-left':'Arriba izq.','top-center':'Arriba centro','top-right':'Arriba der.','center-left':'Medio izq.','center-center':'Centro','center-right':'Medio der.','bottom-left':'Abajo izq.','bottom-center':'Abajo centro','bottom-right':'Abajo der.'})[printConfig.signaturePositions[kind]||'bottom-center']}</summary>
-                                                    <div className="studio-signature-grid mt-2">{[['top-left','Arriba izquierda','Arriba izq.'],['top-center','Arriba centro','Arriba centro'],['top-right','Arriba derecha','Arriba der.'],['center-left','Medio izquierda','Medio izq.'],['center-center','Centro','Centro'],['center-right','Medio derecha','Medio der.'],['bottom-left','Abajo izquierda','Abajo izq.'],['bottom-center','Abajo centro','Abajo centro'],['bottom-right','Abajo derecha','Abajo der.']].map(([position,long,short])=><button type="button" key={position} aria-label={label+' · '+long} aria-pressed={(printConfig.signaturePositions[kind]||'bottom-center')===position} onClick={()=>setPrintConfig(prev=>({...prev,signaturePositions:{...prev.signaturePositions,[kind]:position}}))} className={`rounded-lg border px-1 py-2 text-[10px] font-semibold ${(printConfig.signaturePositions[kind]||'bottom-center')===position?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 text-slate-400'}`}>{short}</button>)}</div></details>
-                                                </div>)}
-                                                {!singleSidePoster&&<div className="grid grid-cols-2 gap-2">{[['front','Frente'],['back','Reverso']].map(([side,label])=><button type="button" key={side} aria-pressed={printConfig.signatureSide===side} onClick={()=>setPrintConfig(prev=>({...prev,signatureSide:side}))} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${printConfig.signatureSide===side?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 text-slate-400'}`}>{'Firma · '+label}</button>)}</div>}
-                                                {signatureWarning&&<p role="alert" className="text-xs text-amber-300">{signatureWarning}</p>}
-                                            </>}
-                                        </div>
-                                    </details>
                                     <div className="pt-4 border-t border-slate-800">
                                         <label className="block text-xs font-semibold text-slate-300 mb-2">
                                             Plantilla o Imagen Personalizada
@@ -4171,13 +4139,42 @@ const resetTestInventory = async () => {
                             </div>
 
                             {/* Live Screen Preview */}
-                            <div id="studio-print-preview" className="lg:col-span-7 flex flex-col items-stretch justify-start space-y-4">
-                                <span className="text-xs font-mono uppercase text-slate-400 tracking-widest flex items-center gap-2">
-                                    <i className="fa-solid fa-eye text-emerald-400"></i> Previsualización A4 ({printConfig.activeSide.toUpperCase()})
-                                    {printBatchFilter !== 'all' && <span className="normal-case tracking-normal text-blue-300 font-semibold">· {printBatches.find(b=>b.id===printBatchFilter)?.name}</span>}
-                                </span>
+                            <div id="studio-print-preview" className="studio-print-preview flex flex-col items-stretch justify-start">
+                                <header className="studio-print-step studio-preview-heading"><span>02</span><div><h2>Vista previa A4</h2><p>{pages.length?pages.length+' '+(pages.length===1?'hoja':'hojas')+' · '+allPrintItems.length+' TAG':'Selecciona las tarjetas en Preparar hoja'} · {printConfig.activeSide==='front'?'Anverso':'Reverso'}{printBatchFilter!=='all'?' · '+(printBatches.find(b=>b.id===printBatchFilter)?.name||''):''}</p></div></header>
+                                <div className="studio-paper-stage">
+                                <div className="studio-paper-toolbar no-print">
+                                    <div className="studio-paper-scale"><span>Vista previa</span><strong>{effectiveZoom}%</strong><button type="button" aria-pressed={fitPreview} className="studio-paper-fit" onClick={()=>setFitPreview(true)}>Ajustar a pantalla</button></div>
+                                    <input aria-label="Escala de previsualización" type="range" min="10" max="85" step="1" value={effectiveZoom} onChange={e=>{setFitPreview(false);setPreviewZoom(Number(e.target.value))}} className="accent-blue-500"/>
+                                    <span className="studio-paper-note">Impresión: 100% · el zoom no modifica el tamaño real.</span>
+                                </div>
+                                <div className="studio-paper-scroll" ref={paperViewportRef} role="region" aria-label="Hojas A4 de vista previa" tabIndex={0}>
+                                <div className="studio-paper-stack">
+                                {pages.length===0&&<div className="studio-paper-empty"><i className="fa-solid fa-file-image" aria-hidden="true"/><p>La hoja aparecerá al seleccionar las tarjetas.</p><button type="button" className="studio-paper-fit" onClick={()=>document.getElementById("studio-print-preparation")?.scrollIntoView({block:"start",behavior:"smooth"})}>Preparar tarjetas</button></div>}
+                                {pages.map((pageItems, pageIdx) => (
+                                    <div key={pageIdx} className={'a4-sheet-preview preview-compact rounded-lg'+(showCutGuides ? ' cut-guides' : '')} style={{zoom: effectiveZoom + '%'}}>
+                                        <div className="absolute top-2 right-3 text-[10px] font-mono font-bold text-slate-400 no-print">
+                                            Hoja A4 #{pageIdx + 1} - Cara: {printConfig.activeSide.toUpperCase()}
+                                        </div>
 
-                                <details className="w-full max-w-[780px] rounded-2xl border border-slate-700 bg-slate-900/75 p-3 no-print">
+                                        <div className={
+                                            printConfig.templateType === 'pvc-vertical' ? "sheet-preview-grid sheet-preview-pvc-vertical" :
+                                            printConfig.templateType === 'pvc-horizontal' ? "sheet-preview-grid sheet-preview-pvc-horizontal" :
+                                            printConfig.templateType === 'magnet-horizontal' ? "sheet-preview-grid sheet-preview-magnet-horizontal" :
+                                            printConfig.templateType === 'magnet-square' ? "sheet-preview-grid sheet-preview-magnet-square" :
+                                            plaqueFormat ? `sheet-preview-grid sheet-preview-${printConfig.templateType}` :
+                                            "sheet-preview-grid sheet-preview-posters"
+                                        }>
+                                            {pageItems.map(item => renderCardContent(item, printConfig.activeSide))}
+                                        </div>
+                                        {smallItems.slice(pageIdx*2,pageIdx*2+2).map((item,i)=><div key={item.id} className="studio-supplemental" style={{left:(23+84*i)+'mm',top:'210mm'}}>{renderCardContent(item,'front')}</div>)}
+                                        {renderCutGuides(pageItems.length,smallItems.slice(pageIdx*2,pageIdx*2+2).length)}
+                                    </div>
+                                ))}
+                                </div>
+                                </div>
+                                </div>
+                                <header className="studio-print-step studio-output-heading"><span>03</span><div><h2>Ajustes de salida</h2><p>Personaliza solo lo que necesites. La hoja se actualiza al instante.</p></div></header>
+                                <details className="tq-fold studio-output-fold no-print">
                                     <summary className="cursor-pointer text-xs font-bold text-white">Ajustes de imagen y papel <span className="text-slate-400 font-normal">· sangrado, ancho y recorte</span></summary>
                                     <div className="space-y-3 mt-3">
                                 <div className="flex flex-wrap items-center gap-2 no-print text-xs text-slate-400">
@@ -4205,14 +4202,7 @@ const resetTestInventory = async () => {
                                 </div>
                                     </div>
                                 </details>
-                                <details className="tq-fold w-full max-w-[780px] rounded-xl border border-slate-700 bg-slate-900/75 p-3 no-print"><summary><i className="fa-solid fa-qrcode text-cyan-400 mr-2"/>Ajustes del QR · {printConfig.qrSizePx}px</summary><div className="space-y-3 mt-3">
-                                    <div className="flex items-center justify-between gap-3">
-                                        <div>
-                                            <span className="block text-xs font-bold text-white"><i className="fa-solid fa-qrcode text-cyan-400 mr-2"></i>Ajustes rápidos del QR</span>
-                                            <span className="block text-[10px] text-slate-400 mt-0.5">Tamaño, fondo y posición junto al preview.</span>
-                                        </div>
-                                        <span className="rounded-lg border border-blue-500/30 bg-blue-500/10 px-2 py-1 text-[10px] font-mono text-blue-300">{printConfig.qrSizePx}px</span>
-                                    </div>
+                                <details className="tq-fold studio-output-fold no-print"><summary><i className="fa-solid fa-qrcode text-cyan-400 mr-2"/>Ajustes del QR · {printConfig.qrSizePx}px</summary><div className="space-y-3 mt-3">
                                     <div className="grid grid-cols-2 gap-2">
                                         {[
                                             { id: 'transparent', label: 'Transparente' },
@@ -4235,8 +4225,7 @@ const resetTestInventory = async () => {
                                             <i className="fa-solid fa-up-down-left-right mr-2"></i>{qrMoveEnabled ? 'Mover QR activo · Ajuste continuo' : 'Activar movimiento del QR'}
                                         </button>
                                         <button type="button" onClick={saveTemplateQrLayout} className="w-full rounded-xl border border-violet-500/40 bg-violet-600/20 py-2 text-xs font-bold text-violet-200">Guardar QR para {selectedPrintTemplate?.name || 'la plantilla elegida'}</button>
-                                        <p className="text-[10px] text-slate-400">Toca y arrastra el QR de cualquier tarjeta para seleccionar su diseño. Cambia el tamaño y guarda el ajuste; se aplica a todas las tarjetas de esa plantilla.</p>
-                                        <p className="text-[11px] text-slate-400">El QR permanece movible después de soltarlo. Arrastra desde su posición actual sin saltos; usa las flechas para calibrar con precisión. Se guarda automáticamente para la impresión.</p>
+                                        <p className="text-[11px] text-slate-400">Arrastra el QR en la hoja o usa las flechas. Guarda la posición y el tamaño para la plantilla.</p>
                                         <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-900/60 p-2">
                                             <span className="text-[11px] text-slate-400">Calibración fina · 1%</span>
                                             <div className="grid grid-cols-3 gap-1">
@@ -4268,7 +4257,39 @@ const resetTestInventory = async () => {
                                     </div>
 
                                 </div></details>
-<section className="w-full max-w-[780px] rounded-xl border border-slate-700 bg-slate-900/75 p-3 text-xs text-slate-200 no-print">
+                                    <details className="tq-fold studio-output-fold studio-tag-options"><summary>Posición del identificador de tarjeta (TAG)</summary><div className="space-y-2 mt-3">
+                                        <div className="tq-tag-grid">
+                                            {[
+                                                ['top-left','Arriba izquierda'],['top-center','Arriba centro'],['top-right','Arriba derecha'],
+                                                ['bottom-left','Abajo izquierda'],['bottom-center','Abajo centro'],['bottom-right','Abajo derecha'],
+                                                ['back','Solo reverso'],['hidden','Ocultar']
+                                            ].filter(([value])=>!singleSidePoster||value!=='back').map(([value,label]) => <button key={value} type="button" aria-pressed={printConfig.idPosition===value}
+                                                onClick={() => setPrintConfig(prev=>({...prev,idPosition:value}))}
+                                                className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${printConfig.idPosition===value?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 bg-slate-900 text-slate-400'}`}>{label}</button>)}
+                                        </div>
+                                        <p className="text-[10px] text-slate-500">El identificador usa negro o blanco automáticamente según el fondo del diseño, sin cambiar de posición.</p>
+                                    </div></details>
+                                    <details className="tq-fold studio-signature-options studio-output-fold no-print">
+                                        <summary className="cursor-pointer text-xs font-bold text-white"><i className="fa-solid fa-signature mr-2 text-cyan-400" aria-hidden="true"></i>Firma comercial (opcional) <span className="text-slate-400 font-normal">· {printConfig.signatureEnabled?'Activa':'Sin firma'}</span></summary>
+                                        <div className="space-y-3 mt-3">
+                                            <p className="text-xs text-slate-400">Mini publicidad impresa, independiente del destino del QR y del folio TAG.</p>
+                                            <button type="button" aria-pressed={printConfig.signatureEnabled} onClick={()=>setPrintConfig(prev=>({...prev,signatureEnabled:!prev.signatureEnabled}))} className={`w-full rounded-xl border px-3 py-2.5 text-xs font-bold ${printConfig.signatureEnabled?'border-emerald-400 bg-emerald-500/15 text-emerald-200':'border-slate-600 bg-slate-900 text-slate-300'}`}>{printConfig.signatureEnabled?'Quitar firma comercial':'Agregar firma comercial'}</button>
+                                            {printConfig.signatureEnabled&&<>
+                                                <p className="text-[11px] text-slate-400">Marca todas las que quieras. Las que comparten posición se ordenan en líneas.</p>
+                                                <div className="grid grid-cols-2 gap-2">{[['web','Web'],['whatsapp','WhatsApp'],['email','Correo'],['address','Dirección'],['custom','Texto libre']].map(([kind,label])=><button key={kind} type="button" aria-label={'Firma: '+label} aria-pressed={printConfig.signatureKinds.includes(kind)} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${printConfig.signatureKinds.includes(kind)?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 text-slate-400'}`} onClick={()=>setPrintConfig(prev=>({...prev,signatureKinds:prev.signatureKinds.includes(kind)?prev.signatureKinds.filter(k=>k!==kind):[...prev.signatureKinds,kind]}))}>{printConfig.signatureKinds.includes(kind)&&<i className="fa-solid fa-check mr-1 text-cyan-300" aria-hidden="true"></i>}{label}</button>)}</div>
+                                                {[['web','Web'],['whatsapp','WhatsApp'],['email','Correo'],['address','Dirección'],['custom','Texto libre']].filter(([kind])=>printConfig.signatureKinds.includes(kind)).map(([kind,label])=><div key={kind} className="space-y-2 border-t border-slate-700 pt-3 studio-signature-field">
+                                                    <label htmlFor={'studio-signature-value-'+kind} className="block text-xs font-semibold text-slate-300">{label}</label>
+                                                    <input id={'studio-signature-value-'+kind} type="text" inputMode={kind==='email'?'email':kind==='web'?'url':kind==='whatsapp'?'tel':'text'} maxLength={60} value={printConfig.signatureValues[kind]} onChange={e=>{const value=e.target.value;setPrintConfig(prev=>({...prev,signatureValues:{...prev.signatureValues,[kind]:value}}))}} placeholder={kind==='whatsapp'?'+56 9 …':kind==='email'?'contacto@empresa.cl':kind==='address'?'Dirección del local':kind==='web'?'tocaqui.store':'Tu firma comercial'} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white"/>
+                                                    <div className="flex items-center gap-2"><label htmlFor={'studio-signature-size-'+kind} className="text-xs text-slate-300">Tamaño</label><input id={'studio-signature-size-'+kind} aria-label={'Tamaño de firma '+label} type="range" min="6" max="16" step="1" value={printConfig.signatureSizes[kind]||7} onChange={e=>{const size=Number(e.target.value);setPrintConfig(prev=>({...prev,signatureSizes:{...prev.signatureSizes,[kind]:size}}))}} className="flex-1 min-w-0 accent-cyan-400"/><span className="text-xs text-slate-300 tabular-nums">{((printConfig.signatureSizes[kind]||7)*.75).toFixed(1)} pt</span></div>
+                                                    <details className="studio-signature-position-options"><summary className="cursor-pointer text-xs font-semibold text-slate-300 py-1">Posición · {({'top-left':'Arriba izq.','top-center':'Arriba centro','top-right':'Arriba der.','center-left':'Medio izq.','center-center':'Centro','center-right':'Medio der.','bottom-left':'Abajo izq.','bottom-center':'Abajo centro','bottom-right':'Abajo der.'})[printConfig.signaturePositions[kind]||'bottom-center']}</summary>
+                                                    <div className="studio-signature-grid mt-2">{[['top-left','Arriba izquierda','Arriba izq.'],['top-center','Arriba centro','Arriba centro'],['top-right','Arriba derecha','Arriba der.'],['center-left','Medio izquierda','Medio izq.'],['center-center','Centro','Centro'],['center-right','Medio derecha','Medio der.'],['bottom-left','Abajo izquierda','Abajo izq.'],['bottom-center','Abajo centro','Abajo centro'],['bottom-right','Abajo derecha','Abajo der.']].map(([position,long,short])=><button type="button" key={position} aria-label={label+' · '+long} aria-pressed={(printConfig.signaturePositions[kind]||'bottom-center')===position} onClick={()=>setPrintConfig(prev=>({...prev,signaturePositions:{...prev.signaturePositions,[kind]:position}}))} className={`rounded-lg border px-1 py-2 text-[10px] font-semibold ${(printConfig.signaturePositions[kind]||'bottom-center')===position?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 text-slate-400'}`}>{short}</button>)}</div></details>
+                                                </div>)}
+                                                {!singleSidePoster&&<div className="grid grid-cols-2 gap-2">{[['front','Frente'],['back','Reverso']].map(([side,label])=><button type="button" key={side} aria-pressed={printConfig.signatureSide===side} onClick={()=>setPrintConfig(prev=>({...prev,signatureSide:side}))} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${printConfig.signatureSide===side?'border-blue-400 bg-blue-600/20 text-white':'border-slate-700 text-slate-400'}`}>{'Firma · '+label}</button>)}</div>}
+                                                {signatureWarning&&<p role="alert" className="text-xs text-amber-300">{signatureWarning}</p>}
+                                            </>}
+                                        </div>
+                                    </details>
+<section className="studio-output-row no-print">
                                     <strong className="block text-white">Guías de corte</strong>
                                     <div className="flex flex-wrap gap-2 mt-2">
                                     <button type="button" aria-pressed={straightGuides} onClick={()=>setStraightGuides(v=>!v)} className={`rounded-lg border px-4 py-2 ${straightGuides?'border-cyan-400 bg-cyan-500/20 text-white':'border-slate-700 text-slate-400'}`}>Rectas</button>
@@ -4277,38 +4298,8 @@ const resetTestInventory = async () => {
                                     </div>
                                     <span className="block text-slate-400 mt-2">Activa una o ambas: rectas de esquina a esquina para cortes largos y curvas de radio 3,18 mm para rematar. Imprime al 100%.</span>
                                 </section>
-                                {plaqueFormat&&printConfig.templateType!=='plaque-8x8'&&<div className="w-full max-w-[780px] rounded-xl border border-cyan-500/20 bg-slate-900/75 p-3 no-print text-xs" role="note"><strong className="block text-cyan-200">Distribución compacta · {itemsPerPage} placas por hoja</strong><span className="block text-slate-400 mt-1">{isLargePlaque?'Franja libre de 8,2 cm a la derecha de las placas.':'Franja libre de 9 cm en la parte inferior de la hoja.'} Se conserva libre salvo que selecciones placas complementarias.</span></div>}
+                                {plaqueFormat&&printConfig.templateType!=='plaque-8x8'&&<div className="studio-output-note no-print text-xs" role="note"><strong className="block text-cyan-200">Distribución compacta · {itemsPerPage} placas por hoja</strong><span className="block text-slate-400 mt-1">{isLargePlaque?'Franja libre de 8,2 cm a la derecha de las placas.':'Franja libre de 9 cm en la parte inferior de la hoja.'} Se conserva libre salvo que selecciones placas complementarias.</span></div>}
                                 {smallEnabled&&<button type="button" disabled={!smallCapacity} onClick={startSmallDraft} className="w-full max-w-[780px] no-print min-h-[42px] rounded-xl border border-cyan-400/40 bg-cyan-500/10 text-cyan-200 text-xs font-semibold disabled:opacity-40">{smallItems.length?`Franja inferior · ${smallItems.length} placas 8 × 8`:'Completar franja inferior'}</button>}
-                                <div className="studio-paper-toolbar no-print">
-                                    <div className="studio-paper-scale"><span>Vista previa</span><strong>{effectiveZoom}%</strong><button type="button" aria-pressed={fitPreview} className="studio-paper-fit" onClick={()=>setFitPreview(true)}>Ajustar a pantalla</button></div>
-                                    <input aria-label="Escala de previsualización" type="range" min="10" max="85" step="1" value={effectiveZoom} onChange={e=>{setFitPreview(false);setPreviewZoom(Number(e.target.value))}} className="accent-blue-500"/>
-                                    <span className="studio-paper-note">Impresión: 100% · el zoom no modifica el tamaño real.</span>
-                                </div>
-                                <div className="studio-paper-scroll" ref={paperViewportRef} role="region" aria-label="Hojas A4 de vista previa" tabIndex={0}>
-                                <div className="studio-paper-stack">
-                                {pages.length===0&&<p className="studio-paper-empty">Selecciona tarjetas para visualizar la hoja A4.</p>}
-                                {pages.map((pageItems, pageIdx) => (
-                                    <div key={pageIdx} className={'a4-sheet-preview preview-compact rounded-lg'+(showCutGuides ? ' cut-guides' : '')} style={{zoom: effectiveZoom + '%'}}>
-                                        <div className="absolute top-2 right-3 text-[10px] font-mono font-bold text-slate-400 no-print">
-                                            Hoja A4 #{pageIdx + 1} - Cara: {printConfig.activeSide.toUpperCase()}
-                                        </div>
-
-                                        <div className={
-                                            printConfig.templateType === 'pvc-vertical' ? "sheet-preview-grid sheet-preview-pvc-vertical" :
-                                            printConfig.templateType === 'pvc-horizontal' ? "sheet-preview-grid sheet-preview-pvc-horizontal" :
-                                            printConfig.templateType === 'magnet-horizontal' ? "sheet-preview-grid sheet-preview-magnet-horizontal" :
-                                            printConfig.templateType === 'magnet-square' ? "sheet-preview-grid sheet-preview-magnet-square" :
-                                            plaqueFormat ? `sheet-preview-grid sheet-preview-${printConfig.templateType}` :
-                                            "sheet-preview-grid sheet-preview-posters"
-                                        }>
-                                            {pageItems.map(item => renderCardContent(item, printConfig.activeSide))}
-                                        </div>
-                                        {smallItems.slice(pageIdx*2,pageIdx*2+2).map((item,i)=><div key={item.id} className="studio-supplemental" style={{left:(23+84*i)+'mm',top:'210mm'}}>{renderCardContent(item,'front')}</div>)}
-                                        {renderCutGuides(pageItems.length,smallItems.slice(pageIdx*2,pageIdx*2+2).length)}
-                                    </div>
-                                ))}
-                                </div>
-                                </div>
                             </div>
                         </div>
 

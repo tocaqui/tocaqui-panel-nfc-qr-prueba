@@ -149,11 +149,13 @@ test('printed identifier chooses black or white from uploaded artwork and follow
  await upload('white');await ink('rgb(0, 0, 0)');
  await upload('black');await ink('rgb(255, 255, 255)');
  await upload('split');await ink('rgb(255, 255, 255)');
+ await page.locator('.studio-tag-options summary').click();
  await page.getByRole('button',{name:'Arriba izquierda',exact:true}).click();await ink('rgb(0, 0, 0)');
  await page.getByRole('button',{name:'Abajo derecha',exact:true}).click();await ink('rgb(255, 255, 255)');
  await page.emulateMedia({media:'print'});assert.equal(await printed.locator('[data-identifier-ink]').first().evaluate(e=>getComputedStyle(e).color),'rgb(255, 255, 255)');
  await page.emulateMedia({media:'screen'});
  await page.getByRole('button',{name:/^PVC horizontal/}).click();
+ if(!await page.locator('.studio-tag-options').evaluate(e=>e.open))await page.locator('.studio-tag-options summary').click();
  await page.getByRole('button',{name:'Solo reverso',exact:true}).click();
  assert.equal(await preview.locator('[data-identifier-ink]').count(),0);
  await page.getByRole('button',{name:/REVERSO \(Atrás\)/}).click();
@@ -893,4 +895,34 @@ test('card inventory shows exact NFC URL inline for active and pending cards wit
   const box=await bar.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=390);
  }
  assert.equal(await folder.locator('.studio-card-nfc-link').count(),1);
+});
+
+test('print workspace presents the actual A4 sheet ahead of optional controls and keeps preparation separate',async t=>{
+ const {page,nav}=await fixture(t,390,'dark');
+ await nav('Estudio Impresión A4');
+ await page.getByRole('button',{name:/Placa 10 × 10/}).click();
+ await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ const preview=page.locator('#studio-print-preview'),paper=preview.getByRole('region',{name:'Hojas A4 de vista previa'});
+ await paper.locator('.a4-sheet-preview').first().waitFor();
+ const before=await preview.evaluate(e=>{
+  const top=q=>e.querySelector(q).getBoundingClientRect().top;
+  return {paper:top('.studio-paper-scroll'),image:top('details'),qr:top('.tq-fold'),gs:e.querySelectorAll('details[open]').length};
+ });
+ assert.ok(before.paper<before.image,'the paper must be shown before optional adjustments: '+JSON.stringify(before));
+ assert.ok(before.paper<before.qr,'QR adjustments must not compete with the sheet');
+ assert.equal(before.gs,0);
+ const prep=page.locator('#studio-print-preparation');
+ await prep.waitFor();
+ assert.equal(await prep.getByText('Selección directa',{exact:true}).count(),1);
+ assert.equal(await preview.locator('.studio-signature-options').count(),1);
+ if(process.env.STUDIO_SCREENSHOTS){await preview.scrollIntoViewIfNeeded();await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/print-flow-mobile.png'});}
+ await preview.getByText('Ajustes del QR',{exact:false}).click();
+ await preview.getByRole('button',{name:/Mover QR activo/}).waitFor();
+ const paperBefore=await paper.locator('.a4-sheet-preview').first().evaluate(e=>e.getBoundingClientRect().top-e.closest('#studio-print-preview').getBoundingClientRect().top);
+ await preview.getByRole('button',{name:/Mover QR activo/}).click();
+ assert.equal(await paper.locator('.a4-sheet-preview').first().evaluate(e=>e.getBoundingClientRect().top-e.closest('#studio-print-preview').getBoundingClientRect().top),paperBefore);
+ await page.setViewportSize({width:1366,height:900});
+ const geometry=await page.evaluate(()=>{const a=document.querySelector('#studio-print-preparation').getBoundingClientRect(),p=document.querySelector('#studio-print-preview').getBoundingClientRect();return{a:a.width,p:p.width,doc:document.documentElement.scrollWidth,v:innerWidth}});
+ assert.ok(geometry.p>geometry.a&&geometry.doc<=geometry.v+1,JSON.stringify(geometry));
+ if(process.env.STUDIO_SCREENSHOTS){await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/print-flow-desktop.png'});}
 });
