@@ -7,3 +7,5 @@ No publicar node_modules. El lector QR usa el recurso local ya existente en `act
 Los letreros 10×15 son de una cara. Duplicar añade una segunda representación para impresión, sin crear registros ni cambiar los TAG originales.
 
 Placas adhesivas: `plaque-10x10` (100 × 100 mm, cuatro por A4 vertical, margen lateral 4 mm), `plaque-12x12` (120 × 120 mm, dos por A4 vertical, guía de corte con radio PVC 3,18 mm habilitada inicialmente). Una sola cara. Impresión al 100%, sin ajustar al papel; comprobar margen imprimible. Los lotes y plantillas usan sus propios formatos sin cambiar los TAG previos. Aplicar la migración de formatos antes de publicar la interfaz.
+
+Placas 8×8: seis por A4 vertical o hasta dos complementarias debajo de cada hoja de cuatro placas 10×10. Selección explícita de diseño y TAG emitidos de lote 8×8; jamás se duplican los TAG. Guías rectas y curvas se activan independientemente; la franja mide 90 mm brutos y dos placas de 80 mm dejan margen de impresora. Aplicar también la migración studio_plaque_8cm.sql.

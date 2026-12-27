@@ -108,6 +108,7 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
                 'pvc-vertical':{w:297,h:210,cols:5,rows:2,cw:54,ch:85.6,gx:2.5,gy:2.5},
                 'pvc-horizontal':{w:210,h:297,cols:2,rows:5,cw:85.6,ch:54,gx:6,gy:2},
                 '10x15':{w:297,h:210,cols:2,rows:1,cw:100,ch:150,gx:12,gy:0},
+                'plaque-8x8':{w:210,h:297,cols:2,rows:3,cw:80,ch:80,gx:4,gy:4,rx:3.18},
                 'plaque-10x10':{w:210,h:297,cols:2,rows:2,cw:100,ch:100,gx:2,gy:2,rx:3.18,left:4,top:5},
                 'plaque-12x12':{w:210,h:297,cols:1,rows:2,cw:120,ch:120,gx:0,gy:8,rx:3.18,left:8,top:8},
                 'magnet-horizontal':{w:210,h:297,cols:3,rows:6,cw:60,ch:40,gx:3,gy:3},
@@ -123,7 +124,8 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
             return {w:f.w,h:f.h,xs:[...new Set(xs)],ys:[...new Set(ys)],rects};
         };
         // CUT_GUIDES_END
-        const isPlaqueFormat=type=>type==='plaque-10x10'||type==='plaque-12x12';
+        const isPlaqueFormat=type=>['plaque-8x8','plaque-10x10','plaque-12x12'].includes(type);
+        const getSupplementalRects=count=>Array.from({length:Math.min(2,count)},(_,i)=>({x:23+i*84,y:210,width:80,height:80,rx:3.18}));
 
         const getCanonicalTagUrl = (code) => `https://go.tocaqui.store/t/?tag=${encodeURIComponent(code)}`;
         const getBaseTagUrl = (code) => getCanonicalTagUrl(code);
@@ -225,7 +227,7 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
         };
 
 
-        const artworkDimensions={'pvc-horizontal':[1712,1080],'pvc-vertical':[1080,1712],'10x15':[1200,1800],'plaque-10x10':[1200,1200],'plaque-12x12':[1440,1440],'magnet-horizontal':[1500,1000],'magnet-square':[1200,1200]};
+        const artworkDimensions={'pvc-horizontal':[1712,1080],'pvc-vertical':[1080,1712],'10x15':[1200,1800],'plaque-8x8':[960,960],'plaque-10x10':[1200,1200],'plaque-12x12':[1440,1440],'magnet-horizontal':[1500,1000],'magnet-square':[1200,1200]};
         const artworkFitCache=new Map();
         const fitPrintArtwork=(source,format,mode='auto')=>{
             const key=JSON.stringify([source,format,mode]);
@@ -658,7 +660,7 @@ const App = ({cloud}) => {
 
             // Print & Studio Configuration State
             const [printConfig, setPrintConfig] = useState({
-                templateType: (()=>{try{const saved=localStorage.getItem('tocaqui_print_format_v2');return ['pvc-horizontal','pvc-vertical','10x15','plaque-10x10','plaque-12x12','magnet-horizontal','magnet-square'].includes(saved)?saved:'pvc-horizontal'}catch{return 'pvc-horizontal'}})(),
+                templateType: (()=>{try{const saved=localStorage.getItem('tocaqui_print_format_v2');return ['pvc-horizontal','pvc-vertical','10x15','plaque-8x8','plaque-10x10','plaque-12x12','magnet-horizontal','magnet-square'].includes(saved)?saved:'pvc-horizontal'}catch{return 'pvc-horizontal'}})(),
                 selectedTemplateId: null,
                 activeSide: 'front', // 'front' (Anverso) | 'back' (Reverso)
                 theme: 'dark-neon',
@@ -1512,6 +1514,7 @@ const resetTestInventory = async () => {
                     'pvc-horizontal': { label:'PVC horizontal · 85.6 × 54 mm', icon:'fa-address-card', perSheet:10 },
                     'pvc-vertical': { label:'PVC vertical · 54 × 85.6 mm', icon:'fa-id-card', perSheet:10 },
                     '10x15': { label:'Letrero 10 × 15 cm', icon:'fa-image', perSheet:2 },
+                    'plaque-8x8': { label:'Placa adhesiva 8 × 8 cm', icon:'fa-square', perSheet:6 },
                     'plaque-10x10': { label:'Placa adhesiva 10 × 10 cm', icon:'fa-square', perSheet:4 },
                     'plaque-12x12': { label:'Placa adhesiva 12 × 12 cm', icon:'fa-square', perSheet:2 },
                     'magnet-horizontal': { label:'Imán horizontal · 6 × 4 cm', icon:'fa-magnet', perSheet:18 },
@@ -2707,6 +2710,7 @@ const resetTestInventory = async () => {
                 const setForm = setTemplateDraft;
                 const templateImageSize =
                     form.category === '10x15' ? [1200,1800] :
+                    form.category === 'plaque-8x8' ? [960,960] :
                     form.category === 'plaque-10x10' ? [1200,1200] :
                     form.category === 'plaque-12x12' ? [1440,1440] :
                     form.category === 'pvc-horizontal' ? [1712,1080] :
@@ -2932,7 +2936,7 @@ const resetTestInventory = async () => {
                                                     ['pvc-horizontal','PVC horizontal'],
                                                     ['pvc-vertical','PVC vertical'],
                                                     ['10x15','Letrero 10×15'],
-                                                    ['plaque-10x10','Placa 10×10'],['plaque-12x12','Placa 12×12'],
+                                                    ['plaque-8x8','Placa 8×8'],['plaque-10x10','Placa 10×10'],['plaque-12x12','Placa 12×12'],
                                                     ['magnet-horizontal','Imán 6×4'],
                                                     ['magnet-square','Imán 5×5']
                                                 ].map(([value,label])=>(
@@ -3021,7 +3025,7 @@ const resetTestInventory = async () => {
                     }
                     printInFlight.current=true;
                     try{
-                    const ids=[...new Set(selectedItems.map(item=>item.id))].sort();
+                    const ids=[...new Set(allPrintItems.map(item=>item.id))].sort();
                     const images=Array.from(root.querySelectorAll('img')),sources=images.map(img=>img.getAttribute('src')),side=root.dataset.printSide;
                     const intact=()=>root.isConnected&&root.dataset.printSide===side&&JSON.stringify(ids)===JSON.stringify([...new Set(printSelectionRef.current)].sort())&&images.length===root.querySelectorAll('img').length&&images.every((img,i)=>img.isConnected&&img.getAttribute('src')===sources[i]&&img.complete&&img.naturalWidth>0);
                     await window.TocaquiPrintReadiness.waitForPrintImages(images);
@@ -3066,8 +3070,10 @@ const resetTestInventory = async () => {
                     return()=>{observer?.disconnect();window.removeEventListener('resize',measure)};
                 },[]);
                 React.useLayoutEffect(()=>{if(fitPreview&&paperViewportRef.current)paperViewportRef.current.scrollLeft=0;},[fitPreview,effectiveZoom]);
-                const [showCutGuides, setShowCutGuides] = useState(roundedPlaque);
-                useEffect(()=>{if(roundedPlaque)setShowCutGuides(true);},[printConfig.templateType]);
+                const [straightGuides,setStraightGuides]=useState(false);
+                const [curvedGuides,setCurvedGuides]=useState(roundedPlaque);
+                const showCutGuides=straightGuides||curvedGuides;
+                useEffect(()=>{if(roundedPlaque)setCurvedGuides(true);},[printConfig.templateType]);
                 const [artworkFitMode, setArtworkFitMode] = useState('auto');
                 const [artworkBleedMm, setArtworkBleedMm] = useState(() => {
                     const raw=localStorage.getItem('tocaqui_print_bleed_mm_v1');
@@ -3148,7 +3154,7 @@ const resetTestInventory = async () => {
                     'pvc-horizontal':10,
                     'pvc-vertical':10,
                     '10x15':2,
-                    'plaque-10x10':4,'plaque-12x12':2,
+                    'plaque-8x8':6,'plaque-10x10':4,'plaque-12x12':2,
                     'magnet-horizontal':18,
                     'magnet-square':15
                 })[printConfig.templateType] || 10;
@@ -3210,9 +3216,9 @@ const resetTestInventory = async () => {
                         const matchBatch=printBatchFilter === 'all' || (q.batchId || 'legacy') === printBatchFilter;
                         const matchTerm=!term || [cardNumber(q),q.businessName,q.batchName,q.batchId]
                             .some(v=>String(v||'').toLowerCase().includes(term));
-                        return matchBatch && matchTerm;
+                        return matchBatch && matchTerm && (printConfig.templateType==='plaque-8x8'?q.productType==='plaque-8x8':q.productType!=='plaque-8x8');
                     });
-                }, [qrs, printBatchFilter, printDirectSearch]);
+                }, [qrs, printBatchFilter, printDirectSearch,printConfig.templateType]);
                 useEffect(()=>{setPrintDirectPage(1)},[printBatchFilter,printDirectSearch]);
                 const printDirectPageCount=Math.max(1,Math.ceil(visiblePrintQrs.length/printDirectPageSize));
                 const safePrintDirectPage=Math.min(printDirectPage,printDirectPageCount);
@@ -3255,6 +3261,7 @@ const resetTestInventory = async () => {
                     value==='pvc-horizontal' ? 'PVC horizontal' :
                     value==='pvc-vertical' ? 'PVC vertical' :
                     value==='10x15' ? 'Letrero 10×15' :
+                    value==='plaque-8x8' ? 'Placa 8×8 cm' :
                     value==='plaque-10x10' ? 'Placa 10×10 cm' :
                     value==='plaque-12x12' ? 'Placa 12×12 cm' :
                     value==='magnet-horizontal' ? 'Imán 6×4 cm' :
@@ -3336,30 +3343,49 @@ const resetTestInventory = async () => {
                     if (printComposition.length) return compositionItems.length===printComposition.length?compositionItems:[];
                     return qrs
                         .filter(q => selectedQrIdsForSheet.includes(q.id))
+                        .filter(q=>printConfig.templateType==='plaque-8x8'?q.productType==='plaque-8x8':q.productType!=='plaque-8x8')
                         .filter(q => printBatchFilter==='all' || (q.batchId||'legacy')===printBatchFilter)
                         .map(q => {
                             const tpl = !printConfig.selectedTemplateId && !printConfig.customFrontBg && !printConfig.customBackBg && q.designTemplateId ? templates.find(t => t.id === q.designTemplateId && isPrintTemplateCompatible(printConfig.templateType,t.category)) : null;
                             return tpl ? { ...q, _printTemplate:tpl } : q;
                         });
                 }, [compositionItems, qrs, selectedQrIdsForSheet, templates, printBatchFilter,printConfig.selectedTemplateId,printConfig.customFrontBg,printConfig.customBackBg,printConfig.templateType,printComposition.length]);
-                printSelectionRef.current=selectedItems.map(item=>item.id);
+                const [smallBatch,setSmallBatch]=useState('');
+                const [smallTemplate,setSmallTemplate]=useState('');
+                const [smallIds,setSmallIds]=useState([]);
+                const smallEnabled=printConfig.templateType==='plaque-10x10';
+                const smallCapacity=smallEnabled?Math.ceil(selectedItems.length/4)*2:0;
+                const smallLots=printLotChoices.filter(b=>!b.reserved&&b.productType==='plaque-8x8'&&!printLotRegistry.some(m=>m.batchId===b.id&&m.archived));
+                const smallDesigns=templates.filter(t=>t.category==='plaque-8x8'||t.category==='plaque-10x10');
+                const smallCards=qrs.filter(q=>q.productType==='plaque-8x8'&&q.batchId===smallBatch&&smallLots.some(b=>b.id===smallBatch));
+                const smallItems=useMemo(()=>{
+                    if(!smallCapacity||!smallBatch||!smallTemplate||!smallLots.some(b=>b.id===smallBatch))return [];
+                    const tpl=templates.find(t=>t.id===smallTemplate&&['plaque-8x8','plaque-10x10'].includes(t.category));
+                    if(!tpl)return [];
+                    const ids=smallIds.slice(0,smallCapacity);
+                    return ids.map(id=>qrs.find(q=>q.id===id&&q.productType==='plaque-8x8'&&q.batchId===smallBatch)).filter(Boolean).map(q=>({...q,_printTemplate:tpl,_printFormat:'plaque-8x8'}));
+                },[smallCapacity,smallBatch,smallTemplate,smallIds,qrs,templates,printLotRegistry,printBatches]);
+                useEffect(()=>{setSmallIds(prev=>prev.length>smallCapacity?prev.slice(0,smallCapacity):prev)},[smallCapacity]);
+                const allPrintItems=useMemo(()=>[...selectedItems,...smallItems],[selectedItems,smallItems]);
+                printSelectionRef.current=allPrintItems.map(item=>item.id);
                 const artworkSourceFor=(item,side)=>item._printTemplate
                     ?(side==='front'?item._printTemplate.frontBg:item._printTemplate.backBg)
                     :(side==='front'?printConfig.customFrontBg:printConfig.customBackBg);
-                const artworkSources=useMemo(()=>[...new Set(selectedItems.map(item=>artworkSourceFor(item,printConfig.activeSide)).filter(Boolean))],
-                    [selectedItems,printConfig.activeSide,printConfig.customFrontBg,printConfig.customBackBg]);
+                const artworkKeyFor=(item,source)=>JSON.stringify([item._printFormat||printConfig.templateType,source]);
+                const artworkSources=useMemo(()=>[...new Set(allPrintItems.map(item=>{const source=artworkSourceFor(item,printConfig.activeSide);return source?artworkKeyFor(item,source):null}).filter(Boolean))],
+                    [allPrintItems,printConfig.activeSide,printConfig.customFrontBg,printConfig.customBackBg,printConfig.templateType]);
                 const [fittedArtwork,setFittedArtwork]=useState({format:'',mode:'',values:new Map(),error:false});
                 const [artworkRetry,setArtworkRetry]=useState(0);
                 useEffect(()=>{
                     let live=true;
                     const format=printConfig.templateType,mode=artworkFitMode;
-                    Promise.all(artworkSources.map(async source=>[source,await fitPrintArtwork(source,format,mode)]))
+                    Promise.all(artworkSources.map(async key=>{const [itemFormat,source]=JSON.parse(key);return [key,await fitPrintArtwork(source,itemFormat,mode)]}))
                         .then(entries=>{if(live)setFittedArtwork({format,mode,values:new Map(entries),error:false})})
                         .catch(()=>{if(live)setFittedArtwork({format,mode,values:new Map(),error:true})});
                     return ()=>{live=false};
                 },[artworkSources,printConfig.templateType,artworkFitMode,artworkRetry]);
                 const fitCurrent=fittedArtwork.format===printConfig.templateType&&fittedArtwork.mode===artworkFitMode;
-                const artworkReady=!artworkSources.length||(fitCurrent&&!fittedArtwork.error&&artworkSources.every(source=>fittedArtwork.values.has(source)));
+                const artworkReady=!artworkSources.length||(fitCurrent&&!fittedArtwork.error&&artworkSources.every(key=>fittedArtwork.values.has(key)));
                 // Automatic mode uses the exact safe trim area. Manual expansion remains available in crop mode.
                 const effectiveArtworkBleed=artworkFitMode==='cover'?artworkBleedMm:0;
                 const effectiveArtworkWidth=artworkFitMode==='cover'?artworkWidthPct:100;
@@ -3430,13 +3456,13 @@ const resetTestInventory = async () => {
                 }, [printItems, itemsPerPage]);
 
                 useEffect(() => {
-                    selectedItems.forEach(item => {
+                    allPrintItems.forEach(item => {
                         const tagUrl = getBaseTagUrl(item.trackingCode);
                         generateQRBase64(tagUrl, 280).then(url => {
                             setQrCodeImages(prev => ({ ...prev, [item.id]: url }));
                         });
                     });
-                }, [selectedItems]);
+                }, [allPrintItems]);
 
                 const toggleSelectAll = () => {setSelectedQrIdsForSheet(visiblePrintQrs.map(q=>q.id));};
                 const saveTemplateQrLayout = async () => {
@@ -3465,17 +3491,36 @@ const resetTestInventory = async () => {
                     }
                 };
 
-                const renderCutGuides = (count) => {
+                const renderCutGuides = (count,extraCount=0) => {
                     if(!showCutGuides) return null;
                     const g=getCutGuideGeometry(printConfig.templateType);
-                    const lines=roundedPlaque?g.rects.slice(0,count).map((r,i)=><rect key={'r'+i} x={r.x} y={r.y} width={r.width} height={r.height} rx={r.rx}/>):[...g.xs.map((x,i)=><line key={'x'+i} x1={x} y1="0" x2={x} y2={g.h}/>),...g.ys.map((y,i)=><line key={'y'+i} x1="0" y1={y} x2={g.w} y2={y}/>)];
+                    const primary=g.rects.slice(0,count);
+                    const extra=getSupplementalRects(extraCount);
+                    const contours=[...primary,...extra];
+                    const straightGroup=rects=>{
+                        const vertical=new Map(),horizontal=new Map();
+                        for(const r of rects){
+                            for(const x of [r.x,r.x+r.width]){
+                                const v=vertical.get(x)||[r.y,r.y+r.height];
+                                vertical.set(x,[Math.min(v[0],r.y),Math.max(v[1],r.y+r.height)]);
+                            }
+                            for(const y of [r.y,r.y+r.height]){
+                                const h=horizontal.get(y)||[r.x,r.x+r.width];
+                                horizontal.set(y,[Math.min(h[0],r.x),Math.max(h[1],r.x+r.width)]);
+                            }
+                        }
+                        return [...vertical].map(([x,[y1,y2]])=>[x,y1,x,y2]).concat([...horizontal].map(([y,[x1,x2]])=>[x1,y,x2,y]));
+                    };
+                    const straight=plaqueFormat?[...straightGroup(primary),...straightGroup(extra)]:[...g.xs.map(x=>[x,0,x,g.h]),...g.ys.map(y=>[0,y,g.w,y])];
+                    const lines=[...(straightGuides?straight.map(([x1,y1,x2,y2],i)=><line key={'l'+i} x1={x1} y1={y1} x2={x2} y2={y2}/>):[]),...(curvedGuides?contours.map((r,i)=><rect key={'r'+i} x={r.x} y={r.y} width={r.width} height={r.height} rx={r.rx||3.18}/>):[])];
                     return <svg aria-hidden="true" className="sheet-cut-guides" viewBox={`0 0 ${g.w} ${g.h}`} preserveAspectRatio="none"><g fill="none" stroke="white" strokeWidth="0.35">{lines}</g><g fill="none" stroke="#111827" strokeWidth="0.12">{lines}</g></svg>;
                 };
 
                 const renderCardContent = (item, side = printConfig.activeSide) => {
+                    const itemFormat=item._printFormat||printConfig.templateType;
                     const qrImg = qrCodeImages[item.id] || '';
                     const itemTemplate = item._printTemplate || null;
-                    const editingTemplate = itemTemplate && itemTemplate.id===printMixTemplateId;
+                    const editingTemplate = !item._printFormat && itemTemplate && itemTemplate.id===printMixTemplateId;
                     const otherLayout = itemTemplate ? (qrLayoutDrafts[itemTemplate.id] || itemTemplate.printQrLayout || qrDefaultLayout.current) : null;
                     const itemQrPosition = editingTemplate || !itemTemplate ? activeQrPosition : (otherLayout.position || qrDefaultLayout.current.position);
                     const itemQrSize = editingTemplate || !itemTemplate ? printConfig.qrSizePx : (otherLayout.size ?? qrDefaultLayout.current.size);
@@ -3485,15 +3530,15 @@ const resetTestInventory = async () => {
                     const alignX = printConfig.qrPosX === 'left' ? 'justify-start pl-2' : printConfig.qrPosX === 'right' ? 'justify-end pr-2' : 'justify-center';
 
                     const cardClass =
-                        printConfig.templateType === 'pvc-vertical' ? "card-pvc-vertical p-3 flex flex-col justify-between mx-auto" :
-                        printConfig.templateType === 'pvc-horizontal' ? "card-pvc-horizontal p-3 flex flex-col justify-between mx-auto" :
-                        printConfig.templateType === 'magnet-horizontal' ? "card-magnet-horizontal p-2 flex flex-col justify-between mx-auto" :
-                        printConfig.templateType === 'magnet-square' ? "card-magnet-square p-2 flex flex-col justify-between mx-auto" :
-                        plaqueFormat ? `card-${printConfig.templateType} p-4 flex flex-col justify-between mx-auto` :
+                        itemFormat === 'pvc-vertical' ? "card-pvc-vertical p-3 flex flex-col justify-between mx-auto" :
+                        itemFormat === 'pvc-horizontal' ? "card-pvc-horizontal p-3 flex flex-col justify-between mx-auto" :
+                        itemFormat === 'magnet-horizontal' ? "card-magnet-horizontal p-2 flex flex-col justify-between mx-auto" :
+                        itemFormat === 'magnet-square' ? "card-magnet-square p-2 flex flex-col justify-between mx-auto" :
+                        isPlaqueFormat(itemFormat) ? `card-${itemFormat} p-4 flex flex-col justify-between mx-auto` :
                         "card-poster-10x15 p-5 flex flex-col justify-between mx-auto";
 
                     const rawArtwork=artworkSourceFor(item,side);
-                    const adaptedArtwork=fitCurrent?fittedArtwork.values.get(rawArtwork):null;
+                    const adaptedArtwork=fitCurrent?fittedArtwork.values.get(artworkKeyFor(item,rawArtwork)):null;
                     const bgToUse=adaptedArtwork||rawArtwork;
 
                     return (
@@ -3522,9 +3567,9 @@ const resetTestInventory = async () => {
                                 <div className={itemQrPosition ? 'absolute inset-0 pointer-events-none' : `flex-1 flex ${alignY} ${alignX} my-1`}>
                                     <div
                                         onPointerDown={event => {
-                                            if (!qrMoveEnabled || !event.currentTarget.closest('.a4-sheet-preview')) return;
+                                            if (item._printFormat || !qrMoveEnabled || !event.currentTarget.closest('.a4-sheet-preview')) return;
                                             event.preventDefault();
-                                            const card = event.currentTarget.closest('.card-pvc-vertical, .card-pvc-horizontal, .card-poster-10x15, .card-magnet-horizontal, .card-magnet-square, .card-plaque-10x10, .card-plaque-12x12');
+                                            const card = event.currentTarget.closest('.card-pvc-vertical, .card-pvc-horizontal, .card-poster-10x15, .card-magnet-horizontal, .card-magnet-square, .card-plaque-8x8, .card-plaque-10x10, .card-plaque-12x12');
                                             if (!card) return;
                                             const rect = card.getBoundingClientRect();
                                             const elementRect = event.currentTarget.getBoundingClientRect();
@@ -3564,7 +3609,7 @@ const resetTestInventory = async () => {
                                 <span className="text-[7px] truncate max-w-[90px]">{item.businessAddress || 'TOCAQUI'}</span>
                             </div>}
                             {(printConfig.idPosition === 'back' ? side === 'back' : side === 'front') && printConfig.idPosition !== 'hidden' && (
-                                <StudioIdentifier value={cardNumber(item)} source={bgToUse} format={printConfig.templateType}
+                                <StudioIdentifier value={cardNumber(item)} source={bgToUse} format={itemFormat}
                                     position={printConfig.idPosition} theme={effectiveTheme} widthPct={effectiveArtworkWidth}
                                     bleedMm={effectiveArtworkBleed} fontClass={printConfig.idFontSize}/>
                             )}
@@ -3589,7 +3634,7 @@ const resetTestInventory = async () => {
                             </button>{selectedPosterKey&&<button type="button" aria-pressed={duplicatePoster} className="studio-paper-fit studio-duplicate-poster" onClick={()=>setDuplicatePosterKey(duplicatePoster?'':selectedPosterKey)}><i className="fa-solid fa-copy" aria-hidden="true"/> {duplicatePoster?'Quitar copia':'Duplicar letrero'}</button>}</div>
                         </div>
                         {!artworkReady&&<div role="status" className="no-print text-xs text-amber-300">{fitCurrent&&fittedArtwork.error?<>No se pudo adaptar la imagen. <button type="button" className="underline" onClick={()=>setArtworkRetry(v=>v+1)}>Reintentar</button></>:'Adaptando imagen al formato seleccionado…'}</div>}
-                        {singleSidePoster&&selectedItems.length>0&&<div className="studio-poster-count no-print" role="status"><strong>{selectedItems.length} TAG · {printItems.length} {printItems.length===1?'copia':'copias'} · {pages.length} {pages.length===1?'hoja':'hojas'}</strong>{duplicatePoster&&<span>Mismo identificador y QR en ambas piezas.</span>}</div>}
+                        {singleSidePoster&&selectedItems.length>0&&<div className="studio-poster-count no-print" role="status"><strong>{allPrintItems.length} TAG · {printItems.length+smallItems.length} {printItems.length+smallItems.length===1?'copia':'copias'} · {pages.length} {pages.length===1?'hoja':'hojas'}</strong>{duplicatePoster&&<span>Mismo identificador y QR en ambas piezas.</span>}</div>}
 
                         <div className="tq-print-controls grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
                             {/* Controls */}
@@ -3622,6 +3667,7 @@ const resetTestInventory = async () => {
                                                 {id:'pvc-horizontal',icon:'fa-address-card',title:'PVC horizontal',desc:'85.6×54 mm · 10/A4'},
                                                 {id:'pvc-vertical',icon:'fa-id-card',title:'PVC vertical',desc:'54×85.6 mm · 10/A4'},
                                                 {id:'10x15',icon:'fa-image',title:'Letrero 10 × 15',desc:'100×150 mm · 2/A4'},
+                                                {id:'plaque-8x8',icon:'fa-square',title:'Placa 8 × 8',desc:'80×80 mm · 6/A4'},
                                                 {id:'plaque-10x10',icon:'fa-square',title:'Placa 10 × 10',desc:'100×100 mm · 4/A4'},
                                                 {id:'plaque-12x12',icon:'fa-square',title:'Placa 12 × 12',desc:'120×120 mm · 2/A4'},
                                                 {id:'magnet-horizontal',icon:'fa-magnet',title:'Imán horizontal',desc:'60×40 mm · 18/A4'},
@@ -3675,7 +3721,7 @@ const resetTestInventory = async () => {
                                                             'pvc-horizontal':[1712,1080],
                                                             'pvc-vertical':[1080,1712],
                                                             '10x15':[1200,1800],
-                                                            'plaque-10x10':[1200,1200],'plaque-12x12':[1440,1440],
+                                                            'plaque-8x8':[960,960],'plaque-10x10':[1200,1200],'plaque-12x12':[1440,1440],
                                                             'magnet-horizontal':[1500,1000],
                                                             'magnet-square':[1200,1200]
                                                         }[printConfig.templateType] || [1712,1080];
@@ -3986,11 +4032,31 @@ const resetTestInventory = async () => {
                                     </div>
 
                                 </div></details>
-<label className="w-full max-w-[780px] flex items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/75 p-3 text-xs text-slate-200 no-print cursor-pointer">
-                                    <input type="checkbox" checked={showCutGuides} onChange={e=>setShowCutGuides(e.target.checked)} className="h-4 w-4 accent-cyan-500" />
-                                    <span><strong className="block text-white">Guías de corte</strong><span className="text-slate-400">{roundedPlaque?`Contorno de ${isLargePlaque?"120 × 120":"100 × 100"} mm con radio de 3,18 mm igual al PVC. Solo piezas impresas. Imprime al 100%.`:"Dibuja líneas por toda la hoja en los bordes de corte. Imprime al 100% y comprueba las medidas."}</span></span>
-                                </label>
-                                {plaqueFormat&&<div className="w-full max-w-[780px] rounded-xl border border-cyan-500/20 bg-slate-900/75 p-3 no-print text-xs" role="note"><strong className="block text-cyan-200">Distribución compacta · {itemsPerPage} placas por hoja</strong><span className="block text-slate-400 mt-1">{isLargePlaque?'Franja libre de 8,2 cm a la derecha de las placas.':'Franja libre de 9 cm en la parte inferior de la hoja.'} Se conserva para otros trabajos, sin líneas de corte atravesándola.</span></div>}
+<section className="w-full max-w-[780px] rounded-xl border border-slate-700 bg-slate-900/75 p-3 text-xs text-slate-200 no-print">
+                                    <strong className="block text-white">Guías de corte</strong>
+                                    <div className="flex flex-wrap gap-2 mt-2">
+                                    <button type="button" aria-pressed={straightGuides} onClick={()=>setStraightGuides(v=>!v)} className={`rounded-lg border px-4 py-2 ${straightGuides?'border-cyan-400 bg-cyan-500/20 text-white':'border-slate-700 text-slate-400'}`}>Rectas</button>
+                                    <button type="button" aria-pressed={curvedGuides} onClick={()=>setCurvedGuides(v=>!v)} className={`rounded-lg border px-4 py-2 ${curvedGuides?'border-cyan-400 bg-cyan-500/20 text-white':'border-slate-700 text-slate-400'}`}>Curvas</button>
+                                    <button type="button" aria-pressed={!showCutGuides} onClick={()=>{setStraightGuides(false);setCurvedGuides(false)}} className={`rounded-lg border px-4 py-2 ${!showCutGuides?'border-cyan-400 bg-cyan-500/20 text-white':'border-slate-700 text-slate-400'}`}>Sin guías</button>
+                                    </div>
+                                    <span className="block text-slate-400 mt-2">Activa una o ambas: rectas de esquina a esquina para cortes largos y curvas de radio 3,18 mm para rematar. Imprime al 100%.</span>
+                                </section>
+                                {plaqueFormat&&printConfig.templateType!=='plaque-8x8'&&<div className="w-full max-w-[780px] rounded-xl border border-cyan-500/20 bg-slate-900/75 p-3 no-print text-xs" role="note"><strong className="block text-cyan-200">Distribución compacta · {itemsPerPage} placas por hoja</strong><span className="block text-slate-400 mt-1">{isLargePlaque?'Franja libre de 8,2 cm a la derecha de las placas.':'Franja libre de 9 cm en la parte inferior de la hoja.'} Se conserva libre salvo que selecciones placas complementarias.</span></div>}
+                                {smallEnabled&&<details className="tq-fold w-full max-w-[780px] rounded-xl border border-cyan-500/30 bg-slate-900/75 p-3 no-print">
+                                    <summary>Aprovechar franja inferior</summary>
+                                    <div className="space-y-3 text-xs mt-2 text-slate-300">
+                                        <p>Hasta 2 placas de 8 × 8 por cada hoja de 10 × 10. Con seis piezas utilizas el 84,7% de la A4. No se crean ni reutilizan TAG automáticamente.</p>
+                                        <p className="font-semibold text-white">1. Diseño de las placas pequeñas</p>
+                                        <div className="max-h-36 overflow-y-auto space-y-1">{smallDesigns.map(t=><button type="button" key={t.id} aria-pressed={smallTemplate===t.id} onClick={()=>{setSmallTemplate(t.id);setSmallIds([])}} className={`block w-full p-2 text-left rounded-lg border ${smallTemplate===t.id?'border-cyan-400 bg-cyan-500/15':'border-slate-700'}`}>{t.name}</button>)}</div>
+                                        {!smallDesigns.length&&<p>Crea una plantilla 8 × 8 o 10 × 10 en Biblioteca.</p>}
+                                        <p className="font-semibold text-white">2. Lote emitido de 8 × 8</p>
+                                        <div className="max-h-36 overflow-y-auto space-y-1">{smallLots.map(b=><button type="button" key={b.id} aria-pressed={smallBatch===b.id} onClick={()=>{setSmallBatch(b.id);setSmallIds([])}} className={`block w-full p-2 text-left rounded-lg border ${smallBatch===b.id?'border-cyan-400 bg-cyan-500/15':'border-slate-700'}`}>{b.name} · {b.total} TAG</button>)}</div>
+                                        {!smallLots.length&&<button type="button" onClick={()=>{setBatchFormatRequest('plaque-8x8');setAdminTab('batch')}} className="rounded-lg border border-cyan-500/40 p-2 text-cyan-200">Crear lote 8 × 8</button>}
+                                        <p className="font-semibold text-white">3. Seleccionar TAG · {smallItems.length}/{smallCapacity}</p>
+                                        <div className="max-h-40 overflow-y-auto space-y-1">{smallCards.map(q=><button type="button" key={q.id} aria-pressed={smallIds.includes(q.id)} disabled={!smallTemplate||(!smallIds.includes(q.id)&&smallIds.length>=smallCapacity)} onClick={()=>setSmallIds(prev=>prev.includes(q.id)?prev.filter(id=>id!==q.id):prev.length<smallCapacity?[...prev,q.id]:prev)} className={`block w-full p-2 text-left rounded-lg border disabled:opacity-40 ${smallIds.includes(q.id)?'border-cyan-400 bg-cyan-500/15':'border-slate-700'}`}>TAG {cardNumber(q)} · {q.trackingCode}</button>)}</div>
+                                        {smallItems.length>0&&<button type="button" onClick={()=>setSmallIds([])} className="text-cyan-200 underline">Quitar placas complementarias</button>}
+                                    </div>
+                                </details>}
                                 <div className="studio-paper-toolbar no-print">
                                     <div className="studio-paper-scale"><span>Vista previa</span><strong>{effectiveZoom}%</strong><button type="button" aria-pressed={fitPreview} className="studio-paper-fit" onClick={()=>setFitPreview(true)}>Ajustar a pantalla</button></div>
                                     <input aria-label="Escala de previsualización" type="range" min="10" max="85" step="1" value={effectiveZoom} onChange={e=>{setFitPreview(false);setPreviewZoom(Number(e.target.value))}} className="accent-blue-500"/>
@@ -4015,7 +4081,8 @@ const resetTestInventory = async () => {
                                         }>
                                             {pageItems.map(item => renderCardContent(item, printConfig.activeSide))}
                                         </div>
-                                        {renderCutGuides(pageItems.length)}
+                                        {smallItems.slice(pageIdx*2,pageIdx*2+2).map((item,i)=><div key={item.id} className="studio-supplemental" style={{left:(23+84*i)+'mm',top:'210mm'}}>{renderCardContent(item,'front')}</div>)}
+                                        {renderCutGuides(pageItems.length,smallItems.slice(pageIdx*2,pageIdx*2+2).length)}
                                     </div>
                                 ))}
                                 </div>
@@ -4032,7 +4099,8 @@ const resetTestInventory = async () => {
                                     <div className={printConfig.templateType === '10x15' ? 'print-grid-posters' : printConfig.templateType === 'pvc-horizontal' ? 'print-grid-pvc-horizontal' : printConfig.templateType === 'magnet-horizontal' ? 'print-grid-magnet-horizontal' : printConfig.templateType === 'magnet-square' ? 'print-grid-magnet-square' : plaqueFormat ? `print-grid-${printConfig.templateType}` : 'print-grid-pvc-vertical'}>
                                         {pageItems.map(item => renderCardContent(item, printConfig.activeSide))}
                                     </div>
-                                    {renderCutGuides(pageItems.length)}
+                                    {smallItems.slice(pageIdx*2,pageIdx*2+2).map((item,i)=><div key={item.id} className="studio-supplemental" style={{left:(23+84*i)+'mm',top:'210mm'}}>{renderCardContent(item,'front')}</div>)}
+                                        {renderCutGuides(pageItems.length,smallItems.slice(pageIdx*2,pageIdx*2+2).length)}
                                 </div>
                             ))}
                         </div>

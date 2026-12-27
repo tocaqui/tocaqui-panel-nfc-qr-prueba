@@ -467,3 +467,57 @@ test('compact plaque preview and printed contours coincide, preserve reusable st
  for(const r of await match(sheets.first()))assert.ok(Math.abs(r.x-r.gx)<0.6&&r.gx+r.gw===128,JSON.stringify(r));
  assert.equal(await preview.getByText(/Franja libre de 8,2 cm/).count(),1);
 });
+
+test('cut guides can combine exact straight cuts and rounded contours independently',async t=>{
+ const four=Array.from({length:4},(_,i)=>({...cards[0],id:'TAG-GUIDE'+i,trackingCode:'TAG-GUIDE'+i,serialNumber:i+1}));
+ const {page,nav}=await fixture(t,390,'dark',false,false,0,four);
+ await nav('Estudio Impresión A4');
+ await page.getByRole('button',{name:/Placa 10 × 10/}).click();await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ const preview=page.locator('#studio-print-preview'),sheet=preview.locator('.a4-sheet-preview').first();
+ const straight=preview.getByRole('button',{name:'Rectas',exact:true}),curved=preview.getByRole('button',{name:'Curvas',exact:true});
+ await straight.click(); assert.equal(await straight.getAttribute('aria-pressed'),'true');
+ assert.equal(await sheet.locator('.sheet-cut-guides rect').count(),8);
+ assert.equal(await sheet.locator('.sheet-cut-guides line').count(),16);
+ await curved.click();assert.equal(await sheet.locator('.sheet-cut-guides rect').count(),0);
+ assert.equal(await sheet.locator('.sheet-cut-guides line').count(),16);
+ const line=await sheet.locator('.sheet-cut-guides line').first().evaluate(e=>[...['x1','y1','x2','y2'].map(k=>Number(e.getAttribute(k)))]);
+ assert.deepEqual(line,[4,5,4,207]);
+ await page.emulateMedia({media:'print'});
+ assert.equal(await page.locator('#print-area-wrapper .sheet-cut-guides line').count(),16);
+ await page.emulateMedia({media:'screen'});await straight.click();
+ assert.equal(await sheet.locator('.sheet-cut-guides').count(),0);
+});
+
+test('mixed A4 adds two selected 8 cm TAGs without resizing or duplicating the four 10 cm TAGs',async t=>{
+ const big=Array.from({length:4},(_,i)=>({...cards[0],id:'TAG-BIG'+i,trackingCode:'TAG-BIG'+i,serialNumber:i+1,batchId:'big',productType:'plaque-10x10'}));
+ const small=Array.from({length:3},(_,i)=>({...cards[0],id:'TAG-SMALL'+i,trackingCode:'TAG-SMALL'+i,serialNumber:11+i,batchId:'small',batchName:'Lote 8 cm',productType:'plaque-8x8'}));
+ const {page,nav,actions,payloads}=await fixture(t,390,'dark',false,true,0,[...big,...small],[{id:'design8',name:'Diseño 8 cm',category:'plaque-8x8'}]);
+ await nav('Estudio Impresión A4');
+ await page.getByRole('button',{name:/Placa 10 × 10/}).click();await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ const preview=page.locator('#studio-print-preview'),sheet=preview.locator('.a4-sheet-preview').first();
+ await preview.getByText('Aprovechar franja inferior',{exact:true}).click();
+ await preview.getByRole('button',{name:'Diseño 8 cm',exact:true}).click();
+ await preview.getByRole('button',{name:/Lote 8 cm/}).click();
+ await preview.getByRole('button',{name:/TAG 11|11 ·|TAG-SMALL0/}).first().click();
+ await preview.getByRole('button',{name:/TAG 12|12 ·|TAG-SMALL1/}).first().click();
+ assert.equal(await sheet.locator('.card-plaque-10x10').count(),4);
+ assert.equal(await sheet.locator('.card-plaque-8x8').count(),2);
+ assert.equal(await sheet.locator('.sheet-cut-guides rect').count(),12);
+ await page.emulateMedia({media:'print'});
+ const physical=await page.locator('#print-area-wrapper .print-page-a4').first().evaluate(e=>{const b=e.getBoundingClientRect();return [...e.querySelectorAll('.card-plaque-8x8')].map(c=>{const r=c.getBoundingClientRect();return [(r.x-b.x)*25.4/96,(r.y-b.y)*25.4/96,r.width*25.4/96,r.height*25.4/96]})});
+ assert.equal(physical.length,2);for(const [x,y,w,h] of physical){assert.ok(x>=4&&x+w<=206&&y>=209&&y+h<=293&&Math.abs(w-80)<.2&&Math.abs(h-80)<.2,JSON.stringify(physical));}
+ assert.ok(physical[0][0]+80<physical[1][0]);
+ assert.ok(!actions.includes('markCardsExposed'));
+ const pdf=await page.pdf({...(process.env.STUDIO_SCREENSHOTS?{path:process.env.STUDIO_SCREENSHOTS+'/plaque-mixed.pdf'}:{}),preferCSSPageSize:true,printBackground:true});
+ assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1);
+ await page.emulateMedia({media:'screen'});
+ await page.evaluate(()=>{window.print=()=>{window.__printed=true}});
+ await page.getByRole('button',{name:/Imprimir ANVERSO/}).click();await page.waitForFunction(()=>window.__printed===true);
+ assert.deepEqual(payloads.filter(p=>p.action==='markCardsExposed').map(p=>p.cardIds),[[...big.map(q=>q.id),small[0].id,small[1].id].sort()]);
+ await page.getByRole('button',{name:/Placa 8 × 8/}).click();
+ await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ assert.equal(await preview.locator('.a4-sheet-preview .card-plaque-8x8').count(),3);
+ assert.equal(await preview.locator('.a4-sheet-preview .card-plaque-10x10').count(),0);
+ const measured=await sheet.evaluate(e=>{const b=e.getBoundingClientRect(),r=e.querySelector('.card-plaque-8x8').getBoundingClientRect();return [(r.x-b.x)/b.width*210,(r.y-b.y)/b.height*297,r.width/b.width*210,r.height/b.height*297]});
+ for(const [i,v] of [23,24.5,80,80].entries())assert.ok(Math.abs(measured[i]-v)<.6,JSON.stringify(measured));
+});
