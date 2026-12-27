@@ -305,6 +305,8 @@ main.tocaqui-app-main{padding:20px clamp(14px,2.7vw,36px) 42px!important;overflo
 .tq-library-search>svg{position:absolute;left:12px;pointer-events:none}
 .studio-module .tq-library-search .glass-input{width:100%;padding:10px 42px 10px 38px;font-size:15px;min-height:44px}
 .tq-library-search button{position:absolute;right:5px;display:grid;place-items:center;width:35px;height:35px;color:var(--studio-sub);background:none;border:0;font-size:14px}
+.tq-library-theme-caption{display:flex;justify-content:space-between;gap:8px;color:var(--studio-text);font-size:11px;font-weight:800;padding:2px 1px 0}
+.tq-library-theme-caption span{color:var(--studio-sub);font-weight:500}
 .tq-library-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px}
 .tq-library-groups button{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:5px;padding:9px 10px;min-height:42px;border:1px solid var(--studio-line);border-radius:9px;background:var(--studio-raised);color:var(--studio-sub);font-size:11px;font-weight:700;line-height:1.2;text-align:left}
 .tq-library-groups button span{overflow-wrap:anywhere}
@@ -365,7 +367,7 @@ html[data-tq-theme=light] .tq-library-detail-actions .tq-library-delete{color:#a
  .tq-library-create{font-size:11px;min-height:40px;padding:7px 9px;white-space:normal;max-width:116px}
  .tq-library-filters{padding:9px;gap:8px}
  .tq-library-groups{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
- .tq-library-groups button{padding:7px 6px;min-height:38px;font-size:10px}
+ .tq-library-groups button{padding:8px 7px;min-height:44px;font-size:11px}
  .tq-library-groups button b{min-width:16px;font-size:9px;padding:3px}
  .tq-library-selects{grid-template-columns:repeat(2,minmax(0,1fr))}
  .tq-library-selects .tq-select-trigger{font-size:11px!important;min-height:39px!important;padding:6px 7px!important}

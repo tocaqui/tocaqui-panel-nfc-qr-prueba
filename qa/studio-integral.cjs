@@ -697,12 +697,13 @@ test('template library browses bounded visual pages, format folders and inferred
  if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/library-390.png',fullPage:true});
  await page.getByRole('button',{name:'Página siguiente',exact:true}).first().click();
  assert.match(await rows.first().innerText(),/Modelo 26/);
- await page.getByRole('group',{name:'Formatos de plantilla'}).getByRole('button',{name:/Placas/}).click();
+ await page.getByRole('button',{name:'Medida o formato'}).click();
+ await page.getByRole('dialog',{name:'Medida o formato'}).getByRole('button',{name:/^Placas ·/}).click();
  assert.equal(await rows.count(),6);assert.ok(await rows.evaluateAll(es=>es.every(e=>e.innerText.includes('Placa'))));
- await page.getByRole('button',{name:'Formato exacto'}).click();
- const f=page.getByRole('dialog',{name:'Formato exacto'});await f.getByRole('button',{name:/Placa 10 × 10/}).click();
+ await page.getByRole('group',{name:'Temas de diseño'}).getByRole('button',{name:/Presentación/}).click();
  assert.equal(await rows.count(),4);
- await page.getByRole('button',{name:'Tema del diseño'}).click();await page.getByRole('dialog',{name:'Tema del diseño'}).getByRole('button',{name:/Presentación/}).click();
+ await page.getByRole('button',{name:'Medida o formato'}).click();
+ await page.getByRole('dialog',{name:'Medida o formato'}).getByRole('button',{name:/Placa 10 × 10/}).click();
  assert.equal(await rows.count(),4);
  await page.getByRole('textbox',{name:'Buscar plantillas'}).fill('10 x 10 presentacion');
  assert.equal(await rows.count(),4);
@@ -712,4 +713,27 @@ test('template library browses bounded visual pages, format folders and inferred
  const preview=page.getByRole('dialog',{name:/Vista previa de Wi-Fi/});await preview.getByText('Anverso',{exact:true}).waitFor();assert.equal(await preview.getByText('Reverso',{exact:true}).count(),0);
  await preview.getByRole('button',{name:'Duplicar',exact:true}).click();const editor=page.getByRole('dialog',{name:'Nueva plantilla'});await editor.getByPlaceholder(/Nombre de la Plantilla/).waitFor();assert.match(await editor.getByPlaceholder(/Nombre de la Plantilla/).inputValue(),/^Copia de/);await editor.getByRole('button',{name:'Cerrar'}).click();
  assert.equal(await rows.count(),4);assert.ok(!payloads.some(p=>['saveOne','delete','patchCard','markCardsExposed'].includes(p.action)));
+});
+
+test('choosing a theme clears the old format and shows designs of all sizes, then supports narrowing',async t=>{
+ const mixed=[
+ {id:'menu1',category:'10x15',name:'Menú principal'},
+ {id:'menu2',category:'plaque-10x10',name:'Menús QR'},
+ {id:'menu3',category:'plaque-12x12',name:'Carta digital'},
+ {id:'reviews1',category:'10x15',name:'Google Reseñas vertical'},
+ {id:'reviews2',category:'plaque-10x10',name:'Opiniones de clientes'}];
+ const {page,nav,payloads}=await fixture(t,390,'dark',false,false,0,cards,mixed);
+ await nav('Biblioteca Plantillas');
+ const theme=page.getByRole('group',{name:'Temas de diseño'});
+ const rows=page.locator('.tq-library-row');
+ await theme.getByRole('button',{name:/Menús/}).click({timeout:2500});
+ assert.equal(await rows.count(),3);
+ await page.getByRole('button',{name:'Medida o formato'}).click();
+ await page.getByRole('dialog',{name:'Medida o formato'}).getByRole('button',{name:/Placa 10 × 10/}).click();
+ assert.equal(await rows.count(),1);assert.match(await rows.first().innerText(),/Menús QR/);
+ await theme.getByRole('button',{name:/Reseñas/}).click();
+ assert.equal(await rows.count(),2);
+ assert.match(await rows.allTextContents().then(x=>x.join(' ')),/10 × 15/);
+ assert.match(await rows.allTextContents().then(x=>x.join(' ')),/10 × 10/);
+ assert.ok(!payloads.some(p=>['saveOne','delete','patchCard','markCardsExposed'].includes(p.action)));
 });

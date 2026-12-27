@@ -2802,13 +2802,16 @@ const resetTestInventory = async () => {
                 const library=window.TocaquiTemplateLibrary;
                 const visibleTemplates=library.matchTemplates(templates,{group:templateGroup,format:templateCategory,theme:templateTheme,search:templateSearch,order:templateOrder,savedId:templateLastSavedId});
                 const pageInfo=library.pageOf(visibleTemplates,templatePage,window.innerWidth<=680?6:8);
-                const groups=library.GROUPS.filter(([key])=>key==='all'||key!=='other'||templates.some(t=>library.groupFor(t)==='other'));
-                const groupCount=key=>key==='all'?templates.length:templates.filter(t=>library.groupFor(t)===key).length;
-                const groupTemplates=templates.filter(t=>templateGroup==='all'||library.groupFor(t)===templateGroup);
-                const themeOptions=[['all','Todos los temas'],...library.THEMES.map(([key,label])=>[key,label+' · '+groupTemplates.filter(t=>library.themeFor(t)===key).length]).filter(([key])=>groupTemplates.some(t=>library.themeFor(t)===key))];
-                const formatOptions=[['all','Todos los formatos'],...Object.entries(library.FORMATS).filter(([id,f])=>f.group===templateGroup).map(([id,f])=>[id,f.label+' · '+templates.filter(t=>t.category===id).length])];
+                // Themes span all physical formats. Narrow by size only after choosing a theme.
+                const themeCount=key=>key==='all'?templates.length:templates.filter(t=>library.themeFor(t)===key).length;
+                const themes=[['all','Todos'],...library.THEMES.map(([key,label])=>[key,label])].filter(([key])=>key==='all'||themeCount(key)>0||key===templateTheme);
+                const themeTemplates=templates.filter(t=>templateTheme==='all'||library.themeFor(t)===templateTheme);
+                const groupCount=key=>themeTemplates.filter(t=>library.groupFor(t)===key).length;
+                const formatOptions=[['all','Todas las medidas'],...library.GROUPS.filter(([key])=>key!=='all'&&groupCount(key)>0).map(([key,label])=>['group:'+key,label+' · '+groupCount(key)]),...Object.entries(library.FORMATS).filter(([id])=>themeTemplates.some(t=>t.category===id)).map(([id,f])=>['format:'+id,f.label+' · '+themeTemplates.filter(t=>t.category===id).length])];
+                const formatValue=templateCategory!=='all'?'format:'+templateCategory:templateGroup!=='all'?'group:'+templateGroup:'all';
                 const resetFilters=()=>{setTemplateGroup('all');setTemplateCategory('all');setTemplateTheme('all');setTemplateSearch('');setTemplatePage(1);};
-                const chooseGroup=key=>{setTemplateGroup(key);setTemplateCategory('all');setTemplateTheme('all');setTemplatePage(1)};
+                const chooseTheme=key=>{setTemplateTheme(key);setTemplateGroup('all');setTemplateCategory('all');setTemplateSearch('');setTemplatePage(1)};
+                const chooseFormat=value=>{setTemplateGroup(value.startsWith('group:')?value.slice(6):'all');setTemplateCategory(value.startsWith('format:')?value.slice(7):'all');setTemplatePage(1)};
                 const goPage=value=>{setTemplatePage(value);requestAnimationFrame(()=>document.getElementById('tq-library-results')?.scrollIntoView({block:'start',behavior:'auto'}))};
                 const pager=(bottom=false)=>pageInfo.pages>1&&<nav className={'tq-library-pager'+(bottom?' tq-library-pager-bottom':'')} aria-label={bottom?'Páginas de plantillas al final':'Páginas de plantillas'}>
                     <button type="button" aria-label="Página anterior" disabled={pageInfo.page===1} onClick={()=>goPage(pageInfo.page-1)}><i className="fa-solid fa-chevron-left" aria-hidden="true"/></button>
@@ -2964,7 +2967,7 @@ const resetTestInventory = async () => {
                             <div className="tq-library-heading-copy">
                                 <p className="tq-library-eyebrow">ESTUDIO · DISEÑOS</p>
                                 <h1 className="font-bold text-white">Biblioteca de Plantillas Guardadas</h1>
-                                <p>Encuentra un diseño por imagen, formato o tema.</p>
+                                <p>Elige un tema y explora todos sus formatos.</p>
                             </div>
                             <button type="button" aria-label="Nueva Plantilla" onClick={createTemplate} className="tq-library-create"><WorkshopGlyph name="plus" size={17}/><span className="tq-library-new-long">Nueva plantilla</span><span className="tq-library-new-short">Nueva</span></button>
                         </header>
@@ -2974,18 +2977,18 @@ const resetTestInventory = async () => {
                                 <input className="glass-input" aria-label="Buscar plantillas" placeholder="Google, Wi-Fi, 10×10…" value={templateSearch} onChange={event=>{setTemplateSearch(event.target.value);setTemplatePage(1)}}/>
                                 {templateSearch&&<button type="button" aria-label="Limpiar búsqueda" onClick={()=>{setTemplateSearch('');setTemplatePage(1)}}><i className="fa-solid fa-xmark" aria-hidden="true"/></button>}
                             </div>
-                            <div className="tq-library-groups" role="group" aria-label="Formatos de plantilla">
-                                {groups.map(([key,label])=><button key={key} type="button" aria-pressed={templateGroup===key} onClick={()=>chooseGroup(key)}><span>{label}</span><b>{groupCount(key)}</b></button>)}
+                            <div className="tq-library-theme-caption">Explorar por tema <span>Todas las medidas</span></div>
+                            <div className="tq-library-groups" role="group" aria-label="Temas de diseño">
+                                {themes.map(([key,label])=><button key={key} type="button" aria-pressed={templateTheme===key} onClick={()=>chooseTheme(key)}><span>{label}</span><b>{themeCount(key)}</b></button>)}
                             </div>
                             <div className="tq-library-selects">
-                                {formatOptions.length>2&&<InternalSelect label="Formato exacto" value={templateCategory} onChange={value=>{setTemplateCategory(value);setTemplatePage(1)}} options={formatOptions}/>}
-                                <InternalSelect label="Tema del diseño" value={templateTheme} onChange={value=>{setTemplateTheme(value);setTemplatePage(1)}} options={themeOptions}/>
+                                <InternalSelect label="Medida o formato" value={formatValue} onChange={chooseFormat} options={formatOptions}/>
                                 <InternalSelect label="Orden de diseños" value={templateOrder} onChange={value=>{setTemplateOrder(value);setTemplatePage(1)}} options={[["recent","Más recientes"],["name","Nombre A–Z"]]}/>
                             </div>
                         </section>
                         <section className="tq-library-results" id="tq-library-results" aria-label="Diseños guardados">
                             <div className="tq-library-results-head">
-                                <div><h2>{library.GROUPS.find(g=>g[0]===templateGroup)?.[1]||'Diseños'}</h2>
+                                <div><h2>{templateTheme==='all'?'Todos los diseños':library.THEMES.find(g=>g[0]===templateTheme)?.[1]||'Diseños'}</h2>
                                 <p aria-live="polite">{pageInfo.total?('Mostrando '+pageInfo.start+'–'+pageInfo.end+' de '+pageInfo.total+' diseños'):'0 diseños'}{hasFilters?' · filtrados':''}</p></div>
                                 {pager()}
                                 {hasFilters&&<button className="tq-library-clear" type="button" onClick={resetFilters}>Limpiar filtros</button>}

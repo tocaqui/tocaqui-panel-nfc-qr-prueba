@@ -14,11 +14,11 @@
   ['all','Todas','grid'],['pvc','Tarjetas PVC','card'],['signs','Letreros','sign'],['plaques','Placas','square'],['magnets','Imanes','magnet'],['other','Otros','folder']
  ]);
  const THEMES=Object.freeze([
-  ['reviews','Reseñas / Google',/\b(google|resen[a-z]*|review[a-z]*|opini[oó]n|valoracion[a-z]*)\b/],
-  ['catalog','Carta / Catálogo',/\b(catalogo[a-z]*|carta|menu|sushi|restaurante|gastronomi[a-z]*|comida)\b/],
+  ['reviews','Google / Reseñas',/\b(google|resen[a-z]*|review[a-z]*|opinion(?:es)?|valoracion[a-z]*|calificacion[a-z]*)\b/],
+  ['catalog','Menús / Catálogos',/\b(catalogo[a-z]*|cartas?|menus?|sushi|restaurantes?|gastronomi[a-z]*|comidas?|burgers?|hamburguesas?)\b/],
   ['profile','Presentación / Contacto',/\b(tarjeta personal|presentacion|contacto|identidad|vcard|perfil|profesional[a-z]*)\b/],
   ['reservations','Agenda / Reservas',/\b(agenda[a-z]*|cita[a-z]*|reserva[a-z]*|barber[a-z]*|estetica|peluquer[a-z]*)\b/],
-  ['social','Redes sociales',/\b(instagram|facebook|tiktok|whatsapp|youtube|social[a-z]*|segu[ií]r)\b/],
+  ['social','Redes sociales',/\b(insta(?:gram)?[0-9]*|facebook[0-9]*|tiktok[0-9]*|whatsapp[0-9]*|youtube[0-9]*|social[a-z]*|segu[ií]r)\b/],
   ['wifi','Wi-Fi',/\b(wifi|wi fi|internet|red invitados)\b/],
   ['payment','Pagos',/\b(pago[a-z]*|paga|cobro[a-z]*|propina[a-z]*|mercado pago|transferencia[a-z]*)\b/],
   ['loyalty','Fidelización',/\b(loyalty|fidelizacion|puntos|sellos|beneficio[a-z]*)\b/],
@@ -36,7 +36,7 @@
    if(group!=='all'&&groupFor(t)!==group)return false;
    if(format!=='all'&&t.category!==format)return false;
    if(theme!=='all'&&themeFor(t)!==theme)return false;
-   const f=formatFor(t),haystack=normalize([t.name,t.category,f.label,f.search,themeLabel(t)].join(' '));
+   const f=formatFor(t),haystack=normalize([t.name,t.category,f.label,f.search,themeLabel(t),themeFor(t)==='catalog'?'menu menus carta cartas catalogo catalogos':''].join(' '));
    return tokens.every(x=>haystack.includes(x));
   }).sort((a,b)=>order==='name'?String(a.item.name||'').localeCompare(String(b.item.name||''),'es',{sensitivity:'base',numeric:true})||a.index-b.index:
    Number(b.item.id===savedId)-Number(a.item.id===savedId)||stamp(b.item)-stamp(a.item)||a.index-b.index).map(x=>x.item);
