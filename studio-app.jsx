@@ -447,7 +447,7 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
             const activityInfo = event => {
                 const description=String(event?.description||event?.type||'Evento');
                 const urlChange=description.match(/^Cambio de URL:\s*(.*?)\s+→\s+(.*)$/s);
-                const labels={wifi_guest:'Wi-Fi de invitados',payment:'Enlace de pago',google_review:'Google Reseñas',review_gate:'Experiencia + reseña',custom_url:'Enlace personalizado',whatsapp:'WhatsApp',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube'};
+                const labels={wifi_guest:'Wi-Fi de invitados',transfer:'Transferencia bancaria',payment:'Enlace de pago',google_review:'Google Reseñas',review_gate:'Experiencia + reseña',custom_url:'Enlace personalizado',whatsapp:'WhatsApp',instagram:'Instagram',facebook:'Facebook',tiktok:'TikTok',youtube:'YouTube'};
                 const kind=String(event?.type||'').toLowerCase();
                 if(urlChange||kind==='update') return {title:'Cambio de destino',subtitle:'Enlace actualizado',type:'update',description,urlChange};
                 if(kind==='activation') {const code=description.match(/(?:función|·)\s+([a-z_]+)$/i)?.[1];return {title:'Tarjeta activada',subtitle:labels[code]||'Activación registrada',type:'activation',description};}
@@ -461,6 +461,17 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
                 <label className="flex items-start gap-2 text-xs leading-relaxed"><input type="checkbox" checked={value.confirmed} onChange={e=>onChange({...value,confirmed:e.target.checked})}/><span>Es una red de invitados destinada al público. Cualquiera que escanee la tarjeta podrá conocer el acceso. No usar la red interna del negocio.</span></label>
                 <p className="text-[11px] leading-relaxed">El TAG dinámico abre una página de acceso (requiere internet). Desde ahí se obtiene también el QR para conexión directa, que se imprime aparte y no cambia si editas el TAG.</p>
             </div>;
+            const TransferFields=({value,onChange,businessLocked})=>{
+                const set=(key,val)=>onChange({...value,[key]:val,confirmed:false});
+                return <div className="space-y-3" aria-label="Configurar transferencia bancaria">
+                    {[[ 'business','Negocio','text',120],[ 'holder','Titular de la cuenta','text',120],[ 'rut','RUT del titular','text',14],[ 'bank','Banco','text',60]].map(([key,label,type,max])=><label key={key} className="block text-xs font-semibold">{label}<input aria-label={label} type={type} maxLength={max} readOnly={key==='business'&&businessLocked} className="glass-input w-full px-3 py-3 rounded-xl text-sm mt-1" autoComplete="off" value={value[key]||''} onChange={e=>set(key,e.target.value)}/></label>)}
+                    <div className="space-y-2"><span className="text-xs font-semibold">Tipo de cuenta</span><div className="grid grid-cols-2 gap-2">{window.TocaquiDestinations.accountTypes.map(type=><button type="button" key={type} aria-pressed={value.accountType===type} onClick={()=>set('accountType',type)} className={'rounded-xl px-3 py-3 text-xs border '+(value.accountType===type?'border-blue-400 bg-blue-500/15 font-bold':'border-slate-500')}>{type}</button>)}</div></div>
+                    <label className="block text-xs font-semibold">Número de cuenta<input aria-label="Número de cuenta" inputMode="numeric" maxLength={24} autoComplete="off" className="glass-input w-full px-3 py-3 rounded-xl text-sm mt-1" value={value.account||''} onChange={e=>set('account',e.target.value)}/></label>
+                    <label className="block text-xs font-semibold">Correo para comprobantes (opcional)<input aria-label="Correo para comprobantes (opcional)" type="email" maxLength={120} autoComplete="off" className="glass-input w-full px-3 py-3 rounded-xl text-sm mt-1" value={value.email||''} onChange={e=>set('email',e.target.value)}/></label>
+                    <label className="flex items-start gap-2 text-xs leading-relaxed"><input type="checkbox" checked={value.confirmed} onChange={e=>onChange({...value,confirmed:e.target.checked})}/><span>Confirmo que los datos corresponden al negocio y pueden mostrarse públicamente.</span></label>
+                    <p role="status" className="text-[11px] leading-relaxed">{window.TocaquiDestinations.transferData(value)?'Formato correcto. Verifica la titularidad con el negocio.':'Completa los datos y el RUT válido antes de guardar.'}</p>
+                </div>
+            };
             const ActivityRows = ({entries,onSelect}) => <ul className="tq-activity-list">{entries.map(item=>{
                 const info=activityInfo(item.event);return <li key={item.card.id+':'+item.index}><button type="button" className="tq-activity-row" onClick={()=>onSelect(item)}>
                     <span className={'tq-activity-symbol tq-activity-'+info.type} aria-hidden="true"><WorkshopGlyph name={info.type==='activation'?'check':info.type==='assignment'?'user':'arrow'} size={17}/></span>
@@ -5083,13 +5094,14 @@ const resetTestInventory = async () => {
 
                 const draftKey='tocaqui_activation_draft_v1:'+qr.id;
                 const [draft] = useState(()=>{try{const d=JSON.parse(sessionStorage.getItem(draftKey)||'null');return d && d.expires>Date.now()?d:null;}catch{return null;}});
-                const inferType=()=>{if(qr.functionType!=='custom_url')return qr.functionType||'google_review';const extra=window.TocaquiDestinations.infer(qr.dynamicUrl);if(extra)return extra;try{const h=new URL(qr.dynamicUrl).hostname.toLowerCase();if(h==='wa.me'||h==='api.whatsapp.com')return 'whatsapp';if(h==='instagram.com'||h==='www.instagram.com')return 'instagram';if(['facebook.com','www.facebook.com','m.facebook.com','fb.com','www.fb.com'].includes(h))return 'facebook';if(['tiktok.com','www.tiktok.com','vm.tiktok.com'].includes(h))return 'tiktok';if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(h))return 'youtube';}catch{}return 'custom_url';};
+                const inferType=()=>{if(qr.functionType!=='custom_url')return qr.functionType||'google_review';if(window.TocaquiDestinations.parseTransferUrl(qr.dynamicUrl))return 'transfer';const extra=window.TocaquiDestinations.infer(qr.dynamicUrl);if(extra)return extra;try{const h=new URL(qr.dynamicUrl).hostname.toLowerCase();if(h==='wa.me'||h==='api.whatsapp.com')return 'whatsapp';if(h==='instagram.com'||h==='www.instagram.com')return 'instagram';if(['facebook.com','www.facebook.com','m.facebook.com','fb.com','www.fb.com'].includes(h))return 'facebook';if(['tiktok.com','www.tiktok.com','vm.tiktok.com'].includes(h))return 'tiktok';if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(h))return 'youtube';}catch{}return 'custom_url';};
                 const [searchQuery, setSearchQuery] = useState('');
                 const [selectedPlace, setSelectedPlace] = useState(activateModal.preselectedPlace || (draft ? draft.selectedPlace : (qr.businessName && qr.placeId ? { name: qr.businessName, address: qr.businessAddress || '', placeId: qr.placeId } : null)));
-                const [destinationType, setDestinationType] = useState(activateModal.preselectedDestinationType || draft?.destinationType || inferType());
+                const [destinationType, setDestinationType] = useState(activateModal.preselectedDestinationType || (window.TocaquiDestinations.parseTransferUrl(qr.dynamicUrl)?'transfer':draft?.destinationType||inferType()));
                 const presetType = ['google_review','review_gate'].includes(destinationType)?destinationType:'custom_url';
-                const [socialInput, setSocialInput] = useState(()=>window.TocaquiDestinations.parseWifiUrl(qr.dynamicUrl)?'':(draft?.socialInput ?? (qr.functionType==='custom_url'?qr.dynamicUrl:'') ?? ''));
+                const [socialInput, setSocialInput] = useState(()=>(window.TocaquiDestinations.parseWifiUrl(qr.dynamicUrl)||window.TocaquiDestinations.parseTransferUrl(qr.dynamicUrl))?'':(draft?.socialInput ?? (qr.functionType==='custom_url'?qr.dynamicUrl:'') ?? ''));
                 const [wifi,setWifi]=useState(()=>({...{ssid:'',password:'',security:'WPA'},...(window.TocaquiDestinations.parseWifiUrl(qr.dynamicUrl)||{}),confirmed:false}));
+                const [transfer,setTransfer]=useState(()=>({...{business:qr.businessName||'',holder:'',rut:'',bank:'',accountType:'',account:'',email:''},...(window.TocaquiDestinations.parseTransferUrl(qr.dynamicUrl)||{}),confirmed:false}));
                 const [assignedClient, setAssignedClient] = useState(draft?.assignedClient ?? qr.clientId ?? '');
                 const [clientPickerOpen,setClientPickerOpen]=useState(false);
                 const [clientPickerSearch,setClientPickerSearch]=useState('');
@@ -5098,9 +5110,9 @@ const resetTestInventory = async () => {
                     const term=clientPickerSearch.trim().toLowerCase();
                     return !term || [client.name,client.company,client.email,client.phone].some(v=>String(v||'').toLowerCase().includes(term));
                 }).slice(0,30);
-                const storeDraft=()=>{try{sessionStorage.setItem(draftKey,JSON.stringify({destinationType,socialInput:destinationType==='wifi_guest'?'':socialInput,assignedClient,selectedPlace,expires:Date.now()+24*60*60*1000}));}catch{}};
+                const storeDraft=()=>{try{sessionStorage.setItem(draftKey,JSON.stringify({destinationType,socialInput:['wifi_guest','transfer'].includes(destinationType)?'':socialInput,assignedClient,selectedPlace,expires:Date.now()+24*60*60*1000}));}catch{}};
                 useEffect(()=>{storeDraft();},[destinationType,socialInput,assignedClient,selectedPlace]);
-                const computedDestination=destinationType==='wifi_guest'?window.TocaquiDestinations.wifiUrl(wifi.ssid,wifi.password,wifi.security,wifi.confirmed):presetType==='custom_url'?makeSocialDestination(destinationType,socialInput):(selectedPlace?.placeId?'https://search.google.com/local/writereview?placeid='+encodeURIComponent(selectedPlace.placeId):'');
+                const computedDestination=destinationType==='transfer'?window.TocaquiDestinations.transferUrl(transfer,transfer.confirmed):destinationType==='wifi_guest'?window.TocaquiDestinations.wifiUrl(wifi.ssid,wifi.password,wifi.security,wifi.confirmed):presetType==='custom_url'?makeSocialDestination(destinationType,socialInput):(selectedPlace?.placeId?'https://search.google.com/local/writereview?placeid='+encodeURIComponent(selectedPlace.placeId):'');
 
                 const [placeSuggestions, setPlaceSuggestions] = useState([]);
                 const [placesLoading, setPlacesLoading] = useState(false);
@@ -5199,7 +5211,7 @@ const resetTestInventory = async () => {
                             history.push({
                                 timestamp: now,
                                 type: 'update',
-                                description: (destinationType==='wifi_guest'||window.TocaquiDestinations.parseWifiUrl(existingCard.dynamicUrl))?'Destino Wi-Fi de invitados actualizado':`Cambio de URL: ${existingCard.dynamicUrl || 'vacía'} → ${finalUrl}`
+                                description: (destinationType==='transfer'||window.TocaquiDestinations.parseTransferUrl(existingCard.dynamicUrl))?'Datos de transferencia actualizados':(destinationType==='wifi_guest'||window.TocaquiDestinations.parseWifiUrl(existingCard.dynamicUrl))?'Destino Wi-Fi de invitados actualizado':`Cambio de URL: ${existingCard.dynamicUrl || 'vacía'} → ${finalUrl}`
                             });
                         }
                         if (assignedClient && assignedClient !== existingCard.clientId) {
@@ -5220,7 +5232,7 @@ const resetTestInventory = async () => {
                             ...existingCard,
                             status: 'active',
                             clientId: assignedClient,
-                            businessName: selectedPlace ? selectedPlace.name : (existingCard.businessName || 'Negocio Asignado'),
+                            businessName: destinationType==='transfer'?window.TocaquiDestinations.transferData(transfer).business:selectedPlace ? selectedPlace.name : (existingCard.businessName || 'Negocio Asignado'),
                             businessAddress: selectedPlace ? selectedPlace.address : (existingCard.businessAddress || ''),
                             placeId: selectedPlace ? selectedPlace.placeId : (existingCard.placeId || null),
                             functionType: presetType,
@@ -5324,11 +5336,13 @@ const resetTestInventory = async () => {
                                             {id:'review_gate',icon:'fa-solid fa-star-half-stroke',name:'Experiencia + reseña'},
                                             {id:'wifi_guest',icon:'fa-solid fa-wifi',name:'Wi-Fi de invitados'},
                                             {id:'payment',icon:'fa-solid fa-credit-card',name:'Enlace de pago'},
+                                            {id:'transfer',icon:'fa-solid fa-credit-card',name:'Transferencia bancaria'},
                                             {id:'custom_url',icon:'fa-solid fa-link',name:'Otro enlace'}
-                                        ].map(option=><button key={option.id} type="button" data-activation-destination={option.id} aria-pressed={destinationType===option.id} onClick={()=>{setDestinationType(option.id);if(option.id!==destinationType){setSocialInput('');setWifi({ssid:'',password:'',security:'WPA',confirmed:false});}}} className="tq-activation-destination"><span className="tq-dest-brand" aria-hidden="true">{workshopBrandAssets[option.id]?<img src={workshopBrandAssets[option.id]} alt=""/>:(['wifi_guest','payment'].includes(option.id)?<i className={option.icon}/>:<WorkshopGlyph name={option.id==='review_gate'?'star':'link'}/>)}</span><span className="tq-dest-label">{option.name}</span><span className="tq-dest-check" aria-hidden="true">{destinationType===option.id?'✓':''}</span></button>)}
+                                        ].filter(option=>option.id!=='transfer'||!!window.TocaquiDestinations.parseTransferUrl(qr.dynamicUrl)).map(option=><button key={option.id} type="button" data-activation-destination={option.id} aria-pressed={destinationType===option.id} onClick={()=>{setDestinationType(option.id);if(option.id!==destinationType){setSocialInput('');setWifi({ssid:'',password:'',security:'WPA',confirmed:false});setTransfer({business:qr.businessName||'',holder:'',rut:'',bank:'',accountType:'',account:'',email:'',confirmed:false});}}} className="tq-activation-destination"><span className="tq-dest-brand" aria-hidden="true">{workshopBrandAssets[option.id]?<img src={workshopBrandAssets[option.id]} alt=""/>:(['wifi_guest','payment','transfer'].includes(option.id)?<i className={option.icon}/>:<WorkshopGlyph name={option.id==='review_gate'?'star':'link'}/>)}</span><span className="tq-dest-label">{option.name}</span><span className="tq-dest-check" aria-hidden="true">{destinationType===option.id?'✓':''}</span></button>)}
                                     </div>
                                     {destinationType==='wifi_guest'&&<WifiFields value={wifi} onChange={setWifi}/>}
-                                    {presetType==='custom_url'&&destinationType!=='wifi_guest'&&<div className="space-y-2">
+                                    {destinationType==='transfer'&&<TransferFields value={transfer} onChange={setTransfer} businessLocked={!!qr.businessName&&qr.status==='active'}/>}
+                                    {presetType==='custom_url'&&!['wifi_guest','transfer'].includes(destinationType)&&<div className="space-y-2">
                                         <label className="block text-xs font-semibold text-slate-300" htmlFor="social-destination">{destinationType==='whatsapp'?'Número de WhatsApp':destinationType==='instagram'?'Usuario o enlace de Instagram':destinationType==='tiktok'?'Usuario o enlace de TikTok':destinationType==='facebook'?'Enlace de Facebook':destinationType==='youtube'?'Enlace de YouTube':destinationType==='payment'?'Enlace de cobro Mercado Pago':'Enlace HTTPS'}</label>
                                         <input id="social-destination" type={destinationType==='whatsapp'?'tel':'text'} value={socialInput} onChange={e=>setSocialInput(e.target.value)} className="w-full glass-input px-3 py-3 rounded-xl text-sm" placeholder={destinationType==='whatsapp'?'+56 9 1234 5678':destinationType==='instagram'||destinationType==='tiktok'?'@tunegocio':'https://...'}/>
                                         {socialInput&&<p role="status" className={'text-[11px] '+(computedDestination?'text-emerald-300':'text-rose-300')}>{computedDestination?'Formato correcto · Comprueba que sea la cuenta indicada.':'Revisa el número, usuario o enlace.'}</p>}
@@ -5402,7 +5416,7 @@ const resetTestInventory = async () => {
                             </div>
                             <div className="tq-activation-footer">
                                 <div className="flex items-center justify-between gap-3">
-                                    <div className="hidden sm:block min-w-0"><div className="text-[10px] text-slate-500">Destino</div><div className="text-[10px] text-cyan-200 truncate max-w-[280px]">{computedDestination||'Completa los datos para activar'}</div></div>
+                                    <div className="hidden sm:block min-w-0"><div className="text-[10px] text-slate-500">Destino</div><div className="text-[10px] text-cyan-200 truncate max-w-[280px]">{destinationType==='transfer'?(computedDestination?'Datos bancarios configurados':'Completa los datos bancarios'):computedDestination||'Completa los datos para activar'}</div></div>
                                     <button onClick={handleConfirmActivation} disabled={activationSaving||!computedDestination} className="tq-activation-primary">
                                         {activationSaving?'Activando…':qr.status==='active'?'Guardar cambios':'Activar tarjeta'}
                                     </button>

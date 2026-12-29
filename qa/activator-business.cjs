@@ -399,3 +399,38 @@ test('NFC review uses one field for the expected URL and actual read, with no ex
  assert.equal(await read.getAttribute('placeholder'),fixtureUrl);
  if(process.env.ACTIVATOR_SCREENSHOTS)await page.screenshot({path:process.env.ACTIVATOR_SCREENSHOTS+'/nfc-single-field.png'});
 });
+
+test('Transferencia: formulario validado, cambio de negocio borra datos, guarda solo con doble lectura',async t=>{
+ const page=await fixture(t,390);
+ await page.evaluate(()=>{window.selectCard('TAG-FIXTURE01');window.setApiFixture(async p=>{if(p.action==='activateCard'){window.saved=p.card;return {card:{...p.card,activationReceipt:p.card._activationAttempt}}}return {ok:true}})});
+ await search(page,'Negocio ficticio');
+ await page.locator('#advancedActivation summary').click();
+ await page.locator('[data-dest="transfer"]').click({timeout:2000});
+ const fill=async()=>{
+   await page.locator('#transferHolder').fill('Empresa Demo SpA');await page.locator('#transferRut').fill('12.345.678-5');await page.locator('#transferBank').fill('BancoEstado');
+   await page.locator('#transferType').click();await page.locator('[data-choice="Cuenta corriente"]').click();
+   await page.locator('#transferAccount').fill('000123456789');await page.locator('#transferEmail').fill('demo@example.test');
+ };
+ await fill();
+ assert.equal(await page.evaluate(()=>window.makeDestination()),'');
+ await page.locator('#transferConfirmed').check();
+ assert.match(await page.evaluate(()=>window.makeDestination()),/^https:\/\/go.tocaqui.store\/transferencia\/#/);
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await page.locator('#transferAccount').fill('0001234567890');
+ assert.equal(await page.locator('#transferConfirmed').isChecked(),false);
+ await page.locator('#transferConfirmed').check();
+ await page.locator('#changeReviewBusiness').click();
+ await search(page,'Otro negocio');
+ if(!(await page.locator('#advancedActivation').evaluate(el=>el.open)))await page.locator('#advancedActivation summary').click();
+ await page.locator('[data-dest="transfer"]').click();
+ assert.equal(await page.locator('#transferAccount').inputValue(),'');
+ await fill();await page.locator('#transferConfirmed').check();
+ assert.equal(await page.evaluate(()=>window.saved),undefined);
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await verifyBoth(page);
+ await page.locator('#activateBtn').click();await page.waitForFunction(()=>!!window.saved);
+ const saved=await page.evaluate(()=>window.saved);
+ assert.equal(saved.trackingCode,'TAG-FIXTURE01');assert.equal(saved.functionType,'custom_url');assert.equal(saved.destinationType,'transfer');assert.match(saved.dynamicUrl,/^https:\/\/go.tocaqui.store\/transferencia\/#/);
+ assert.equal(require('../destinations.js').parseTransferUrl(saved.dynamicUrl).business,'Otro negocio');
+ assert.equal(require('../destinations.js').parseTransferUrl(saved.dynamicUrl).account,'000123456789');
+});
