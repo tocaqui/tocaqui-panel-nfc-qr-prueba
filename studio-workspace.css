@@ -486,3 +486,80 @@ html[data-tq-theme=light] .tq-library-detail-actions .tq-library-delete{color:#a
  @media(max-width:420px){.studio-header-brand .tq-original-logo{width:104px!important;max-width:104px!important;min-width:0!important}}
  @media(max-width:350px){.studio-header-brand .tq-original-logo{width:88px!important;max-width:88px!important;min-width:0!important}}
 }
+
+/* A true mobile workflow: navigation changes visibility, never the selected
+   items, print dimensions or the independent printable snapshot. */
+.studio-mobile-print-stepper,.studio-mobile-print-footer,.studio-mobile-stage-intro,.studio-mobile-selection-intro{display:none}
+@media screen and (max-width:767px){
+ .studio-module[data-studio-module=print] .studio-print-workflow{min-width:0;width:100%;max-width:100%;padding-bottom:12px}
+ .studio-module[data-studio-module=print] .studio-print-workflow>*+*{margin-top:12px!important}
+ .studio-print-workflow .studio-print-actions{display:none!important}
+ .studio-print-workflow .studio-print-layout{display:block!important;min-width:0}
+ .studio-print-workflow .studio-print-layout.studio-print-populated>#studio-print-preview{order:initial}
+ .studio-print-workflow .studio-desktop-prepare-title{display:none}
+ .studio-print-workflow .studio-mobile-print-stepper{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;scroll-margin-top:10px;min-width:0}
+ .studio-mobile-print-stepper button{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;min-height:62px;padding:6px 1px;border:1px solid var(--studio-line);border-radius:10px;background:var(--studio-surface);color:var(--studio-sub);font-size:11px;font-weight:700;line-height:1.2}
+ .studio-mobile-print-stepper button[aria-current=step]{border-color:var(--studio-blue);background:var(--studio-raised);color:var(--studio-text)}
+ .studio-mobile-print-stepper .studio-step-number{display:grid;place-items:center;border:1px solid var(--studio-line);background:var(--studio-bg);border-radius:7px;width:24px;height:24px;font-size:12px}
+ .studio-mobile-print-stepper button[aria-current=step] .studio-step-number{background:#245cb8;color:#fff;border-color:#4887e5}
+ .studio-print-workflow .studio-mobile-stage-intro{display:block;min-width:0;padding:2px 0 7px}
+ .studio-mobile-stage-intro h2{font-size:17px;font-weight:750;color:var(--studio-text);margin:0}
+ .studio-mobile-stage-intro p{font-size:12px;color:var(--studio-sub);line-height:1.45;margin:4px 0 0}
+ .studio-print-workflow .studio-mobile-selection-intro{display:grid;gap:9px}
+ .studio-print-selection-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .studio-print-selection-tabs button{min-height:44px;min-width:0;padding:7px 5px;font-size:12px;font-weight:700;border:1px solid var(--studio-line);border-radius:9px;background:var(--studio-surface);color:var(--studio-sub)}
+ .studio-print-selection-tabs button[aria-pressed=true]{border-color:var(--studio-blue);background:var(--studio-raised);color:var(--studio-text)}
+ .studio-print-workflow[data-mobile-print-stage=format] :is(.studio-mobile-selection-intro,.studio-print-lots,.studio-print-direct,#studio-print-preview){display:none!important}
+ .studio-print-workflow[data-mobile-print-stage=selection] :is(.studio-print-format-section,#studio-print-preview){display:none!important}
+ .studio-print-workflow[data-mobile-print-stage=selection][data-mobile-print-selection=lot] .studio-print-direct{display:none!important}
+ .studio-print-workflow[data-mobile-print-stage=selection][data-mobile-print-selection=direct] .studio-print-lots{display:none!important}
+ .studio-print-workflow:is([data-mobile-print-stage=adjust],[data-mobile-print-stage=review]) #studio-print-preparation{display:none!important}
+ .studio-print-workflow[data-mobile-print-stage=review] .studio-print-adjustments{display:none!important}
+ .studio-print-workflow[data-mobile-print-stage=adjust] .studio-preview-heading>span,.studio-print-workflow[data-mobile-print-stage=review] .studio-preview-heading>span{display:none}
+ .studio-print-workflow[data-mobile-print-stage=adjust] .studio-paper-scroll{max-height:310px;overflow-y:auto}
+ .studio-print-workflow[data-mobile-print-stage=review] .studio-paper-scroll{max-height:none}
+ .studio-print-workflow #studio-print-preview{gap:12px!important;padding:0!important;min-width:0}
+ .studio-print-workflow .studio-print-adjustments{min-width:0;width:100%;display:grid;gap:10px}
+ .studio-print-workflow .studio-print-adjustments>*{margin:0!important;min-width:0}
+ .studio-print-workflow .studio-output-fold>summary{min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;text-align:left}
+ .studio-print-workflow .studio-output-fold button,.studio-print-workflow .studio-output-row button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+ .studio-print-workflow .studio-direct-heading{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+ .studio-print-workflow .studio-direct-heading>div{grid-column:1/-1;min-width:0}
+ .studio-print-workflow .studio-direct-heading>button{min-height:44px!important;white-space:normal;overflow-wrap:anywhere}
+ .studio-print-format-section,.studio-print-lots,.studio-print-direct{min-width:0;width:100%;max-width:100%}
+ .studio-print-workflow .studio-format-grid{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .studio-print-workflow .studio-format-grid>button{min-height:64px;padding:10px!important}
+ .studio-print-workflow .studio-print-preparation .glass-panel{margin:0 0 10px;padding:13px!important;border-radius:12px!important;box-shadow:none!important}
+ .studio-print-workflow .studio-print-preparation input:not([type=checkbox]):not([type=range]):not([type=file]){font-size:16px!important;min-height:44px}
+ .studio-print-workflow .studio-print-preparation :is(button,label):not(.studio-format-grid *){overflow-wrap:anywhere}
+ .studio-print-workflow .studio-mobile-print-footer{display:grid;gap:9px;position:sticky;bottom:0;z-index:3;padding:10px;border:1px solid var(--studio-line);border-radius:12px;background:var(--studio-surface);box-shadow:0 -5px 18px #02061730}
+ .studio-print-selection-summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 10px;font-size:11px;line-height:1.3;color:var(--studio-sub)}
+ .studio-print-selection-summary strong{font-weight:800;color:var(--studio-text)}
+ .studio-print-review-side{width:100%;color:var(--studio-blue);font-weight:650}
+ .studio-mobile-print-nav{display:flex;gap:8px;min-width:0}
+ .studio-mobile-print-footer button{min-height:48px;padding:8px 10px;border-radius:9px;font-size:12px;line-height:1.25;font-weight:750;min-width:0;white-space:normal;overflow-wrap:anywhere}
+ .studio-mobile-secondary{border:1px solid var(--studio-line);background:var(--studio-raised);color:var(--studio-text)}
+ .studio-mobile-print-nav .studio-mobile-primary{flex:1 1 0;background:#235bc0;color:white;border:1px solid #578be1}
+ .studio-mobile-print-nav .studio-mobile-print-submit{background:#116547;border-color:#359e78}
+ .studio-print-workflow .studio-poster-count{display:none!important}
+}
+@media screen and (max-width:767px){
+ .studio-print-workflow #studio-print-stepper{scroll-margin-top:76px}
+ .studio-module[data-studio-module=print] .studio-print-workflow{padding-bottom:168px!important}
+ .studio-print-workflow .studio-mobile-print-footer{
+  position:fixed;left:12px;right:12px;bottom:calc(65px + env(safe-area-inset-bottom));
+  z-index:38;max-width:100%;margin:0!important;
+ }
+ .studio-print-workflow[data-mobile-print-stage=adjust] .studio-paper-scroll{max-height:230px}
+ .studio-print-workflow .studio-mobile-print-footer>.studio-mobile-secondary{min-height:38px!important}
+ /* While editing on a mobile keyboard, avoid placing the action bar over the focused field. */
+ .studio-print-workflow:has(:is(input:not([type=checkbox]):not([type=range]):not([type=file]),textarea):focus) .studio-mobile-print-footer{position:static;margin-top:12px!important}
+}
+@media screen and (max-width:767px){
+ /* The adjustment screen leads with the controls; the same live paper remains
+    immediately below for positioning. Review keeps the full sheet first. */
+ .studio-print-workflow[data-mobile-print-stage=adjust] .studio-print-adjustments{order:-1}
+ .studio-print-workflow[data-mobile-print-stage=adjust] .studio-output-heading>span{display:none}
+ .studio-print-workflow[data-mobile-print-stage=adjust] .studio-output-heading{margin:0;padding:2px 0}
+ .studio-print-workflow[data-mobile-print-stage=adjust] .studio-output-heading h2{font-size:17px}
+}

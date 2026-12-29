@@ -3212,6 +3212,8 @@ const resetTestInventory = async () => {
                 const [printDirectSearch, setPrintDirectSearch] = useState('');
                 const [printDirectPage, setPrintDirectPage] = useState(1);
                 const printDirectPageSize = 10;
+                const [mobilePrintStage,setMobilePrintStage]=useState('format');
+                const [mobilePrintSelection,setMobilePrintSelection]=useState(()=>selectedQrIdsForSheet.length&&!printComposition.length?'direct':'lot');
                 const [previewZoom, setPreviewZoom] = useState(58);
                 const [fitPreview, setFitPreview] = useState(true);
                 const paperViewportRef=useRef(null);
@@ -3797,8 +3799,20 @@ const resetTestInventory = async () => {
                     );
                 };
 
+                const printSteps=[['format','Formato'],['selection','Tarjetas'],['adjust','Ajustes'],['review','Imprimir']];
+                const stepIndex=printSteps.findIndex(([id])=>id===mobilePrintStage);
+                const goMobilePrintStage=id=>{
+                    if((id==='adjust'||id==='review')&&!pages.length)return;
+                    setMobilePrintStage(id);
+                    requestAnimationFrame(()=>{
+                        const nav=document.getElementById('studio-print-stepper');
+                        nav?.scrollIntoView({block:'start',inline:'nearest',behavior:'auto'});
+                        nav?.querySelector('[aria-current="step"]')?.focus({preventScroll:true});
+                    });
+                };
+                useEffect(()=>{if(!pages.length&&(mobilePrintStage==='adjust'||mobilePrintStage==='review'))setMobilePrintStage('selection');},[pages.length,mobilePrintStage]);
                 return (
-                    <div className="studio-print-workflow space-y-4">
+                    <div className="studio-print-workflow space-y-4" data-mobile-print-stage={mobilePrintStage} data-mobile-print-selection={mobilePrintSelection}>
                         <BackToDashboardButton />
 
                         <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -3813,6 +3827,12 @@ const resetTestInventory = async () => {
                                 <i className="fa-solid fa-print text-sm"></i> Imprimir {printConfig.activeSide==='front'?'ANVERSO':'REVERSO'} · {pages.length} hoja{pages.length===1?'':'s'}
                             </button>{selectedPosterKey&&<button type="button" aria-pressed={duplicatePoster} className="studio-paper-fit studio-duplicate-poster" onClick={()=>setDuplicatePosterKey(duplicatePoster?'':selectedPosterKey)}><i className="fa-solid fa-copy" aria-hidden="true"/> {duplicatePoster?'Quitar copia':'Duplicar letrero'}</button>}</div>
                         </div>
+                        <nav id="studio-print-stepper" className="studio-mobile-print-stepper no-print" aria-label="Pasos de impresión">
+                            {printSteps.map(([id,label],i)=><button key={id} type="button" aria-current={id===mobilePrintStage?'step':undefined}
+                                disabled={i>=2&&!pages.length} onClick={()=>goMobilePrintStage(id)}>
+                                <span className="studio-step-number">{i+1}</span><span>{label}</span>
+                            </button>)}
+                        </nav>
                         {smallDraft&&<TqTopDialog label="Agregar otro lote" onClose={()=>setSmallDraft(null)}>
                             <div className="p-4 sm:p-5 space-y-4">
                                 <header className="flex items-start justify-between gap-3">
@@ -3846,7 +3866,9 @@ const resetTestInventory = async () => {
                         <div className={'tq-print-controls studio-print-layout no-print'+(pages.length?' studio-print-populated':'')}>
                             {/* Controls */}
                             <div id="studio-print-preparation" className="studio-print-preparation space-y-3">
-                                <header className="studio-print-step"><span>01</span><div><h2>Preparar hoja</h2><p>Formato, diseño y tarjetas para imprimir.</p></div></header>
+                                <header className="studio-print-step studio-desktop-prepare-title"><span>01</span><div><h2>Preparar hoja</h2><p>Formato, diseño y tarjetas para imprimir.</p></div></header>
+                                <div className="studio-print-format-section space-y-3">
+                                <div className="studio-mobile-stage-intro"><h2>Formato e imagen</h2><p>Elige el tamaño real y la cara que vas a imprimir.</p></div>
                                 {/* Side Selector (Anverso / Reverso) */}
                                 {singleSidePoster?<div className="studio-poster-side"><i className="fa-solid fa-image"/><span><strong>Anverso</strong><small>{plaqueFormat?"Placa de una sola cara":"Letrero de una sola cara"}</small></span></div>:<div className="glass-panel p-4 rounded-2xl flex items-center justify-between border border-blue-500/30">
                                     <span className="text-xs font-bold uppercase text-slate-300">Vista de Impresión:</span>
@@ -3967,7 +3989,15 @@ const resetTestInventory = async () => {
                                     </div>
                                 </div>
 
-                                <div className="glass-panel p-3.5 sm:p-4 rounded-2xl space-y-3 border border-cyan-500/20 relative">
+                                </div>
+                                <div className="studio-mobile-selection-intro">
+                                    <div className="studio-mobile-stage-intro"><h2>Tarjetas y lotes</h2><p>Elige cómo preparar las piezas. Cambiar de modo no borra la selección.</p></div>
+                                    <div className="studio-print-selection-tabs" aria-label="Modo de selección">
+                                        <button type="button" aria-pressed={mobilePrintSelection==='lot'} onClick={()=>setMobilePrintSelection('lot')}>Por lote y diseño</button>
+                                        <button type="button" aria-pressed={mobilePrintSelection==='direct'} onClick={()=>setMobilePrintSelection('direct')}>Selección directa</button>
+                                    </div>
+                                </div>
+                                <div className="studio-print-lots glass-panel p-3.5 sm:p-4 rounded-2xl space-y-3 border border-cyan-500/20 relative">
                                     <div className="flex items-center justify-between gap-3">
                                         <div className="min-w-0">
                                             <h3 className="text-xs font-bold text-cyan-300 uppercase"><i className="fa-solid fa-layer-group mr-2"></i>Distribuir lote por diseños</h3>
@@ -4085,8 +4115,8 @@ const resetTestInventory = async () => {
                                     )}
                                 </div>
 
-                                <div className="glass-panel p-3 rounded-2xl space-y-2.5 border border-slate-800">
-                                    <div className="flex items-center justify-between gap-2">
+                                <div className="studio-print-direct glass-panel p-3 rounded-2xl space-y-2.5 border border-slate-800">
+                                    <div className="studio-direct-heading flex items-center justify-between gap-2">
                                         <div>
                                             <h3 className="text-[11px] font-bold text-slate-300 uppercase">Selección directa</h3><p className="text-[10px] text-cyan-300 mt-1">{printFormatLabel(printConfig.templateType)} · {visiblePrintQrs.length} TAG compatibles</p>
                                             <p className="text-[9px] text-slate-500 mt-0.5">{printComposition.length ? 'La composición por lotes está activa.' : selectedItems.length + ' tarjeta(s) seleccionada(s).'}</p>
@@ -4173,6 +4203,7 @@ const resetTestInventory = async () => {
                                 </div>
                                 </div>
                                 </div>
+                                <div className="studio-print-adjustments space-y-3">
                                 <header className="studio-print-step studio-output-heading"><span>03</span><div><h2>Ajustes de salida</h2><p>Personaliza solo lo que necesites. La hoja se actualiza al instante.</p></div></header>
                                 <details className="tq-fold studio-output-fold no-print">
                                     <summary className="cursor-pointer text-xs font-bold text-white">Ajustes de imagen y papel <span className="text-slate-400 font-normal">· sangrado, ancho y recorte</span></summary>
@@ -4300,6 +4331,22 @@ const resetTestInventory = async () => {
                                 </section>
                                 {plaqueFormat&&printConfig.templateType!=='plaque-8x8'&&<div className="studio-output-note no-print text-xs" role="note"><strong className="block text-cyan-200">Distribución compacta · {itemsPerPage} placas por hoja</strong><span className="block text-slate-400 mt-1">{isLargePlaque?'Franja libre de 8,2 cm a la derecha de las placas.':'Franja libre de 9 cm en la parte inferior de la hoja.'} Se conserva libre salvo que selecciones placas complementarias.</span></div>}
                                 {smallEnabled&&<button type="button" disabled={!smallCapacity} onClick={startSmallDraft} className="w-full max-w-[780px] no-print min-h-[42px] rounded-xl border border-cyan-400/40 bg-cyan-500/10 text-cyan-200 text-xs font-semibold disabled:opacity-40">{smallItems.length?`Franja inferior · ${smallItems.length} placas 8 × 8`:'Completar franja inferior'}</button>}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="studio-mobile-print-footer no-print">
+                            <div className="studio-print-selection-summary" role="status">
+                                <span><strong>{allPrintItems.length}</strong> TAG seleccionados</span>
+                                <span><strong>{pages.length}</strong> {pages.length===1?'hoja A4':'hojas A4'}</span>
+                                {mobilePrintStage==='review'&&<span className="studio-print-review-side">{printConfig.activeSide==='front'?'Anverso':'Reverso'} · imprimir al 100%</span>}
+                            </div>
+                            {mobilePrintStage==='review'&&selectedPosterKey&&<button type="button" aria-pressed={duplicatePoster} className="studio-mobile-secondary" onClick={()=>setDuplicatePosterKey(duplicatePoster?'':selectedPosterKey)}>{duplicatePoster?'Quitar copia':'Duplicar letrero'}</button>}
+                            <div className="studio-mobile-print-nav">
+                                {stepIndex>0&&<button type="button" className="studio-mobile-secondary" onClick={()=>goMobilePrintStage(printSteps[stepIndex-1][0])}><i className="fa-solid fa-chevron-left" aria-hidden="true"/> Atrás</button>}
+                                {mobilePrintStage==='format'&&<button type="button" className="studio-mobile-primary" onClick={()=>goMobilePrintStage('selection')}>Siguiente: tarjetas <i className="fa-solid fa-chevron-right" aria-hidden="true"/></button>}
+                                {mobilePrintStage==='selection'&&<button type="button" className="studio-mobile-primary" disabled={!pages.length} onClick={()=>goMobilePrintStage('adjust')}>Siguiente: ajustes <i className="fa-solid fa-chevron-right" aria-hidden="true"/></button>}
+                                {mobilePrintStage==='adjust'&&<button type="button" className="studio-mobile-primary" disabled={!pages.length} onClick={()=>goMobilePrintStage('review')}>Siguiente: revisar <i className="fa-solid fa-chevron-right" aria-hidden="true"/></button>}
+                                {mobilePrintStage==='review'&&<button type="button" className="studio-mobile-primary studio-mobile-print-submit" onClick={printA4Sheets} disabled={!pages.length||!artworkReady}>Imprimir {printConfig.activeSide==='front'?'ANVERSO':'REVERSO'} <i className="fa-solid fa-print" aria-hidden="true"/></button>}
                             </div>
                         </div>
 

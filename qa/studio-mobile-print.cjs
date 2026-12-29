@@ -1,0 +1,128 @@
+const {chromium,webkit}=require('playwright');
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const clients=[{id:'c1',name:'Ana Demo',company:'Local Alfa'},{id:'c2',name:'Luis Demo',company:'Local Beta'}];
+const cards=[{id:'TAG-DEMO01',trackingCode:'TAG-DEMO01',serialNumber:1,batchId:'lot1',batchName:'Lote pruebas',clientId:'c1',status:'active',businessName:'Local Alfa',dynamicUrl:'https://example.com/alfa',history:[]},{id:'TAG-DEMO02',trackingCode:'TAG-DEMO02',serialNumber:2,batchId:'lot1',batchName:'Lote pruebas',clientId:'c2',status:'pending',businessName:'Local Beta',history:[]}];
+async function fixture(t,width,theme,failTemplates=false,allowPrint=false,delayVendor=0,fixtureCards=cards,fixtureTemplates=[{id:"design1",name:"Diseño prueba",category:"pvc-horizontal"}],fixtureBatches=[]){
+ const browser=process.env.STUDIO_WEBKIT==='1'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width,height:width>=1000?960:760},isMobile:width<1000,hasTouch:width<1000,serviceWorkers:'block'});let failed=failTemplates;const errors=[],actions=[],requests=[],payloads=[];
+ page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>requests.push(r.url()));
+ await page.addInitScript(theme=>{localStorage.setItem('tocaqui.appearance',theme);localStorage.setItem('tocaqui_device_credential_v1','a'.repeat(64))},theme);
+ await page.route('**/*',async r=>{
+  const u=new URL(r.request().url());
+  if(u.hostname==='workshop.test'){const f=path.join(root,u.pathname.endsWith('/')?u.pathname.slice(1)+'index.html':u.pathname.slice(1));if(fs.existsSync(f)&&fs.statSync(f).isFile()){if(delayVendor&&u.pathname==='/vendor.js')await new Promise(resolve=>setTimeout(resolve,delayVendor));return r.fulfill({path:f})}}
+  if(u.hostname==='unpkg.com'&&u.pathname.includes('babel'))return r.fulfill({path:process.env.BABEL_FIXTURE,contentType:'text/javascript'});
+  if(u.hostname==='cdn.tailwindcss.com')return r.fulfill({path:process.env.TAILWIND_FIXTURE,contentType:'text/javascript'});
+  if(u.hostname.endsWith('supabase.co')){
+   const p=r.request().postDataJSON();actions.push(p.action);payloads.push(p);
+   let o={ok:true};
+   if(p.action==='resume')o={ok:true,session:'b'.repeat(64)};
+   if(p.action==='listCore')o={ok:true,cards:fixtureCards,clients};
+   if(p.action==='listTemplates'){if(failed)return r.fulfill({status:503,json:{error:'Fixture sin biblioteca'}});o={ok:true,templates:fixtureTemplates}}
+   if(p.action==='saveOne'&&p.kind==='templates'){const idx=fixtureTemplates.findIndex(t=>t.id===p.item.id);if(idx<0)fixtureTemplates.push(p.item);else fixtureTemplates[idx]=p.item;o={ok:true,item:p.item};}
+   if(p.action==='listBatches')o={ok:true,batches:fixtureBatches};
+   if(p.action==='manageReservation'&&p.operation==='issue'){
+    const index=fixtureBatches.findIndex(b=>b.batchId===p.batchId);
+    assert.ok(index>=0); const batch={...fixtureBatches[index],reserved:false,revision:2};fixtureBatches[index]=batch;
+    const emitted=Array.from({length:batch.quantity},(_,i)=>({id:'TAG-ISSUE'+i,trackingCode:'TAG-ISSUE'+i,serialNumber:'TQ-'+String(100+i).padStart(6,'0'),batchId:batch.batchId,batchName:batch.name,productType:batch.productType,status:'pending'}));
+    fixtureCards.push(...emitted);o={ok:true,batch,cards:emitted};
+   }
+   if(p.action==='analytics')o={ok:true,scans:7,activations:1,dailyScans:{},perCard:{}};
+   if(p.action==='googlePlacesStatus')o={ok:true,configured:true};
+   if(p.action==='markCardsExposed')o={ok:true,count:p.cardIds.length};
+   return r.fulfill({json:o});
+  }
+  return r.abort();
+ });
+ const started=Date.now();await page.goto('https://workshop.test/',{waitUntil:delayVendor?'commit':'domcontentloaded'});
+ if(delayVendor){await page.getByText('Abriendo TOCAQUI Studio',{exact:true}).waitFor({timeout:1500});assert.equal(await page.evaluate(()=>typeof window.React),'undefined');}
+ await page.getByText('Actividad reciente de tarjetas',{exact:true}).waitFor({timeout:20000});
+ const startupMs=Date.now()-started;t.after(()=>{assert.deepEqual(errors,[]);assert.ok(!actions.some(a=>['save','patchCard','delete','activate','createBatchReservation',...(allowPrint?[]:['markCardsExposed'])].includes(a)),actions.join(','))});
+ async function nav(label){if(width<768){await page.getByRole('navigation',{name:'Accesos rápidos'}).getByRole('button',{name:'Más',exact:true}).click();}await page.locator('.tocaqui-sidebar').getByRole('button',{name:label,exact:true}).click();}
+ return {page,nav,actions,requests,payloads,startupMs,recover:()=>{failed=false;}};
+}
+
+test('mobile print is four ordered screens, preview only after selecting cards, no clipping',async t=>{
+ for(const width of [320,390,414]){
+  const {page,nav,actions,payloads}=await fixture(t,width,'dark',false,true);
+  await nav('Estudio Impresión A4');
+  const root=page.locator('.studio-print-workflow');
+  const steps=root.getByRole('navigation',{name:'Pasos de impresión'});
+  assert.equal(await steps.isVisible(),true,'mobile stepper must be visible');
+  assert.equal(await root.getAttribute('data-mobile-print-stage'),'format');
+  assert.equal(await root.locator('.studio-format-grid').isVisible(),true);
+  assert.equal(await root.locator('.studio-print-direct').isVisible(),false);
+  assert.equal(await root.locator('.studio-paper-stage').isVisible(),false);
+  if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/format-'+width+'.png'});
+  await root.getByRole('button',{name:'Siguiente: tarjetas'}).click();
+  assert.equal(await root.getAttribute('data-mobile-print-stage'),'selection');
+  if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/selection-'+width+'.png'});
+  await root.getByRole('button',{name:'Selección directa',exact:true}).click();
+  await root.getByRole('button',{name:/Seleccionar todas/}).click();
+  assert.equal(await root.locator('.studio-paper-stage').isVisible(),false,'selecting cards must not jump ahead');
+  await root.getByRole('button',{name:'Siguiente: ajustes'}).click();
+  assert.equal(await root.getAttribute('data-mobile-print-stage'),'adjust');
+  assert.equal(await root.locator('.studio-paper-stage').isVisible(),true);
+  assert.equal(await root.locator('.studio-print-adjustments').isVisible(),true);
+  if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/adjust-'+width+'.png'});
+  const count=await root.locator('#print-area-wrapper .print-page-a4').count();
+  assert.ok(count>0);
+  await root.getByRole('button',{name:'Siguiente: revisar'}).click();
+  assert.equal(await root.getAttribute('data-mobile-print-stage'),'review');
+  assert.equal(await root.locator('.studio-print-adjustments').isVisible(),false);
+  assert.equal(await root.locator('#print-area-wrapper .print-page-a4').count(),count);
+  assert.ok(await root.getByRole('button',{name:/^Imprimir ANVERSO/}).isVisible());
+  const geo=await root.evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth,doc:document.documentElement.scrollWidth,viewport:innerWidth,paper:e.querySelector('.studio-paper-scroll').clientWidth,first:e.querySelector('.a4-sheet-preview').getBoundingClientRect().width}));
+  const navigation=await root.evaluate(e=>{const step=e.querySelector('#studio-print-stepper').getBoundingClientRect(),footer=e.querySelector('.studio-mobile-print-footer').getBoundingClientRect(),header=document.querySelector('.app-shell-header').getBoundingClientRect(),bottom=document.querySelector('.tq-mobile-nav').getBoundingClientRect();return {stepTop:step.top,headerBottom:header.bottom,footerBottom:footer.bottom,bottomTop:bottom.top,footerTop:footer.top}});
+  assert.ok(navigation.stepTop>=navigation.headerBottom-1,JSON.stringify(navigation));
+  assert.ok(navigation.footerBottom<=navigation.bottomTop+1&&navigation.footerTop>=navigation.headerBottom,JSON.stringify(navigation));
+  assert.ok(geo.scroll<=geo.width+2&&geo.doc<=geo.viewport+2,JSON.stringify(geo));
+  assert.ok(geo.first<=geo.paper+2,JSON.stringify(geo));
+  if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/mobile-print-'+width+'.png'});
+  assert.equal(actions.filter(x=>x==='markCardsExposed').length,0);
+  await page.evaluate(()=>{window.print=()=>{window.__mobilePrinted=true; window.dispatchEvent(new Event('afterprint'))}});
+  await root.getByRole('button',{name:/^Imprimir ANVERSO/}).click();
+  await page.waitForFunction(()=>window.__mobilePrinted===true);
+  assert.equal(actions.filter(x=>x==='markCardsExposed').length,1);
+  assert.equal(payloads.find(x=>x.action==='markCardsExposed').cardIds.length,2);
+  await steps.getByRole('button',{name:'2 Tarjetas'}).click();
+  assert.equal(await root.locator('#print-area-wrapper .print-page-a4').count(),count,'selection survives navigation');
+  await page.close();
+ }
+});
+test('mobile mixed lots preserve four 10cm and two 8cm pieces on one physical A4',async t=>{
+ const big=Array.from({length:4},(_,i)=>({...cards[0],id:'TAG-BIG'+i,trackingCode:'TAG-BIG'+i,serialNumber:i+1,batchId:'big',productType:'plaque-10x10'}));
+ const small=Array.from({length:3},(_,i)=>({...cards[0],id:'TAG-SMALL'+i,trackingCode:'TAG-SMALL'+i,serialNumber:11+i,batchId:'small',batchName:'Lote 8 cm',productType:'plaque-8x8'}));
+ const {page,nav,actions,payloads}=await fixture(t,390,'dark',false,true,0,[...big,...small],[{id:'design8',name:'Diseño 8 cm',category:'plaque-8x8'}]);
+ await nav('Estudio Impresión A4');
+ const root=page.locator('.studio-print-workflow');
+ await page.getByRole('button',{name:/Placa 10 × 10/}).click();
+ await root.getByRole('button',{name:'Siguiente: tarjetas'}).click();
+ await root.getByRole('button',{name:'Selección directa',exact:true}).click();
+ await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ await root.getByRole('button',{name:'Siguiente: ajustes'}).click();
+ await root.getByRole('button',{name:'Completar franja inferior',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Agregar otro lote'});
+ await dialog.getByRole('button',{name:/Lote 8 cm/}).click();
+ await dialog.getByRole('button',{name:/Diseño 8 cm/}).click();
+ await dialog.getByRole('button',{name:'Agregar 2 placas a la hoja'}).click();
+ await root.getByRole('button',{name:'Rectas',exact:true}).click();
+ await root.getByRole('button',{name:'Siguiente: revisar'}).click();
+ const sheet=root.locator('.a4-sheet-preview').first();
+ assert.equal(await sheet.locator('.card-plaque-10x10').count(),4);
+ assert.equal(await sheet.locator('.card-plaque-8x8').count(),2);
+ assert.equal(await root.locator('.a4-sheet-preview').count(),1);
+ assert.equal(await sheet.locator('.sheet-cut-guides rect').count(),12);
+ await page.emulateMedia({media:'print'});
+ const geometry=await page.locator('#print-area-wrapper .print-page-a4').evaluate(e=>{const b=e.getBoundingClientRect();return [...e.querySelectorAll('.card-plaque-8x8')].map(c=>{const r=c.getBoundingClientRect();return [(r.x-b.x)*25.4/96,(r.y-b.y)*25.4/96,r.width*25.4/96,r.height*25.4/96]})});
+ assert.equal(geometry.length,2);for(const [x,y,w,h] of geometry)assert.ok(x>=4&&x+w<=206&&y>=209&&y+h<=293&&Math.abs(w-80)<.2&&Math.abs(h-80)<.2,JSON.stringify(geometry));
+ const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
+ assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1);
+ await page.emulateMedia({media:'screen'});
+ await page.evaluate(()=>{window.print=()=>{window.__mobilePrinted=true;window.dispatchEvent(new Event('afterprint'))}});
+ await root.getByRole('button',{name:/Imprimir ANVERSO/}).click();
+ await page.waitForFunction(()=>window.__mobilePrinted===true);
+ assert.deepEqual(payloads.filter(p=>p.action==='markCardsExposed').map(p=>p.cardIds),[[...big.map(q=>q.id),small[0].id,small[1].id].sort()]);
+});
