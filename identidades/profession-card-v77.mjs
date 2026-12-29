@@ -12,7 +12,7 @@ const URL_OK=x=>typeof x==='string'&&/^https:\/\/[^\s<>"']+$/i.test(x)?x:'';
 const contactDigits=x=>String(x||'').replace(/\D/g,'');
 const WA=x=>{const n=contactDigits(x);return n.length>=8&&n.length<=15?'https://wa.me/'+n:''};
 const photo=x=>typeof x==='string'&&/^[a-f0-9-]+\/[a-f0-9-]+\/[a-z0-9-]+\.(jpg|png|webp)$/i.test(x)?'https://rbqfnhlbohhxkriozaqq.supabase.co/storage/v1/object/public/tocaqui-profile-showcase/'+x:'';
-const logo='/identidades/assets/branding/tocaqui-oficial-concepto-a-v82.svg';
+const logo='/branding-v3/perfil-logo.svg';
 const ico=(name,extra='')=>originalIcon(name,'tqp-icon '+extra);
 function getIconForService(cat,index){
  const overrides={dental:['tooth','spark','tooth','heart'],medicina:['heart','shield','calendar','person'],chef:['chef','calendar','store','chef'],ingenieria:['helmet','gear','layers','shield'],mecanica:['gear','wrench','car','gear'],chofer:['car','pin','car','layers'],tecnico:['wrench','gear','helmet','phone'],emprendimiento:['store','layers','spark','car'],empresa:['building','briefcase','layers','contact'],independiente:['briefcase','calendar','layers','contact']};
@@ -75,7 +75,7 @@ export function professionProfileMarkup(info,categoryId,options={}){
  (company?'<p class="tqp-company">'+h(company)+'</p>':'')+'</div></div></section>';
  return '<article class="tqp-card tqp-v90 tqp-rubro-'+categoryId+'" style="'+baseStyle+'" data-profession-profile data-rubro="'+h(categoryId)+'" data-preview="'+(preview?'1':'0')+'">'+
  previewMarker+'<div class="tqp-wave-top"></div>'+
- '<header class="tqp-head"><div class="tqp-brand"><img src="'+logo+'" alt="TOCAQUI" loading="eager"></div>'+
+ '<header class="tqp-head"><div class="tqp-brand"><img src="'+logo+'" alt="TOCAQUI Perfil" loading="eager"></div>'+
  '<div class="tqp-head-tools"><button type="button" data-pro-action="share" aria-label="Compartir perfil">'+ico('share')+'</button>'+
  '<button type="button" data-pro-action="qr" aria-label="Mostrar QR">'+ico('qr')+'</button>'+
  '<button type="button" data-pro-action="more" aria-label="Más opciones" aria-expanded="false">'+ico('dots')+'</button></div></header>'+
@@ -85,7 +85,7 @@ export function professionProfileMarkup(info,categoryId,options={}){
  '<div class="tqp-secondary-actions'+(!mapAction?' tqp-one-action':'')+'">'+contactAction+mapAction+'</div>'+
  (socialHtml?'<div class="tqp-social-actions" aria-label="Redes sociales">'+socialHtml+'</div>':'')+'</div>'+
  '<div class="tqp-sections">'+descSection+servicesPanel+hoursPanel+reviewMarkup+quickHTML+gall+contact+'</div>'+
- '<footer class="tqp-footer"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><p>Perfil digital profesional</p></footer>'+
+ '<footer class="tqp-footer"><img src="'+logo+'" alt="TOCAQUI Perfil" loading="lazy"><p>Perfil digital profesional</p></footer>'+
  '<div class="tqp-toast" role="status" aria-live="polite" hidden></div></article>';
 }
 

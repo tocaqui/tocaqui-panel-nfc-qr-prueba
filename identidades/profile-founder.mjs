@@ -10,6 +10,7 @@ const tel=s=>String(s||'').replace(/[^+\d]/g,'');
 const imgPath=p=>typeof p==='string'&&/^[a-f0-9-]+\/[a-f0-9-]+\/[a-z0-9-]+\.(webp|jpg|png)$/i.test(p)
  ?'https://rbqfnhlbohhxkriozaqq.supabase.co/storage/v1/object/public/tocaqui-profile-showcase/'+p:'';
 const logo='/identidades/assets/branding/tocaqui-oficial-concepto-a-v82.svg';
+const profileLogo='/branding-v3/perfil-logo.svg';
 const IC={
  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.8 10.7 6.4-4.4M8.8 13.4l6.4 4.3"/>',
  qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3v-3ZM20 14v3m-6 3h3m3 0v1"/>',
@@ -73,7 +74,7 @@ export function founderProfileMarkup(info,options={}){
  let buttons=action('whatsapp','WhatsApp','whatsapp')+action('contact','Guardar contacto','contact')+action('phone','Llamar','phone')+
  action('mail','Correo','email')+action('share','Compartir perfil','share')+action('bank','Transferencias','transfer');
  const founder='<div class="tqf-page" data-founder-profile data-preview="'+(options.preview?'1':'0')+'"><div class="tqf-waves tqf-waves-top"></div>'+
- '<header class="tqf-header"><div class="tqf-brand"><img src="'+logo+'" alt="TOCAQUI" loading="eager"></div>'+headerButtons+'</header>'+
+ '<header class="tqf-header"><div class="tqf-brand"><img src="'+profileLogo+'" alt="TOCAQUI Perfil" loading="eager"></div>'+headerButtons+'</header>'+
  '<section class="tqf-hero"><div class="tqf-hero-intro"><div class="tqf-avatar-ring">'+(photo?'<img src="'+E(photo)+'" alt="Perfil de '+E(name)+'" loading="eager">':'<span>'+E(initials.toUpperCase())+'</span>')+'<i class="tqf-online">'+icon('check')+'</i></div>'+
  '<div class="tqf-person"><h1>'+E(name)+'</h1><div class="tqf-role">'+E(role)+'</div><div class="tqf-connect-pill">'+icon('signal')+' '+E(tt('heroTag','Toca y conecta',content))+'</div></div></div>'+
  '<div class="tqf-mockup-hero">'+previewPhone()+productCard()+'</div></section>'+
@@ -97,7 +98,7 @@ export function founderProfileMarkup(info,options={}){
  '</div></section><section class="tqf-panel tqf-nfc" id="tarjeta-nfc"><h2>'+icon('signal')+' Mi tarjeta NFC</h2><p>'+E(tt('nfcText','Guarda mi contacto en tu teléfono o comparte mi tarjeta digital con quien quieras.',content))+'</p>'+
  '<div class="tqf-nfc-actions"><button type="button" class="tqf-gradient-btn" data-founder-action="contact">'+icon('download')+' Guardar vCard</button><button type="button" class="tqf-outline-btn" data-founder-action="share">'+icon('share')+' Compartir tarjeta</button></div>'+
  '<div class="tqf-mini-phone">'+previewPhone()+'</div></section></div>'+
- '<footer class="tqf-footer"><div class="tqf-waves tqf-waves-bottom"></div><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><p><span></span>'+E(tt('footerText','Toca y conecta',content))+'<span></span></p></footer>'+
+ '<footer class="tqf-footer"><div class="tqf-waves tqf-waves-bottom"></div><img src="'+profileLogo+'" alt="TOCAQUI Perfil" loading="lazy"><p><span></span>'+E(tt('footerText','Toca y conecta',content))+'<span></span></p></footer>'+
  '<button type="button" class="tqf-final-wa" data-founder-action="whatsapp">'+icon('whatsapp')+' Contáctame por WhatsApp '+icon('arrow')+'</button>'+
  '<div class="tqf-toast" role="status" aria-live="polite" hidden></div>'+
  '<dialog class="tqf-dialog"><div class="tqf-dialog-box"><div class="tqf-dialog-head"><strong>Mis proyectos</strong><button data-founder-action="close" type="button" aria-label="Cerrar">×</button></div><div class="tqf-project-modal">'+projects.map((p,i)=>'<div><span class="tqf-project-emblem">'+icon(projectSymbols[i]||'layers')+'</span><strong>'+E(p.title||'Proyecto')+'</strong><p>'+E(p.subtitle||'')+'</p>'+(safeHttps(p.url)?'<a href="'+E(p.url)+'" target="_blank" rel="noopener noreferrer">Abrir proyecto ↗</a>':'<button type="button" data-founder-action="whatsapp">Consultar por WhatsApp ↗</button>')+'</div>').join('')+'</div></div></dialog>'+

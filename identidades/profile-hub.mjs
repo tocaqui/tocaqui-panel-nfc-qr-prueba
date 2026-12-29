@@ -2,7 +2,7 @@ import {FOUNDER_PROFILE,FOUNDER_EDITOR,isFounderArchive} from './founder-route.m
 import {identityConfirm} from './identity-confirm.mjs';
 /** TOCAQUI V71 · centro de perfiles: un módulo, no un segundo panel. */
 import {PROFILE_CATEGORIES,PROFILE_THEMES,categoryFor,themeFor} from './profile-categories.mjs';
-import {publicProfileMarkup,escapeProfile as esc} from './profile-public-core.mjs?v=editorial96';
+import {publicProfileMarkup,escapeProfile as esc} from './profile-public-core.mjs?v=brand-v3-2';
 import {optimizeProfileImage,fileBase64,normalizePublicSlug} from './profile-media.mjs';
 import {PROFESSION_TEMPLATES} from './profession-templates-v77.mjs';
 import {templateForCategory,referenceTemplateFor,isExtendedProfessionCategory,ALL_PROFESSION_TEMPLATES} from './profession-series-v78.mjs';
@@ -82,7 +82,7 @@ class ProfileHub{
  display(){const r=this.value;return {name:r.display_name,headline:r.headline,company:r.company,intro:r.intro,email:r.email,phone:r.phone,whatsapp:r.whatsapp,website:r.website,address:r.address,bookingUrl:r.booking_url,
   socials:r.social_links,details:r.detail_fields,themeId:r.theme_id,accent:r.accent_color,portraitPath:r.portrait_path,galleryPaths:r.gallery_paths,presentationVariant:r.presentation_variant,presentationContent:r.presentation_content}}
  render(){this.root.innerHTML='<div class="tqph" data-profile-hub>'+
-  '<div class="tqph-head"><div><span class="tqph-kicker">IDENTIDAD DIGITAL · TOCAQUI</span><h2 class="tqph-title">Tarjetas de presentación</h2><p class="tqph-muted">Perfiles independientes por persona o rubro · Privacidad controlada · Diseño responsive</p></div>'+
+  '<div class="tqph-head"><div><img class="tq-identity-brand" src="/branding-v3/perfil-logo.svg" alt="TOCAQUI Perfil" width="160" height="51"><span class="tqph-kicker">IDENTIDAD DIGITAL</span><h2 class="tqph-title">Tarjetas de presentación</h2><p class="tqph-muted">Perfiles independientes por persona o rubro · Privacidad controlada · Diseño responsive</p></div>'+
   '<div class="tqph-toolbar"><button class="tqph-btn" type="button" data-ph="home">Todos los perfiles</button><button class="tqph-btn primary" type="button" data-ph="new">+ Crear perfil</button></div></div>'+
   '<div id="tqph-notice" '+(this.message?'':'hidden')+' class="tqph-notice'+(this.messageError?' error':'')+'">'+esc(this.message)+'</div>'+
   (this.selected?this.editor():this.dashboard())+'</div>';

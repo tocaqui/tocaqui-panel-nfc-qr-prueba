@@ -33,7 +33,7 @@ const symbols={
 };
 const ico=(id,cls='')=>'<svg class="tq83-i '+E(cls)+'" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(symbols[id]||symbols.layers)+'</svg>';
 const logoOriginal='/identidades/assets/branding/tocaqui-oficial-concepto-a-v82.svg';
-const brand=(decorative=false)=>'<img class="tq84-brand-img" src="'+logoOriginal+'" alt="'+(decorative?'':'TOCAQUI · Perfil Digital Profesional')+'" width="320" height="78" decoding="async" '+(decorative?'loading="lazy" fetchpriority="low"':'fetchpriority="auto"')+'>';
+const brand=(decorative=false)=>'<img class="tq84-brand-img" src="'+(decorative?logoOriginal:'/branding-v3/perfil-logo.svg')+'" alt="'+(decorative?'':'TOCAQUI · Perfil Digital Profesional')+'" width="320" height="78" decoding="async" '+(decorative?'loading="lazy" fetchpriority="low"':'fetchpriority="auto"')+'>';
 const bankLogo=b=>{const x=String(b.name||'').toLowerCase();return x.includes('falabella')?'/identidades/assets/banks/banco-falabella.svg':x.includes('santander')?'/identidades/assets/banks/santander.svg':x.includes('mercado')?'/identidades/assets/banks/mercado-pago.svg':''};
 const projectConfig=[
  {title:'ControlaLocal',subtitle:'POS y gestión comercial',icon:'chart',url:'https://controlalocal-web.pages.dev/',thumbnail:'/identidades/assets/projects/controlalocal-v88.svg',thumbAlt:'Ilustración de panel comercial',cta:'Ver sitio'},

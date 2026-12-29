@@ -1,9 +1,9 @@
 import {founderDestination} from './founder-route.mjs?v=1';
 /** Página pública independiente del panel administrativo. */
-import {publicProfileMarkup,profileVcard} from './profile-public-core.mjs?v=editorial96';
-import {attachFounderActions} from './profile-founder.mjs';
-import {attachFounderV83Actions} from './profile-founder-v83.mjs';
-import {attachProfessionActions} from './profession-card-v77.mjs?v=editorial96';
+import {publicProfileMarkup,profileVcard} from './profile-public-core.mjs?v=brand-v3-2';
+import {attachFounderActions} from './profile-founder.mjs?v=brand-v3-2';
+import {attachFounderV83Actions} from './profile-founder-v83.mjs?v=brand-v3-2';
+import {attachProfessionActions} from './profession-card-v77.mjs?v=brand-v3-2';
 import {attachOptionalModules} from './profile-modules-v89.mjs?v=editorial96';
 import {openProfileBooking,attachProfileReviewSummary} from './profile-booking.mjs?v=editorial96';
 import {getPublishedProfile,slugOK} from './identity-data.mjs';

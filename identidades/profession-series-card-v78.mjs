@@ -15,6 +15,7 @@ const cleanHex=s=>/^#[a-fA-F0-9]{6}$/.test(String(s||''))?String(s):'';
 const safePhoto=s=>typeof s==='string'&&/^[a-f0-9-]+\/[a-f0-9-]+\/[a-z0-9-]+\.(png|jpg|webp)$/i.test(s)?'https://rbqfnhlbohhxkriozaqq.supabase.co/storage/v1/object/public/tocaqui-profile-showcase/'+s:'';
 const safeLink=s=>/^https:\/\/[^\s<>"']+$/i.test(String(s||''))?String(s):'';
 const logo='/identidades/assets/branding/tocaqui-oficial-concepto-a-v82.svg';
+const profileLogo='/branding-v3/perfil-logo.svg';
 const mask=(src,extra='')=>originalMask(src,'tqv78-icon '+extra);
 const icon=(key,extra='')=>originalIcon(key,'tqv78-icon '+extra);
 const strip=x=>String(x||'').trim();
@@ -50,7 +51,7 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
  ['Spotify','spotify',!!safeLink(social.spotify),safeLink(social.spotify)],['X','x',!!safeLink(social.x),safeLink(social.x)]];
  const navActions=[['WhatsApp','whatsapp',!!whatsapp],['Llamar','phone',!!phone],['Correo','mail',!!email],[t.action==='booking'&&!preview&&!agendaReady?'Consultar disponibilidad':mainCTA,t.action,t.action==='booking'?agendaAction:t.action==='website'?!!web:!!whatsapp],['Ubicación','map',!!address],['Compartir perfil','share',true]].filter(x=>preview||x[2]);
  const avatar=portrait?'<img src="'+E(portrait)+'" alt="Fotografía de '+E(name)+'" loading="eager">':'<span class="tqv78-initial">'+E(name.charAt(0).toUpperCase())+'</span>';
- const header='<header class="tqv78-head"><div class="tqv78-brand"><img src="'+logo+'" alt="TOCAQUI" width="200" height="58"></div><div class="tqv78-head-tools">'+
+ const header='<header class="tqv78-head"><div class="tqv78-brand"><img src="'+profileLogo+'" alt="TOCAQUI Perfil" width="200" height="58"></div><div class="tqv78-head-tools">'+
  [['share','Compartir perfil'],['qr','Mostrar QR'],['more','Más opciones']].map(([kind,label])=>'<button type="button" data-pro-action="'+kind+'" aria-label="'+label+'">'+icon(kind)+'</button>').join('')+'</div></header>';
  const hero='<section class="tqv78-hero"><div class="tqv78-identity"><div class="tqv78-avatar">'+avatar+'</div><div class="tqv78-title"><p class="tqv78-kicker">'+E(t.category)+'</p><h1>'+E(name)+'</h1><p>'+E(title)+E(businessLabel)+'</p><span class="tqv78-subject">'+sectorGlyph+' Servicios profesionales</span></div></div><div class="tqv78-hero-art"><div class="tqv78-device"><img class="tqv78-mock-official" src="'+logo+'" alt="TOCAQUI" loading="lazy"></div><div class="tqv78-nfc"><img class="tqv78-mock-official" src="'+logo+'" alt="TOCAQUI" loading="lazy"></div></div></section>';
  const actions='<nav class="tqv78-actions" aria-label="Acciones de la tarjeta">'+navActions.map(([label,kind],i)=>'<button type="button" data-pro-action="'+E(kind)+'" class="tqv78-action '+(kind===t.action?'tqv78-action-special':'')+'">'+icon(actionIcon(kind))+'<span>'+E(label)+'</span></button>').join('')+'</nav>';
@@ -80,7 +81,7 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
  const contact='<div class="tqv78-bottom-grid"><section class="tqv78-panel tqv78-contact"><h2>'+icon('contact')+' Contacto directo</h2>'+ (contactItems.length?contactItems.join(''):'<p>Información de contacto disponible al configurar la ficha.</p>')+'</section>'+
  '<section class="tqv78-panel tqv78-social"><h2>'+icon('share')+' Redes y plataformas</h2><div class="tqv78-social-buttons">'+socials.filter(x=>preview||x[2]).map(([label,kind,active,href])=>href?'<a href="'+E(href)+'" target="_blank" rel="noopener noreferrer" title="'+E(label)+'" aria-label="'+E(label)+'">'+(brandIcon(kind,'tqv78-icon')||icon(kind))+'</a>':'<button type="button" title="'+E(label)+'" aria-label="'+E(label)+'" class="'+(!active?'tqv78-disabled':'')+'" '+(!active?'disabled':'data-pro-action="'+kind+'"')+'>'+(brandIcon(kind,'tqv78-icon')||icon(kind))+'</button>').join('')+'</div>'+
  '<button type="button" data-pro-action="vcard" class="tqv78-save">'+icon('contact')+' Guardar contacto (vCard)</button></section></div>';
- const footer='<footer class="tqv78-footer"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><p>Toca y conecta</p></footer>'+
+ const footer='<footer class="tqv78-footer"><img src="'+profileLogo+'" alt="TOCAQUI Perfil" loading="lazy"><p>Toca y conecta</p></footer>'+
  '<button type="button" class="tqv78-final-cta" data-pro-action="'+E(t.action)+'">'+icon(actionIcon(t.action))+' '+E(mainCTA)+' →</button>';
  // Professional identities share the profile and native TOCAQUI reservation system.
  const ed=editorialFor(categoryId);
@@ -120,7 +121,7 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
    (['portfolio','tasting'].includes(d.layout)?galleryBlock:'')+list+
    (['portfolio','tasting'].includes(d.layout)?'':galleryBlock)+
    (!demo&&about&&about!==intro?'<section class="tq-ed-section"><h2>Sobre mí</h2><p class="tq-ed-muted">'+E(about)+'</p></section>':'')+(!demo?specialtiesHTML+(['care','executive'].includes(d.layout)?'':professionalDetails+hoursHTML):'')+(review?reviews:'')+contactNav+
-   '<footer class="tq-ed-footer"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><span>tocaqui.store</span></footer><div class="tqp-toast" role="status" aria-live="polite" hidden></div></article>';
+   '<footer class="tq-ed-footer"><img src="'+profileLogo+'" alt="TOCAQUI Perfil" loading="lazy"><span>tocaqui.store</span></footer><div class="tqp-toast" role="status" aria-live="polite" hidden></div></article>';
  }
  // Barbería has a dedicated editorial skin without a separate data model or booking flow.
  if(categoryId==='barberia'){
@@ -155,7 +156,7 @@ export function referenceSeriesMarkup(info,categoryId,options={}){
    barServices+(aboutText?'<section class="tq-barber-section"><h2>'+icon('person')+' Sobre mí</h2><p class="tq-barber-muted">'+E(aboutText)+'</p></section>':'')+
    (galleryPaths.length?gallery:'')+(!demo?specialtiesHTML:'')+barDetails+(!demo?hoursHTML:'')+(review?reviews:'')+
    '<section class="tq-barber-end"><div class="tq-barber-other-socials">'+remaining.map(x=>socialButton(x,true)).join('')+'</div><button type="button" class="tq-barber-vcard" data-pro-action="vcard">'+icon('contact')+' Guardar contacto</button></section>'+
-   '<footer class="tq-barber-footer"><img src="'+logo+'" alt="TOCAQUI" loading="lazy"><span>tocaqui.store</span></footer><div class="tqp-toast" role="status" aria-live="polite" hidden></div></article>';
+   '<footer class="tq-barber-footer"><img src="'+profileLogo+'" alt="TOCAQUI Perfil" loading="lazy"><span>tocaqui.store</span></footer><div class="tqp-toast" role="status" aria-live="polite" hidden></div></article>';
  }
  return '<article class="tqv78-card tqv78-look-'+E(t.look)+' tqv78-rubro-'+E(categoryId)+'" data-profession-profile data-preview="'+(preview?'1':'0')+'" data-rubro="'+E(categoryId)+'" style="'+accentStyle+'">'+
  (preview?'<div class="tqv78-demo-warning">DISEÑO DE REFERENCIA · '+E(t.name)+' · Datos ilustrativos, no publicados</div>':'')+
