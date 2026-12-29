@@ -1324,7 +1324,7 @@ const resetTestInventory = async () => {
                                 <StudioLineIcon icon="fa-bars"/>
                             </button>
                             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                                <img src="./workshop-brand.webp" alt="TOCAQUI — logo oficial" className="h-9 sm:h-11 w-auto max-w-[190px] sm:max-w-[220px] object-contain flex-shrink-0 tq-original-logo" />
+                                <img src="/branding-v3/studio-logo.svg" alt="TOCAQUI — logo Studio" className="h-9 sm:h-11 w-auto max-w-[190px] sm:max-w-[220px] object-contain flex-shrink-0 tq-original-logo" />
                                 <div className="hidden sm:block">
                                     <span className="block text-[11px] font-medium text-slate-400 whitespace-nowrap">NFC · QR · Impresión A4</span>
                                     <span className="hidden sm:inline-block ml-2 px-2 py-0.5 text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full">Studio</span>
@@ -5924,7 +5924,7 @@ const resetTestInventory = async () => {
                     {!cloudReady && (
                       <main className="workshop-entry no-print" aria-label="Ingreso al taller">
                         <div className="workshop-entry-inner">
-                          <div className="workshop-entry-brand"><img src="./workshop-brand.webp" alt="TOCAQUI" /><span>TALLER · NFC &amp; QR</span></div>
+                          <div className="workshop-entry-brand"><img src="/branding-v3/studio-logo.svg" alt="TOCAQUI" /><span>TALLER · NFC &amp; QR</span></div>
                           {(resumeChecking || workshopSession) ? <section className="workshop-entry-card" role="status" aria-live="polite">
                             <h1>Preparando tu taller</h1>
                             {cloudError ? <><p>{cloudError}</p><button className="workshop-entry-primary" type="button" onClick={()=>setLoadRetry(v=>v+1)}>Reintentar</button></> : <p><i className="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i>Conectando con tu cuenta…</p>}

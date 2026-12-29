@@ -479,3 +479,10 @@ html[data-tq-theme=light] .tq-library-detail-actions .tq-library-delete{color:#a
  }
 }
 @container studio-workspace (max-width:810px){.studio-print-layout{grid-template-columns:minmax(0,1fr)}}
+
+/* Approved TOCAQUI Studio brand V3. Scope to screen header; print assets unchanged. */
+@media screen {
+ .studio-header-brand .tq-original-logo{width:clamp(112px,16vw,172px)!important;max-width:172px!important;height:auto!important}
+ @media(max-width:420px){.studio-header-brand .tq-original-logo{width:104px!important;max-width:104px!important;min-width:0!important}}
+ @media(max-width:350px){.studio-header-brand .tq-original-logo{width:88px!important;max-width:88px!important;min-width:0!important}}
+}
