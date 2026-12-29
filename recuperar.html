@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src 'self';connect-src https://nasdgjalsfxnwymqicio.supabase.co;form-action 'none';base-uri 'none';object-src 'none'">
+<meta name="theme-color" content="#101c2b">
+<title>Recuperar acceso | TOCAQUI Studio</title>
+<link rel="icon" href="/branding-v3/studio-64.png">
+<link rel="stylesheet" href="/studio-recovery.css?v=1">
+<script type="module" src="/studio-recovery-ui.mjs?v=1"></script>
+</head>
+<body>
+<main>
+ <img class="brand" alt="TOCAQUI Studio" src="/branding-v3/studio-logo.svg" width="290" height="94">
+ <section class="panel">
+  <span class="eyebrow">ACCESO SEGURO · TALLER</span>
+  <h1 id="title">Recupera tu acceso</h1>
+  <p id="intro">Recibe un enlace en el correo de tu cuenta para crear una contraseña nueva.</p>
+  <form id="request">
+   <label for="email">Correo electrónico</label>
+   <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="nombre@correo.cl">
+   <button type="submit">Enviar enlace de recuperación</button>
+   <p class="small">Si ya solicitaste un correo, revisa Recibidos y Spam. No es necesario pedir otro.</p>
+  </form>
+  <details id="fallback">
+   <summary>Ya recibí el correo y el enlace no abre</summary>
+   <p class="small">Sin abrirlo, mantén pulsado el botón de restablecimiento del correo y copia su enlace original. Pégalo únicamente aquí, en <strong>go.tocaqui.store</strong>. No lo compartas por chat.</p>
+   <form id="verify">
+    <label for="link">Enlace original del correo</label>
+    <input id="link" type="password" spellcheck="false" autocapitalize="none" autocomplete="off" required placeholder="Pega el enlace seguro">
+    <button type="submit">Verificar enlace</button>
+   </form>
+  </details>
+  <form id="password-form" hidden>
+   <p id="account" class="account"></p>
+   <label for="password">Nueva contraseña</label>
+   <input id="password" type="password" required minlength="12" autocomplete="new-password">
+   <label for="confirm">Confirmar contraseña</label>
+   <input id="confirm" type="password" required minlength="12" autocomplete="new-password">
+   <p class="small">Mínimo 12 caracteres. Usa una contraseña única.</p>
+   <button type="submit">Guardar nueva contraseña</button>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+  <a class="back" href="/">Volver al taller</a>
+ </section>
+ <p class="footer">Tu cuenta, tarjetas y permisos se conservan.</p>
+</main>
+</body>
+</html>
