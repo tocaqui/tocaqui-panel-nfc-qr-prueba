@@ -509,7 +509,7 @@ html[data-tq-theme=light] .tq-library-detail-actions .tq-library-delete{color:#a
  .studio-print-selection-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .studio-print-selection-tabs button{min-height:44px;min-width:0;padding:7px 5px;font-size:12px;font-weight:700;border:1px solid var(--studio-line);border-radius:9px;background:var(--studio-surface);color:var(--studio-sub)}
  .studio-print-selection-tabs button[aria-pressed=true]{border-color:var(--studio-blue);background:var(--studio-raised);color:var(--studio-text)}
- .studio-print-workflow[data-mobile-print-stage=format] :is(.studio-mobile-selection-intro,.studio-print-lots,.studio-print-direct,#studio-print-preview){display:none!important}
+ .studio-print-workflow[data-mobile-print-stage=format] :is(.studio-mobile-selection-intro,.studio-print-lots,.studio-print-direct,.studio-print-supplement,#studio-print-preview){display:none!important}
  .studio-print-workflow[data-mobile-print-stage=selection] :is(.studio-print-format-section,#studio-print-preview){display:none!important}
  .studio-print-workflow[data-mobile-print-stage=selection][data-mobile-print-selection=lot] .studio-print-direct{display:none!important}
  .studio-print-workflow[data-mobile-print-stage=selection][data-mobile-print-selection=direct] .studio-print-lots{display:none!important}
@@ -562,4 +562,18 @@ html[data-tq-theme=light] .tq-library-detail-actions .tq-library-delete{color:#a
  .studio-print-workflow[data-mobile-print-stage=adjust] .studio-output-heading>span{display:none}
  .studio-print-workflow[data-mobile-print-stage=adjust] .studio-output-heading{margin:0;padding:2px 0}
  .studio-print-workflow[data-mobile-print-stage=adjust] .studio-output-heading h2{font-size:17px}
+}
+
+/* Keep the station icon inside its own grid track, including the legacy mb-3 icon styles. */
+@media screen {
+ .tocaqui-dashboard .dashboard-actions>button { grid-template-columns:36px minmax(0,1fr); column-gap:8px; min-width:0; }
+ .tocaqui-dashboard .dashboard-actions>button>div,
+ .tocaqui-dashboard .dashboard-actions>button>div.mb-3 { grid-column:1; grid-row:1/3; width:34px; height:34px; max-width:100%; margin:0; justify-self:start; transform:none!important; transition:none!important; }
+ .tocaqui-dashboard .dashboard-actions>button>h3,
+ .tocaqui-dashboard .dashboard-actions>button>p { grid-column:2; min-width:0; }
+ @media(max-width:639px) {
+  .tocaqui-dashboard .dashboard-actions>button { grid-template-columns:28px minmax(0,1fr); column-gap:6px; }
+  .tocaqui-dashboard .dashboard-actions>button>div,
+  .tocaqui-dashboard .dashboard-actions>button>div.mb-3 { width:27px; height:27px; }
+ }
 }

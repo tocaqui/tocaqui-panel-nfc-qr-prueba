@@ -65,3 +65,19 @@ test('desktop standalone shell keeps navigation compact and operational modules 
   }
  }
 });
+
+test('dashboard station icons never overlap titles or descriptions on mobile or desktop',async t=>{
+ const {page}=await fixture(t,414,'dark');
+ for(const width of [320,390,414,768,1024,1366,1920]){
+  await page.setViewportSize({width,height:850});
+  const stations=await page.locator('.dashboard-actions>button').evaluateAll(nodes=>nodes.map(node=>{
+   const icon=node.querySelector(':scope>div').getBoundingClientRect();
+   const title=node.querySelector(':scope>h3').getBoundingClientRect();
+   const desc=node.querySelector(':scope>p').getBoundingClientRect();
+   return {title:node.querySelector('h3').textContent,iconWidth:icon.width,titleGap:Math.round((title.left-icon.right)*100)/100,descGap:Math.round((desc.left-icon.right)*100)/100};
+  }));
+  assert.equal(stations.length,5);
+  t.diagnostic(width+' '+JSON.stringify(stations));
+  for(const station of stations)assert.ok(station.titleGap>=4&&station.descGap>=4,width+'px '+station.title+' has insufficient icon separation: '+JSON.stringify(station));
+ }
+});

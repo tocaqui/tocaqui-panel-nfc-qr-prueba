@@ -92,24 +92,31 @@ test('mobile print is four ordered screens, preview only after selecting cards, 
   await page.close();
  }
 });
-test('mobile mixed lots preserve four 10cm and two 8cm pieces on one physical A4',async t=>{
+for(const width of [390,1280])test('mixed lots preserve four 10cm and two 8cm pieces on one physical A4 at '+width+'px',async t=>{
  const big=Array.from({length:4},(_,i)=>({...cards[0],id:'TAG-BIG'+i,trackingCode:'TAG-BIG'+i,serialNumber:i+1,batchId:'big',productType:'plaque-10x10'}));
  const small=Array.from({length:3},(_,i)=>({...cards[0],id:'TAG-SMALL'+i,trackingCode:'TAG-SMALL'+i,serialNumber:11+i,batchId:'small',batchName:'Lote 8 cm',productType:'plaque-8x8'}));
- const {page,nav,actions,payloads}=await fixture(t,390,'dark',false,true,0,[...big,...small],[{id:'design8',name:'Diseño 8 cm',category:'plaque-8x8'}]);
+ const {page,nav,actions,payloads}=await fixture(t,width,'dark',false,true,0,[...big,...small],[{id:'design8',name:'Diseño 8 cm',category:'plaque-8x8'}]);
  await nav('Estudio Impresión A4');
  const root=page.locator('.studio-print-workflow');
  await page.getByRole('button',{name:/Placa 10 × 10/}).click();
- await root.getByRole('button',{name:'Siguiente: tarjetas'}).click();
- await root.getByRole('button',{name:'Selección directa',exact:true}).click();
+ if(width<768){await root.getByRole('button',{name:'Siguiente: tarjetas'}).click(); await root.getByRole('button',{name:'Selección directa',exact:true}).click();}
  await page.getByRole('button',{name:/Seleccionar todas/}).click();
- await root.getByRole('button',{name:'Siguiente: ajustes'}).click();
- await root.getByRole('button',{name:'Completar franja inferior',exact:true}).click();
+ const complement=root.getByRole('region',{name:'Lote complementario'});
+ assert.equal(await complement.isVisible(),true,'other lot remains visible in direct mode');
+ await complement.getByRole('button',{name:'Agregar otro lote',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'Agregar otro lote'});
  await dialog.getByRole('button',{name:/Lote 8 cm/}).click();
  await dialog.getByRole('button',{name:/Diseño 8 cm/}).click();
  await dialog.getByRole('button',{name:'Agregar 2 placas a la hoja'}).click();
+ assert.equal(await complement.getByRole('button',{name:'Editar lote complementario',exact:true}).isVisible(),true);
+ if(width<768){await root.getByRole('button',{name:'Por lote y diseño',exact:true}).click();
+ assert.equal(await complement.isVisible(),true);
+ await root.getByRole('button',{name:'Selección directa',exact:true}).click();
+ assert.equal(await complement.getByRole('button',{name:'Editar lote complementario',exact:true}).isVisible(),true);
+ await root.getByRole('button',{name:'Siguiente: ajustes'}).click();}
  await root.getByRole('button',{name:'Rectas',exact:true}).click();
- await root.getByRole('button',{name:'Siguiente: revisar'}).click();
+ if(width<768)await root.getByRole('button',{name:'Siguiente: revisar'}).click();
+ assert.equal(await root.getByRole('button',{name:/Franja inferior · 2 placas/}).isVisible(),true,'review retains the quick second-lot editor');
  const sheet=root.locator('.a4-sheet-preview').first();
  assert.equal(await sheet.locator('.card-plaque-10x10').count(),4);
  assert.equal(await sheet.locator('.card-plaque-8x8').count(),2);
@@ -122,7 +129,7 @@ test('mobile mixed lots preserve four 10cm and two 8cm pieces on one physical A4
  assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1);
  await page.emulateMedia({media:'screen'});
  await page.evaluate(()=>{window.print=()=>{window.__mobilePrinted=true;window.dispatchEvent(new Event('afterprint'))}});
- await root.getByRole('button',{name:/Imprimir ANVERSO/}).click();
+ await root.getByRole('button',{name:/Imprimir ANVERSO/}).filter({visible:true}).first().click();
  await page.waitForFunction(()=>window.__mobilePrinted===true);
  assert.deepEqual(payloads.filter(p=>p.action==='markCardsExposed').map(p=>p.cardIds),[[...big.map(q=>q.id),small[0].id,small[1].id].sort()]);
 });
