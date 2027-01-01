@@ -20,8 +20,14 @@ test('rejects malformed, out-of-sheet and non-canonical custom formats',()=>{
 test('adaptation preserves aspect ratio and selected target',()=>{
  assert.ok(F,'format engine missing');
  assert.equal(F.compatible('plaque-10x10','pvc-vertical'),true);
- assert.equal(F.compatible('pvc-vertical','pvc-horizontal'),false);
+ assert.equal(F.compatible('pvc-vertical','pvc-horizontal'),true);
  assert.equal(F.compatible('10x15','pvc-horizontal'),true);
  assert.equal(F.compatible('custom-1000x1800-r32-f1','pvc-horizontal'),true);
  assert.deepEqual(F.artworkDimensions('custom-1000x1800-r32-f1'),[1181,2126]);
+});
+
+test('every existing or valid future physical format uses the same artwork library',()=>{
+ const formats=['pvc-horizontal','pvc-vertical','10x15','plaque-8x8','plaque-10x10','plaque-12x12','magnet-horizontal','magnet-square','custom-1000x1800-r32-f1','custom-850x1100-r0-f2'];
+ for(const target of formats) for(const source of [...formats,'legacy-design','']) assert.equal(F.compatible(target,source),true,target+' <- '+source);
+ for(const invalid of ['bogus','custom-3000x3000-r0-f1','']) assert.equal(F.compatible(invalid,'pvc-vertical'),false,invalid);
 });

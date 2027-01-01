@@ -29,7 +29,9 @@
  }
  function label(id){const f=parse(id);return f?f.widthMm/10+' × '+f.heightMm/10+' cm':null}
  function artworkDimensions(id){const f=parse(id);return f?[Math.round(f.widthMm*300/25.4),Math.round(f.heightMm*300/25.4)]:null}
- function compatible(target,category){return target===category||target==='10x15'||target==='plaque-10x10'||!!parse(target)}
+ const standardFormats=new Set(['pvc-horizontal','pvc-vertical','10x15','plaque-8x8','plaque-10x10','plaque-12x12','magnet-horizontal','magnet-square']);
+ // Art has no physical identity: only the target needs to be a valid size.
+ function compatible(target,_category){return standardFormats.has(target)||!!parse(target)}
  function gridStyle(id){const g=layout(id);return g?{position:'absolute',inset:0,display:'grid',gridTemplateColumns:'repeat('+g.cols+','+g.cw+'mm)',gridTemplateRows:'repeat('+g.rows+','+g.ch+'mm)',gap:g.gy+'mm '+g.gx+'mm',justifyContent:'start',alignContent:'start',padding:g.top+'mm '+g.left+'mm',height:'100%',boxSizing:'border-box'}:undefined}
  function cardStyle(id){const f=parse(id);return f?{width:f.widthMm+'mm',height:f.heightMm+'mm',borderRadius:f.radiusMm+'mm','--custom-radius':f.radiusMm+'mm'}:undefined}
  return Object.freeze({parse,encode,layout,label,artworkDimensions,compatible,gridStyle,cardStyle});

@@ -130,3 +130,66 @@ test('using a design from the library opens its matching lot directly on the sel
  assert.match(await root.getByRole('button',{name:'Cambiar diseño base'}).innerText(),/Carta diseño alto/);
  assert.match(await root.getByRole('button',{name:'Elegir lote base'}).innerText(),/Lote nuevo/);
 });
+test('one library image is reused for small, large, landscape, portrait and future formats without replacing data',async t=>{
+ const art={id:'universal-art',name:'Diseño universal reutilizable',category:'pvc-vertical',frontBg:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPgcqsAIgYIBQAUNgMhPM/R+QAAAABJRU5ErkJggg=='};
+ const id='custom-1000x1800-r32-f1';
+ const cases=[
+ ['pvc-horizontal','PVC horizontal',1712/1080,'.card-pvc-horizontal'],
+ ['plaque-8x8','Placa 8 × 8',1,'.card-plaque-8x8'],
+ ['plaque-12x12','Placa 12 × 12',1,'.card-plaque-12x12'],
+ ['plaque-10x10','Placa 10 × 10',1,'.card-plaque-10x10'],
+ ['10x15','Letrero 10 × 15',2/3,'.card-poster-10x15'],
+ ['magnet-horizontal','Imán horizontal',1.5,'.card-magnet-horizontal'],
+ ['magnet-square','Imán cuadrado',1,'.card-magnet-square'],
+ [id,'Letrero futuro',100/180,'.card-custom-format'],
+ ['pvc-vertical','PVC vertical',1080/1712,'.card-pvc-vertical']
+ ];
+ const cards=cases.map(([productType],i)=>({id:'TAG-UNIV'+i,trackingCode:'TAG-UNIV'+i,serialNumber:'TQ-UNIV'+i,batchId:'univ'+i,batchName:'Lote '+i,productType,status:'pending'}));
+ const {page,nav,payloads}=await fixture(t,390,'dark',false,true,0,cards,[art],[],[{id,name:'Letrero futuro'}]);
+ await nav('Estudio Impresión A4');const root=page.locator('.studio-print-workflow');
+ for(let i=0;i<cases.length;i++){
+   const [format,label,ratio,selector]=cases[i];
+   await root.getByRole('button',{name:'Cambiar formato'}).click();
+   await page.getByRole('dialog',{name:'Formato de impresión'}).getByRole('button',{name:new RegExp(label)}).click();
+   if(i===0){
+    await root.getByRole('button',{name:'Cambiar diseño base'}).click();
+    await page.getByRole('dialog',{name:'Diseño base'}).getByRole('button',{name:art.name,exact:true}).click({timeout:2000});
+   }
+   assert.match(await root.getByRole('button',{name:'Cambiar diseño base'}).innerText(),/Diseño universal reutilizable/);
+   const step=root.locator('#studio-print-stepper');
+   await step.getByRole('button',{name:'2 Tarjetas'}).click();
+   await root.getByRole('button',{name:'Selección directa',exact:true}).click();
+   await root.getByRole('button',{name:/Seleccionar todas/}).click();
+   await root.getByRole('button',{name:'Siguiente: ajustes'}).click();
+   const sheet=root.locator('.a4-sheet-preview').first();assert.equal(await sheet.locator(selector).count(),1,format);
+   await page.waitForFunction(({selector,ratio})=>{const img=document.querySelector('.a4-sheet-preview '+selector+' .print-artwork-img img');return img?.complete&&Math.abs((img.naturalWidth/img.naturalHeight)/ratio-1)<.003},{selector,ratio});
+   assert.deepEqual(await sheet.locator('[data-identifier-ink]').allTextContents(),['TQ-UNIV'+i]);
+ }
+ assert.ok(!payloads.some(p=>['saveOne','save','patchCard','activateCard','setBatchDesign','createBatchReservation'].includes(p.action)));
+});
+
+test('one PVC artwork is also reusable in both lots on a mixed A4 without new template writes',async t=>{
+ const art={id:'both-art',name:'Google PVC reutilizado',category:'pvc-horizontal',frontBg:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGPgcqsAIgYIBQAUNgMhPM/R+QAAAABJRU5ErkJggg=='};
+ const make=(type,qty,prefix)=>Array.from({length:qty},(_,i)=>({id:'TAG-'+prefix+i,trackingCode:'TAG-'+prefix+i,serialNumber:'TQ-'+prefix+i,batchId:prefix,batchName:'Lote '+prefix,productType:type,status:'pending'}));
+ const {page,nav,payloads}=await fixture(t,390,'dark',false,true,0,[...make('plaque-10x10',4,'BIG'),...make('plaque-8x8',2,'SMALL')],[art]);
+ await nav('Estudio Impresión A4');const root=page.locator('.studio-print-workflow');
+ await root.getByRole('button',{name:/Placa 10 × 10/}).click();
+ await root.getByRole('button',{name:'Cambiar diseño base'}).click();
+ await page.getByRole('dialog',{name:'Diseño base'}).getByRole('button',{name:art.name,exact:true}).click();
+ await root.getByRole('button',{name:'Siguiente: tarjetas'}).click();
+ await root.getByRole('button',{name:'Selección directa',exact:true}).click();
+ await root.getByRole('button',{name:/Seleccionar todas/}).click();
+ await root.getByRole('region',{name:'Lote complementario'}).getByRole('button',{name:'Agregar otro lote',exact:true}).click();
+ const dlg=page.getByRole('dialog',{name:'Agregar otro lote'});
+ await dlg.getByRole('button',{name:/Lote SMALL/}).click();
+ await dlg.getByLabel('Buscar diseño del segundo lote').fill('Google PVC');
+ await dlg.getByRole('button',{name:/Google PVC reutilizado/}).click({timeout:2000});
+ await dlg.getByRole('button',{name:'Agregar 2 placas a la hoja'}).click();
+ await root.getByRole('button',{name:'Siguiente: ajustes'}).click();
+ const sheet=root.locator('.a4-sheet-preview').first();
+ assert.equal(await sheet.locator('.card-plaque-10x10').count(),4);
+ assert.equal(await sheet.locator('.card-plaque-8x8').count(),2);
+ await page.waitForFunction(()=>{const images=[...document.querySelectorAll('.a4-sheet-preview .print-artwork-img img')];return images.length===6&&images.every(i=>i.complete&&i.naturalWidth===i.naturalHeight)});
+ assert.equal(new Set(await sheet.locator('[data-identifier-ink]').allTextContents()).size,6);
+ assert.ok(!payloads.some(p=>['saveOne','setBatchDesign','activateCard','createBatchReservation'].includes(p.action)));
+});
