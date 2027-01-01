@@ -21,8 +21,9 @@
   const darkInk=blacks===whites?sum/count>=Math.sqrt(0.0525)-0.05:blacks>whites;
   return {color:darkInk?black:white,outline:(darkInk?blacks:whites)<count*0.94};
  }
+ function sizeFor(format){const f=(typeof module==='object'&&module.exports?require('./studio-custom-formats.js'):globalThis.TocaquiCustomFormats)?.parse(format);return f?[f.widthMm,f.heightMm]:sizes[format]||sizes['pvc-horizontal'];}
  function identifierRegion({format,position,length,fontSize=7,wrap=false,insetY=.05,lineMetrics=null}){
-  const [mmW,mmH]=sizes[format]||sizes['pvc-horizontal'],cardW=mmW*pxPerMm,cardH=mmH*pxPerMm;
+  const [mmW,mmH]=sizeFor(format),cardW=mmW*pxPerMm,cardH=mmH*pxPerMm;
   const metrics=lineMetrics?.length?lineMetrics:[{length,fontSize}];
   const widths=metrics.map(m=>Math.max(m.fontSize,m.length*m.fontSize*(lineMetrics?.length?.72:.65))+4);
   const w=Math.min(cardW*.9,Math.max(...widths));
@@ -97,7 +98,7 @@
   const text=String(value??'').replace(/[\x00-\x1f\x7f]/g,' ').replace(/\s+/g,' ').trim().slice(0,60);
   return text?(kind==='whatsapp'?'WhatsApp '+text:text):'';
  }
- function signatureFont(format,length){const [w]=sizes[format]||sizes['pvc-horizontal'];return Math.max(6,Math.min(7,Math.floor(w*pxPerMm*.86/Math.max(1,length)/.72*10)/10));}
+ function signatureFont(format,length){const [w]=sizeFor(format);return Math.max(6,Math.min(7,Math.floor(w*pxPerMm*.86/Math.max(1,length)/.72*10)/10));}
  function signaturePosition(position){
   const [y,x]=String(position||'bottom-center').split('-');
   const style=y==='top'?{top:'5%'}:y==='center'?{top:'50%'}:{bottom:'2%'};

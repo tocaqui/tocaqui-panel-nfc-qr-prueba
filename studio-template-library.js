@@ -11,7 +11,7 @@
   'magnet-square':{group:'magnets',label:'Imán 5 × 5',search:'iman magnetico cuadrado 5x5 cm',shape:'square'}
  });
  const GROUPS=Object.freeze([
-  ['all','Todas','grid'],['pvc','Tarjetas PVC','card'],['signs','Letreros','sign'],['plaques','Placas','square'],['magnets','Imanes','magnet'],['other','Otros','folder']
+  ['all','Todas','grid'],['pvc','Tarjetas PVC','card'],['signs','Letreros','sign'],['plaques','Placas','square'],['magnets','Imanes','magnet'],['custom','Personalizados','square'],['other','Otros','folder']
  ]);
  const THEMES=Object.freeze([
   ['reviews','Google / Reseñas',/\b(google|resen[a-z]*|review[a-z]*|opinion(?:es)?|valoracion[a-z]*|calificacion[a-z]*)\b/],
@@ -25,7 +25,12 @@
   ['other','Sin clasificar',null]
  ]);
  function normalize(x){return String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/×/g,'x').replace(/(\d)\s*x\s*(\d)/g,'$1x$2').replace(/\bwi[\s-]*fi\b/g,'wifi').replace(/[^a-z0-9.]+/g,' ').trim()}
- const formatFor=t=>Object.hasOwn(FORMATS,t?.category)?FORMATS[t.category]:{group:'other',label:'Otro formato',search:String(t?.category||''),shape:'square'};
+ const formatFor=t=>{
+  if(Object.hasOwn(FORMATS,t?.category))return FORMATS[t.category];
+  const F=typeof module==='object'&&module.exports?require('./studio-custom-formats.js'):globalThis.TocaquiCustomFormats;
+  const f=F?.parse(t?.category);
+  return f?{group:'custom',label:F.label(f.id),search:F.label(f.id)+' personalizado',shape:f.widthMm===f.heightMm?'square':f.widthMm>f.heightMm?'landscape':'portrait'}:{group:'other',label:'Otro formato',search:String(t?.category||''),shape:'square'};
+ };
  const groupFor=t=>formatFor(t).group;
  const themeFor=t=>{const n=normalize(t?.name);return THEMES.find(([,label,re])=>re?.test(n))?.[0]||'other'};
  const themeLabel=t=>THEMES.find(([id])=>id===themeFor(t))?.[1]||'Sin clasificar';

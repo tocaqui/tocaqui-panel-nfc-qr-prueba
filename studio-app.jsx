@@ -104,6 +104,7 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
         };
 
         const getCutGuideGeometry = (type) => {
+            if(typeof TocaquiCustomFormats!=="undefined"&&TocaquiCustomFormats.parse(type))return TocaquiCustomFormats.layout(type);
             const formats={
                 'pvc-vertical':{w:297,h:210,cols:5,rows:2,cw:54,ch:85.6,gx:2.5,gy:2.5},
                 'pvc-horizontal':{w:210,h:297,cols:2,rows:5,cw:85.6,ch:54,gx:6,gy:2},
@@ -125,8 +126,8 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
         };
         // CUT_GUIDES_END
         const isPlaqueFormat=type=>['plaque-8x8','plaque-10x10','plaque-12x12'].includes(type);
-        const isSingleFaceFormat=type=>type==='10x15'||isPlaqueFormat(type);
-        const productDisplayLabel=type=>({'pvc-horizontal':'PVC horizontal','pvc-vertical':'PVC vertical','10x15':'Letrero 10 × 15','plaque-8x8':'Placa 8 × 8','plaque-10x10':'Placa 10 × 10','plaque-12x12':'Placa 12 × 12','magnet-horizontal':'Imán 6 × 4','magnet-square':'Imán 5 × 5'})[type]||'Otro formato';
+        const isSingleFaceFormat=type=>type==='10x15'||isPlaqueFormat(type)||TocaquiCustomFormats.parse(type)?.faces===1;
+        const productDisplayLabel=type=>({'pvc-horizontal':'PVC horizontal','pvc-vertical':'PVC vertical','10x15':'Letrero 10 × 15','plaque-8x8':'Placa 8 × 8','plaque-10x10':'Placa 10 × 10','plaque-12x12':'Placa 12 × 12','magnet-horizontal':'Imán 6 × 4','magnet-square':'Imán 5 × 5'})[type]||TocaquiCustomFormats.label(type)||'Otro formato';
         const getSupplementalRects=count=>Array.from({length:Math.min(2,count)},(_,i)=>({x:23+i*84,y:210,width:80,height:80,rx:3.18}));
 
         const getCanonicalTagUrl = (code) => `https://go.tocaqui.store/t/?tag=${encodeURIComponent(code)}`;
@@ -239,7 +240,7 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
                 if(/^https?:/i.test(source)&&new URL(source,location.href).origin!==location.origin)image.crossOrigin='anonymous';
                 image.onload=()=>{
                     try{
-                        const [w,h]=artworkDimensions[format]||artworkDimensions['pvc-horizontal'];
+                        const [w,h]=artworkDimensions[format]||TocaquiCustomFormats.artworkDimensions(format)||artworkDimensions['pvc-horizontal'];
                         const sw=image.naturalWidth,sh=image.naturalHeight;
                         if(!sw||!sh)throw new Error('Imagen vacía');
                         if(Math.abs((sw/sh)/(w/h)-1)<0.002){resolve(source);return}
@@ -494,6 +495,33 @@ const { useState, useEffect, useLayoutEffect, useRef, useMemo } = React;
                 </dialog>;
             };
 
+const CustomFormatDialog=({records,ready,retry,save,onClose,onChoose})=>{
+ const [name,setName]=useState(''),[width,setWidth]=useState('10'),[height,setHeight]=useState('18'),[radius,setRadius]=useState('3.2'),[faces,setFaces]=useState(1),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const lock=useRef(false);
+ let id=null,g=null,validation='';
+ try{id=TocaquiCustomFormats.encode({widthMm:Number(width)*10,heightMm:Number(height)*10,radiusMm:Number(radius),faces});g=TocaquiCustomFormats.layout(id)}catch(e){validation=e.message}
+ const duplicate=records.find(f=>f.id===id);
+ const submit=async e=>{e.preventDefault();if(lock.current||!ready||!id||!name.trim())return;
+  lock.current=true;setBusy(true);setError('');
+  try{const f=duplicate||await save(name.trim(),id);onChoose(f.id)}
+  catch(e){setError(e.message||'No se pudo guardar el formato.');setBusy(false);lock.current=false}
+ };
+ return <TqTopDialog label="Formatos de fabricación" onClose={()=>{if(!lock.current)onClose()}}><section className="tq-format-editor">
+  <header><div><p>STUDIO / FABRICACIÓN</p><h2>Formatos de fabricación</h2><small>Define el tamaño una vez. Reutilízalo con cualquier diseño.</small></div><button type="button" className="tq-dialog-close" aria-label="Cerrar formatos" disabled={busy} onClick={onClose}>×</button></header>
+  {!!records.length&&<details className="tq-format-saved"><summary>Formatos guardados · {records.length}</summary>{records.map(f=><button key={f.id} type="button" disabled={busy} onClick={()=>onChoose(f.id)}><span><strong>{f.name}</strong><small>{TocaquiCustomFormats.label(f.id)} · {TocaquiCustomFormats.layout(f.id).count}/A4</small></span><i className="fa-solid fa-chevron-right"/></button>)}</details>}
+  {!ready&&<div role="status" className="tq-format-warning">No se confirmó la biblioteca de formatos. <button type="button" onClick={retry}>Actualizar</button></div>}
+  <form onSubmit={submit}>
+   <label>Nombre del formato<input aria-label="Nombre del formato" required value={name} maxLength="80" placeholder="Ej. Letrero XL" onChange={e=>setName(e.target.value)}/></label>
+   <div className="tq-format-fields"><label>Ancho (cm)<input aria-label="Ancho (cm)" type="number" min="4" max="28.7" step=".01" required value={width} onChange={e=>setWidth(e.target.value)}/></label><label>Alto (cm)<input aria-label="Alto (cm)" type="number" min="4" max="28.7" step=".01" required value={height} onChange={e=>setHeight(e.target.value)}/></label></div>
+   <div className="tq-format-fields"><label>Radio de esquina (mm)<input aria-label="Radio de esquina (mm)" type="number" min="0" step=".1" required value={radius} onChange={e=>setRadius(e.target.value)}/></label><div><span>Caras de impresión</span><div className="tq-format-faces">{[1,2].map(n=><button type="button" key={n} aria-pressed={faces===n} onClick={()=>setFaces(n)}>{n===1?'Una':'Dos'}</button>)}</div></div></div>
+   {g?<div className="tq-format-geometry"><svg viewBox={`0 0 ${g.w} ${g.h}`} role="img" aria-label="Distribución automática A4"><rect x="0" y="0" width={g.w} height={g.h} rx="2" fill="#e2e8f0"/>{g.rects.map((r,i)=><rect key={i} x={r.x} y={r.y} width={r.width} height={r.height} rx={r.rx} fill="#1e6078" stroke="#10334a" strokeWidth=".5"/>)}</svg><div><span>CAPACIDAD A4</span><strong>{g.count} <small>piezas</small></strong><p>{g.w>g.h?'Horizontal':'Vertical'} · márgenes 5 mm</p><p>Corte con {Number(radius)>0?'esquinas redondeadas':'esquinas rectas'}.</p></div></div>:<p className="tq-format-warning">{validation}</p>}
+   {duplicate&&<p className="text-xs text-cyan-300">Ya guardado como {duplicate.name}. Se reutilizará el mismo formato.</p>}
+   {error&&<p role="alert" className="tq-format-warning">{error}</p>}
+   <button type="submit" className="studio-primary w-full" disabled={!ready||busy||!id||!name.trim()}>{busy?'Guardando…':'Guardar y usar formato'}</button>
+  </form>
+ </section></TqTopDialog>
+};
+
 const App = ({cloud}) => {
             const focusSnapshotRef = useRef(null);
 
@@ -634,6 +662,12 @@ const App = ({cloud}) => {
                 }
             });
 
+            const [customFormats,setCustomFormats]=useState([]);
+            const [customFormatsReady,setCustomFormatsReady]=useState(false);
+            const [formatDialog,setFormatDialog]=useState(null);
+            const openFormatDialog=(onChoose)=>setFormatDialog({onChoose});
+            const customFormatLabel=id=>{const f=customFormats.find(x=>x.id===id);return f?f.name+' · '+TocaquiCustomFormats.label(id):TocaquiCustomFormats.label(id);};
+            const customFormatOptions=customFormats.filter(f=>TocaquiCustomFormats.parse(f.id)).map(f=>({id:f.id,title:f.name,desc:TocaquiCustomFormats.label(f.id)+' · '+TocaquiCustomFormats.layout(f.id).count+'/A4',icon:'fa-ruler-combined'}));
             const [masterPin, setMasterPin] = useState(() => {
                 try {
                     return localStorage.getItem('nfc_master_pin_v6') || DEFAULT_PIN;
@@ -743,7 +777,7 @@ const App = ({cloud}) => {
 
             // Print & Studio Configuration State
             const [printConfig, setPrintConfig] = useState({
-                templateType: (()=>{try{const saved=localStorage.getItem('tocaqui_print_format_v2');return ['pvc-horizontal','pvc-vertical','10x15','plaque-8x8','plaque-10x10','plaque-12x12','magnet-horizontal','magnet-square'].includes(saved)?saved:'pvc-horizontal'}catch{return 'pvc-horizontal'}})(),
+                templateType: (()=>{try{const saved=localStorage.getItem('tocaqui_print_format_v2');return ['pvc-horizontal','pvc-vertical','10x15','plaque-8x8','plaque-10x10','plaque-12x12','magnet-horizontal','magnet-square'].includes(saved)||TocaquiCustomFormats.parse(saved)?saved:'pvc-horizontal'}catch{return 'pvc-horizontal'}})(),
                 selectedTemplateId: null,
                 activeSide: 'front', // 'front' (Anverso) | 'back' (Reverso)
                 theme: 'dark-neon',
@@ -776,6 +810,7 @@ const App = ({cloud}) => {
             const [printMixTemplateId, setPrintMixTemplateId] = useState('');
             const [printMixQty, setPrintMixQty] = useState(1);
             const [printMixBatchId, setPrintMixBatchId] = useState('');
+            const [printSelectionEntry,setPrintSelectionEntry]=useState(false);
             const [resetConfirmText, setResetConfirmText] = useState('');
             const [resetOpen, setResetOpen] = useState(false);
             const [resetBusy, setResetBusy] = useState(false);
@@ -996,6 +1031,13 @@ useEffect(()=>{
   return()=>{alive=false;clearInterval(interval);window.removeEventListener('focus',onFocus)};
 },[cloudReady,workshopSession]);
 const [cloudError,setCloudError]=useState('');
+const saveCustomFormat=async(name,id)=>{
+ if(!workshopSession||!cloudReady||!customFormatsReady)throw Error('No se pudo confirmar la biblioteca de formatos. Actualiza el taller.');
+ const result=await workshopApi({action:'savePrintFormat',session:workshopSession,id,name});
+ if(result.format?.id!==id||typeof result.format.name!=='string')throw Error('El servidor no confirmó el formato.');
+ setCustomFormats(prev=>[...prev.filter(f=>f.id!==id),result.format]);
+ return result.format;
+};
 const [templatesReady,setTemplatesReady]=useState(()=>templates.length>0);
 const [templatesRefreshing,setTemplatesRefreshing]=useState(false);
 const [templateError,setTemplateError]=useState('');
@@ -1005,7 +1047,7 @@ const last=React.useRef({qrs:[],clients:[],templates:[]});
 const initialized=React.useRef(false);
 useEffect(()=>{let live=true;initialized.current=false;setCloudReady(false);setTemplateError('');
  const hasCachedTemplates=templates.length>0;
- setTemplatesReady(hasCachedTemplates);setTemplatesRefreshing(!!workshopSession);
+ setTemplatesReady(hasCachedTemplates);setTemplatesRefreshing(!!workshopSession);setCustomFormats([]);setCustomFormatsReady(false);
  if(!workshopSession){setTemplatesRefreshing(false);return;}
  (async()=>{try{
  const result=await workshopApi({action:'listCore',session:workshopSession});if(!live)return;
@@ -1021,7 +1063,10 @@ useEffect(()=>{
  (async()=>{try{
  const full=await workshopApi({action:'listTemplates',session:workshopSession});if(!live)return;
  if(!Array.isArray(full.templates))throw new Error('La biblioteca no devolvió una lista válida.');
- const nextTemplates=full.templates;last.current={...last.current,templates:nextTemplates};
+ const nextTemplates=full.templates;
+ if(Array.isArray(full.formats)){setCustomFormats(full.formats.filter(f=>TocaquiCustomFormats.parse(f.id)&&typeof f.name==='string'));setCustomFormatsReady(true);}
+ else setCustomFormatsReady(false);
+ last.current={...last.current,templates:nextTemplates};
  setTemplates(nextTemplates);setTemplatesReady(true);setTemplatesRefreshing(false);
  }catch(err){if(!live)return;setTemplatesRefreshing(false);
  if(hasCachedTemplates){setTemplatesReady(true);setTemplateError('No se pudo actualizar la biblioteca; se mantiene la copia guardada.');}
@@ -1639,9 +1684,10 @@ const resetTestInventory = async () => {
                     'plaque-10x10': { label:'Placa adhesiva 10 × 10 cm', icon:'fa-square', perSheet:4 },
                     'plaque-12x12': { label:'Placa adhesiva 12 × 12 cm', icon:'fa-square', perSheet:2 },
                     'magnet-horizontal': { label:'Imán horizontal · 6 × 4 cm', icon:'fa-magnet', perSheet:18 },
-                    'magnet-square': { label:'Imán cuadrado · 5 × 5 cm', icon:'fa-square', perSheet:15 }
+                    'magnet-square': { label:'Imán cuadrado · 5 × 5 cm', icon:'fa-square', perSheet:15 },
+                    ...Object.fromEntries(customFormatOptions.map(f=>[f.id,{label:f.title+' · '+TocaquiCustomFormats.label(f.id),icon:f.icon,perSheet:TocaquiCustomFormats.layout(f.id).count}]))
                 };
-                const activeFormat = formatMeta[productType] || formatMeta['pvc-horizontal'];
+                const activeFormat = formatMeta[productType] || (TocaquiCustomFormats.parse(productType)?{label:customFormatLabel(productType),perSheet:TocaquiCustomFormats.layout(productType).count}:formatMeta['pvc-horizontal']);
                 const estimatedSheets = Math.ceil(Math.max(1, Number(count)||1) / activeFormat.perSheet);
 
                 useEffect(()=>{
@@ -1949,7 +1995,7 @@ const resetTestInventory = async () => {
                     const format=batch.productType||'pvc-vertical';
                     if(format!==printConfig.templateType)setPrintMixTemplateId('');
                     setPrintConfig(prev=>format===prev.templateType?prev:{...prev,templateType:format,selectedTemplateId:null,customFrontBg:'',customBackBg:'',theme:'dark-neon'});
-                    setAdminTab('print');
+                    setPrintSelectionEntry(true);setAdminTab('print');
                 };
 
                 const handleCreateBatch = async event => {
@@ -1959,6 +2005,7 @@ const resetTestInventory = async () => {
                     try {
                         const quantity=Number(count);
                         if(!Number.isInteger(quantity)||quantity<1||quantity>500)throw new Error('Cantidad inválida (1 a 500).');
+                        if(TocaquiCustomFormats.parse(productType)&&!customFormats.some(f=>f.id===productType))throw Error('Selecciona un formato guardado en tu cuenta.');
                         const signature=JSON.stringify([batchName.trim(),productType,quantity]);
                         if(pendingReservationRequest.current?.signature!==signature)pendingReservationRequest.current={signature,id:crypto.randomUUID()};
                         const result=await workshopApi({action:'createBatchReservation',session:workshopSession,name:batchName.trim(),productType,quantity,requestId:pendingReservationRequest.current.id});
@@ -2008,6 +2055,7 @@ const resetTestInventory = async () => {
                                         <div>
                                             <label className="block text-xs font-semibold text-slate-300 mb-1.5">Formato</label>
                                             <div className="tq-choice-table ">
+                                                <button type="button" className="tq-custom-new" aria-label="Nuevo formato personalizado" onClick={()=>openFormatDialog(setProductType)}>＋ Nuevo formato personalizado</button>
                                                 {Object.entries(formatMeta).map(([value,meta])=>(
                                                     <button key={value} type="button" aria-pressed={productType===value} onClick={()=>setProductType(value)} className={`rounded-xl border px-2 py-2.5 text-center ${productType===value?'border-blue-400 bg-blue-500/15 text-white':'border-slate-700 bg-slate-950/40 text-slate-400'}`}>
                                                         <i className={`fa-solid ${meta.icon} block mb-1 text-blue-300`}></i>
@@ -2836,7 +2884,7 @@ const resetTestInventory = async () => {
                 const themes=[['all','Todos'],...library.THEMES.map(([key,label])=>[key,label])].filter(([key])=>key==='all'||themeCount(key)>0||key===templateTheme);
                 const themeTemplates=templates.filter(t=>templateTheme==='all'||library.themeFor(t)===templateTheme);
                 const groupCount=key=>themeTemplates.filter(t=>library.groupFor(t)===key).length;
-                const formatOptions=[['all','Todas las medidas'],...library.GROUPS.filter(([key])=>key!=='all'&&groupCount(key)>0).map(([key,label])=>['group:'+key,label+' · '+groupCount(key)]),...Object.entries(library.FORMATS).filter(([id])=>themeTemplates.some(t=>t.category===id)).map(([id,f])=>['format:'+id,f.label+' · '+themeTemplates.filter(t=>t.category===id).length])];
+                const formatOptions=[['all','Todas las medidas'],...library.GROUPS.filter(([key])=>key!=='all'&&groupCount(key)>0).map(([key,label])=>['group:'+key,label+' · '+groupCount(key)]),...[...Object.entries(library.FORMATS),...customFormats.map(f=>[f.id,{label:customFormatLabel(f.id)}])].filter(([id])=>themeTemplates.some(t=>t.category===id)).map(([id,f])=>['format:'+id,f.label+' · '+themeTemplates.filter(t=>t.category===id).length])];
                 const formatValue=templateCategory!=='all'?'format:'+templateCategory:templateGroup!=='all'?'group:'+templateGroup:'all';
                 const resetFilters=()=>{setTemplateGroup('all');setTemplateCategory('all');setTemplateTheme('all');setTemplateSearch('');setTemplatePage(1);};
                 const chooseTheme=key=>{setTemplateTheme(key);setTemplateGroup('all');setTemplateCategory('all');setTemplateSearch('');setTemplatePage(1)};
@@ -2849,7 +2897,7 @@ const resetTestInventory = async () => {
                 </nav>;
                 const form = templateDraft;
                 const setForm = setTemplateDraft;
-                const templateImageSize =
+                const templateImageSize = TocaquiCustomFormats.artworkDimensions(form.category) || (
                     form.category === '10x15' ? [1200,1800] :
                     form.category === 'plaque-8x8' ? [960,960] :
                     form.category === 'plaque-10x10' ? [1200,1200] :
@@ -2857,7 +2905,7 @@ const resetTestInventory = async () => {
                     form.category === 'pvc-horizontal' ? [1712,1080] :
                     form.category === 'magnet-horizontal' ? [1500,1000] :
                     form.category === 'magnet-square' ? [1200,1200] :
-                    [1080,1712];
+                    [1080,1712]);
 
                 const handleSaveTemplate = async (e) => {
                     e.preventDefault();
@@ -2873,7 +2921,7 @@ const resetTestInventory = async () => {
                         name: form.name.trim(),
                         category: form.category,
                         frontBg: form.frontBg,
-                        backBg: isPlaqueFormat(form.category)?'':form.backBg,
+                        backBg: (isPlaqueFormat(form.category)||TocaquiCustomFormats.parse(form.category)?.faces===1)?'':form.backBg,
                         defaultTheme: source?.defaultTheme || 'custom',
                         qrBgStyle: source?.qrBgStyle || 'white-box',
                         qrSizePx: source?.qrSizePx || 55,
@@ -2980,11 +3028,11 @@ const resetTestInventory = async () => {
                                                 customBackBg: tpl.backBg||'',
                                                 theme: tpl.frontBg ? 'custom' : (tpl.defaultTheme||'dark-neon')
                                             }));
-                                            setAdminTab('print');
+                                            setPrintSelectionEntry(true);setAdminTab('print');
                                             showToast(`Plantilla "${tpl.name}" seleccionada.${batchId?' Elige los TAG para imprimir.':' Crea o elige un lote del mismo formato.'}`+(printComposition.length?' Se inició una nueva composición de impresión.':''), 'info');
                 };
                 const createTemplate=()=>{
-                    const initial=templateCategory!=='all'&&library.FORMATS[templateCategory]?templateCategory:({pvc:'pvc-horizontal',signs:'10x15',plaques:'plaque-10x10',magnets:'magnet-horizontal'}[templateGroup]||'pvc-horizontal');
+                    const initial=templateCategory!=='all'&&(library.FORMATS[templateCategory]||TocaquiCustomFormats.parse(templateCategory))?templateCategory:({pvc:'pvc-horizontal',signs:'10x15',plaques:'plaque-10x10',magnets:'magnet-horizontal'}[templateGroup]||'pvc-horizontal');
                     setTemplateDraft({name:'',category:initial,frontBg:'',backBg:'',frontName:'',backName:''});
                     setTemplateModal({open:true,isEditing:false,data:null});
                 };
@@ -3000,6 +3048,7 @@ const resetTestInventory = async () => {
                             </div>
                             <button type="button" aria-label="Nueva Plantilla" onClick={createTemplate} className="tq-library-create"><WorkshopGlyph name="plus" size={17}/><span className="tq-library-new-long">Nueva plantilla</span><span className="tq-library-new-short">Nueva</span></button>
                         </header>
+                        <section className="tq-format-library"><div><strong>Formatos de fabricación</strong><small>Medidas guardadas · separadas de los diseños</small></div><button type="button" className="studio-secondary" onClick={()=>openFormatDialog(id=>{setTemplateCategory(id);setTemplateGroup('all');setTemplateTheme('all');setTemplatePage(1)})}>Gestionar formatos</button></section>
                         <section className="tq-library-filters" aria-label="Filtrar la biblioteca">
                             <div className="tq-library-search">
                                 <WorkshopGlyph name="search" size={18}/>
@@ -3089,11 +3138,12 @@ const resetTestInventory = async () => {
                                                     ['10x15','Letrero 10×15'],
                                                     ['plaque-8x8','Placa 8×8'],['plaque-10x10','Placa 10×10'],['plaque-12x12','Placa 12×12'],
                                                     ['magnet-horizontal','Imán 6×4'],
-                                                    ['magnet-square','Imán 5×5']
+                                                    ['magnet-square','Imán 5×5'],...customFormats.map(f=>[f.id,customFormatLabel(f.id)])
                                                 ].map(([value,label])=>(
                                                     <button key={value} type="button" disabled={templateSaving||templateImageBusy.front||templateImageBusy.back} aria-pressed={form.category===value} onClick={()=>setForm(prev=>prev.category===value?prev:{...prev,category:value})} className={`rounded-lg border px-2 py-2 text-[11px] font-semibold ${form.category===value?'border-blue-400 bg-blue-500/20 text-white':'border-slate-700 bg-slate-900 text-slate-400'}`}>{label}</button>
                                                 ))}
                                             </div>
+                                            <button type="button" className="tq-custom-new" aria-label="Nuevo formato personalizado" onClick={()=>openFormatDialog(id=>setForm(prev=>({...prev,category:id})))}>＋ Nuevo formato personalizado</button>
                                             <p className="text-[11px] text-slate-500 mt-1">Puedes cambiar el formato sin perder la imagen. Se guarda completa y se adapta al imprimir.</p>
                                         </div>
                                         <div>
@@ -3156,8 +3206,10 @@ const resetTestInventory = async () => {
             // 6. ADVANCED PRINT & MASSIVE A4 DUPLEX STUDIO
             const PrintView = () => {
                 const plaqueFormat=isPlaqueFormat(printConfig.templateType);
-                const singleSidePoster=printConfig.templateType==='10x15'||plaqueFormat;
-                const roundedPlaque=plaqueFormat;
+                const customFormat=TocaquiCustomFormats.parse(printConfig.templateType);
+                const customGeometry=customFormat?TocaquiCustomFormats.layout(customFormat.id):null;
+                const singleSidePoster=isSingleFaceFormat(printConfig.templateType);
+                const roundedPlaque=plaqueFormat||!!customFormat?.radiusMm;
                 const isLargePlaque=printConfig.templateType==='plaque-12x12';
                 const [duplicatePosterKey,setDuplicatePosterKey]=useState('');
                 React.useLayoutEffect(()=>{
@@ -3223,16 +3275,19 @@ const resetTestInventory = async () => {
                 const [printDirectSearch, setPrintDirectSearch] = useState('');
                 const [printDirectPage, setPrintDirectPage] = useState(1);
                 const printDirectPageSize = 10;
-                const [mobilePrintStage,setMobilePrintStage]=useState('format');
+                const [mobilePrintStage,setMobilePrintStage]=useState(()=>printSelectionEntry?'selection':'format');
+                useEffect(()=>{if(printSelectionEntry)setPrintSelectionEntry(false)},[printSelectionEntry]);
                 const [quickPrintDialog,setQuickPrintDialog]=useState('');
                 const [quickApplyComposition,setQuickApplyComposition]=useState(false);
                 const [quickDesignSearch,setQuickDesignSearch]=useState('');
+                const [quickDesignTheme,setQuickDesignTheme]=useState('all');
+                const [quickDesignPage,setQuickDesignPage]=useState(1);
                 const [mobilePrintSelection,setMobilePrintSelection]=useState(()=>selectedQrIdsForSheet.length&&!printComposition.length?'direct':'lot');
                 const [previewZoom, setPreviewZoom] = useState(58);
                 const [fitPreview, setFitPreview] = useState(true);
                 const paperViewportRef=useRef(null);
                 const [paperViewportWidth,setPaperViewportWidth]=useState(0);
-                const landscapePreview=['pvc-vertical','10x15'].includes(printConfig.templateType);
+                const landscapePreview=customGeometry?customGeometry.w>customGeometry.h:['pvc-vertical','10x15'].includes(printConfig.templateType);
                 const sheetWidthPx=(landscapePreview?297:210)*96/25.4;
                 const fittedZoom=Math.max(10,Math.min(58,Math.floor((Math.max(0,paperViewportWidth||window.innerWidth-32)-10)*100/sheetWidthPx)));
                 const effectiveZoom=fitPreview?fittedZoom:previewZoom;
@@ -3360,14 +3415,14 @@ const resetTestInventory = async () => {
                     qrDragRef.current=null;
                 };
 
-                const itemsPerPage = ({
+                const itemsPerPage = customGeometry?.count || (({
                     'pvc-horizontal':10,
                     'pvc-vertical':10,
                     '10x15':2,
                     'plaque-8x8':6,'plaque-10x10':4,'plaque-12x12':2,
                     'magnet-horizontal':18,
                     'magnet-square':15
-                })[printConfig.templateType] || 10;
+                })[printConfig.templateType] || 10);
                 const printBatches = useMemo(() => [...new Map(qrs.map(q => {
                     const id=q.batchId || 'legacy';
                     return [id,{id,name:q.batchName || 'Tarjetas anteriores',productType:q.productType || 'pvc-horizontal'}];
@@ -3445,7 +3500,7 @@ const resetTestInventory = async () => {
                 const mixAssignedCardIds = useMemo(() => new Set(printComposition.map(entry=>entry.cardId)), [printComposition]);
                 const mixAvailableCards = useMemo(() => mixBatchCards.filter(card=>!mixAssignedCardIds.has(card.id)), [mixBatchCards, mixAssignedCardIds]);
 
-                const isPrintTemplateCompatible = (format, category) => format === '10x15' || format === category;
+                const isPrintTemplateCompatible = TocaquiCustomFormats.compatible;
                 const mixTemplates = useMemo(() => {
                     const term=printTemplateSearch.trim().toLowerCase();
                     const format=printConfig.templateType;
@@ -3479,7 +3534,7 @@ const resetTestInventory = async () => {
                     value==='plaque-12x12' ? 'Placa 12×12 cm' :
                     value==='magnet-horizontal' ? 'Imán 6×4 cm' :
                     value==='magnet-square' ? 'Imán 5×5 cm' :
-                    'Formato';
+                    customFormatLabel(value)||'Formato';
 
                 const chooseMixBatch = batchId => {
                     if(batchId===printMixBatchId) return;
@@ -3741,8 +3796,8 @@ const resetTestInventory = async () => {
                         }
                         return [...vertical].map(([x,[y1,y2]])=>[x,y1,x,y2]).concat([...horizontal].map(([y,[x1,x2]])=>[x1,y,x2,y]));
                     };
-                    const straight=plaqueFormat?[...straightGroup(primary),...straightGroup(extra)]:[...g.xs.map(x=>[x,0,x,g.h]),...g.ys.map(y=>[0,y,g.w,y])];
-                    const lines=[...(straightGuides?straight.map(([x1,y1,x2,y2],i)=><line key={'l'+i} x1={x1} y1={y1} x2={x2} y2={y2}/>):[]),...(curvedGuides?contours.map((r,i)=><rect key={'r'+i} x={r.x} y={r.y} width={r.width} height={r.height} rx={r.rx||3.18}/>):[])];
+                    const straight=plaqueFormat||customFormat?[...straightGroup(primary),...straightGroup(extra)]:[...g.xs.map(x=>[x,0,x,g.h]),...g.ys.map(y=>[0,y,g.w,y])];
+                    const lines=[...(straightGuides?straight.map(([x1,y1,x2,y2],i)=><line key={'l'+i} x1={x1} y1={y1} x2={x2} y2={y2}/>):[]),...(curvedGuides?contours.map((r,i)=><rect key={'r'+i} x={r.x} y={r.y} width={r.width} height={r.height} rx={customFormat?r.rx:r.rx||3.18}/>):[])];
                     return <svg aria-hidden="true" className="sheet-cut-guides" viewBox={`0 0 ${g.w} ${g.h}`} preserveAspectRatio="none"><g fill="none" stroke="white" strokeWidth="0.35">{lines}</g><g fill="none" stroke="#111827" strokeWidth="0.12">{lines}</g></svg>;
                 };
 
@@ -3897,6 +3952,7 @@ const resetTestInventory = async () => {
                         itemFormat === 'pvc-horizontal' ? "card-pvc-horizontal p-3 flex flex-col justify-between mx-auto" :
                         itemFormat === 'magnet-horizontal' ? "card-magnet-horizontal p-2 flex flex-col justify-between mx-auto" :
                         itemFormat === 'magnet-square' ? "card-magnet-square p-2 flex flex-col justify-between mx-auto" :
+                        TocaquiCustomFormats.parse(itemFormat) ? 'card-custom-format p-3 flex flex-col justify-between' :
                         isPlaqueFormat(itemFormat) ? `card-${itemFormat} p-4 flex flex-col justify-between mx-auto` :
                         "card-poster-10x15 p-5 flex flex-col justify-between mx-auto";
 
@@ -3915,6 +3971,8 @@ const resetTestInventory = async () => {
                             tabIndex={preview&&side==='front'?0:undefined}
                             aria-label={preview&&side==='front'?'Ajustar QR de '+cardNumber(item):undefined}
                             style={{
+                                ...TocaquiCustomFormats.cardStyle(itemFormat),
+                                ...(editor&&TocaquiCustomFormats.parse(itemFormat)?{zoom: Math.min(.82, Math.max(.18,(Math.min(460,window.innerWidth-65))/(TocaquiCustomFormats.parse(itemFormat).widthMm*96/25.4)),310/(TocaquiCustomFormats.parse(itemFormat).heightMm*96/25.4))}:{}),
                                 background: bgToUse
                                     ? '#ffffff'
                                     : effectiveTheme === 'gold-luxury'
@@ -3940,7 +3998,7 @@ const resetTestInventory = async () => {
                                             if (!editor && (!preview || !qrMoveEnabled || !event.currentTarget.closest('.a4-sheet-preview'))) return;
                                             event.stopPropagation();
                                             event.preventDefault();
-                                            const card = event.currentTarget.closest('.card-pvc-vertical, .card-pvc-horizontal, .card-poster-10x15, .card-magnet-horizontal, .card-magnet-square, .card-plaque-8x8, .card-plaque-10x10, .card-plaque-12x12');
+                                            const card = event.currentTarget.closest('.card-pvc-vertical, .card-pvc-horizontal, .card-poster-10x15, .card-magnet-horizontal, .card-magnet-square, .card-plaque-8x8, .card-plaque-10x10, .card-plaque-12x12, .card-custom-format');
                                             if (!card) return;
                                             const rect = card.getBoundingClientRect();
                                             const elementRect = event.currentTarget.getBoundingClientRect();
@@ -3999,11 +4057,12 @@ const resetTestInventory = async () => {
                                                 {id:'plaque-10x10',icon:'fa-square',title:'Placa 10 × 10',desc:'100×100 mm · 4/A4'},
                                                 {id:'plaque-12x12',icon:'fa-square',title:'Placa 12 × 12',desc:'120×120 mm · 2/A4'},
                                                 {id:'magnet-horizontal',icon:'fa-magnet',title:'Imán horizontal',desc:'60×40 mm · 18/A4'},
-                                                {id:'magnet-square',icon:'fa-square',title:'Imán cuadrado',desc:'50×50 mm · 15/A4'}
+                                                {id:'magnet-square',icon:'fa-square',title:'Imán cuadrado',desc:'50×50 mm · 15/A4'},...customFormatOptions
                                             ];
                 const selectPrintFormat=formatId=>{ if(formatId!==printConfig.templateType){if(printComposition.length)setPrintComposition([]);if(selectedPrintBatch&&selectedPrintBatch.productType!==formatId){setPrintBatchFilter('all');try{sessionStorage.removeItem('tocaqui_print_locked_batch_v1')}catch{}}}setPrintConfig(prev => formatId===prev.templateType?prev:{...prev,templateType:formatId}); };
-                const quickDesigns=templates.filter(t=>isPrintTemplateCompatible(printConfig.templateType,t.category)&&(!quickDesignSearch.trim()||String(t.name||'').toLowerCase().includes(quickDesignSearch.trim().toLowerCase()))).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'es'));
-                const openQuickDesign=()=>{setQuickDesignSearch('');setQuickApplyComposition(false);setQuickPrintDialog('design')};
+                const quickDesigns=window.TocaquiTemplateLibrary.matchTemplates(templates.filter(t=>isPrintTemplateCompatible(printConfig.templateType,t.category)),{theme:quickDesignTheme,search:quickDesignSearch,order:'name'}).sort((a,b)=>Number(b.category===printConfig.templateType)-Number(a.category===printConfig.templateType));
+                const quickDesignResults=window.TocaquiTemplateLibrary.pageOf(quickDesigns,quickDesignPage,8);
+                const openQuickDesign=()=>{setQuickDesignSearch('');setQuickDesignTheme('all');setQuickDesignPage(1);setQuickApplyComposition(false);setQuickPrintDialog('design')};
                 const chooseQuickDesign=tpl=>{
                     if(!isPrintTemplateCompatible(printConfig.templateType,tpl.category))return;
                     choosePrintTemplate(tpl);
@@ -4038,7 +4097,7 @@ const resetTestInventory = async () => {
                         <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                             <div>
                                 <h1 className="text-2xl font-bold text-white tracking-tight">Estudio de Impresión Masiva en Hoja A4</h1>
-                                <p className="text-slate-400 text-sm mt-1">{plaqueFormat?(`Placa ${isLargePlaque?"12 × 12":printConfig.templateType==='plaque-8x8'?"8 × 8":"10 × 10"} cm · una cara · ${itemsPerPage} piezas por hoja.`):singleSidePoster?"Letreros de 10 × 15 cm: una sola cara, dos espacios por hoja.":"Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado."}</p>
+                                <p className="text-slate-400 text-sm mt-1">{customFormat?(`${customFormatLabel(customFormat.id)} · ${customFormat.faces===1?'una cara':'dos caras'} · ${itemsPerPage} por A4`):plaqueFormat?(`Placa ${isLargePlaque?"12 × 12":printConfig.templateType==='plaque-8x8'?"8 × 8":"10 × 10"} cm · una cara · ${itemsPerPage} piezas por hoja.`):singleSidePoster?"Letreros de 10 × 15 cm: una sola cara, dos espacios por hoja.":"Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado."}</p>
                             </div>
                             <div className="studio-print-actions"><button type="button" className="studio-back studio-print-jump" onClick={()=>document.getElementById("studio-print-preparation")?.scrollIntoView({block:"start",inline:"nearest",behavior:"smooth"})}><i className="fa-solid fa-layer-group" aria-hidden="true"/> Preparar hoja</button><button type="button" className="studio-back studio-print-jump" onClick={()=>document.getElementById("studio-print-preview")?.scrollIntoView({block:"start",inline:"nearest",behavior:"smooth"})}><i className="fa-solid fa-eye" aria-hidden="true"/> Ver hoja</button><button
                                 onClick={printA4Sheets} disabled={!pages.length||!artworkReady}
@@ -4080,12 +4139,13 @@ const resetTestInventory = async () => {
                         {quickPrintDialog&&<TqTopDialog label={quickPrintDialog==='format'?'Formato de impresión':quickPrintDialog==='design'?'Diseño base':'Composición mixta'} onClose={()=>setQuickPrintDialog('')}>
                             <div className="studio-quick-dialog p-4 sm:p-5 space-y-3">
                                 <header className="flex items-start gap-3 justify-between"><div className="min-w-0"><h2 className="text-lg font-bold text-white">{quickPrintDialog==='format'?'Formato de impresión':quickPrintDialog==='design'?'Diseño base':'Composición mixta'}</h2><p className="text-xs text-slate-400 mt-1">{quickPrintDialog==='format'?'Cambia el tamaño aquí, sin salir del estudio. Los TAG incompatibles no se imprimirán.':quickPrintDialog==='design'?'Elige una plantilla del formato actual. Los TAG se conservan.':'Combina 4 placas 10 × 10 y hasta 2 de 8 × 8 en cada hoja A4.'}</p></div><button type="button" aria-label="Cerrar" onClick={()=>setQuickPrintDialog('')} className="shrink-0 w-9 h-9 rounded-xl border border-slate-700 text-slate-300"><i className="fa-solid fa-xmark" aria-hidden="true"/></button></header>
-                                {quickPrintDialog==='format'&&<div className="studio-format-grid">{printFormatOptions.map(format=><button key={format.id} type="button" aria-pressed={printConfig.templateType===format.id} onClick={()=>{selectPrintFormat(format.id);setQuickPrintDialog('')}} className={'min-w-0 rounded-xl border p-3 text-left '+(printConfig.templateType===format.id?'bg-blue-600/20 border-blue-400 text-white':'bg-slate-900/70 border-slate-700 text-slate-300')}><i className={'fa-solid '+format.icon+' text-blue-400 mr-2'}/><span className="text-xs font-bold">{format.title}</span><span className="block text-[10px] text-slate-400 mt-1">{format.desc}</span></button>)}</div>}
+                                {quickPrintDialog==='format'&&<div className="studio-format-grid"><button type="button" className="tq-custom-new" aria-label="Nuevo formato personalizado" onClick={()=>openFormatDialog(id=>{selectPrintFormat(id);setQuickPrintDialog('')})}>＋ Nuevo formato personalizado</button>{printFormatOptions.map(format=><button key={format.id} type="button" aria-pressed={printConfig.templateType===format.id} onClick={()=>{selectPrintFormat(format.id);setQuickPrintDialog('')}} className={'min-w-0 rounded-xl border p-3 text-left '+(printConfig.templateType===format.id?'bg-blue-600/20 border-blue-400 text-white':'bg-slate-900/70 border-slate-700 text-slate-300')}><i className={'fa-solid '+format.icon+' text-blue-400 mr-2'}/><span className="text-xs font-bold">{format.title}</span><span className="block text-[10px] text-slate-400 mt-1">{format.desc}</span></button>)}</div>}
                                 {quickPrintDialog==='design'&&<>
-                                    <input value={quickDesignSearch} onChange={e=>setQuickDesignSearch(e.target.value)} placeholder="Buscar plantilla" aria-label="Buscar plantilla" className="glass-input w-full rounded-xl px-3 py-2 text-sm"/>
+                                    <input value={quickDesignSearch} onChange={e=>{setQuickDesignSearch(e.target.value);setQuickDesignPage(1)}} placeholder="Buscar plantilla" aria-label="Buscar plantilla" className="glass-input w-full rounded-xl px-3 py-2 text-sm"/>
                                     {printComposition.length>0&&<label className="flex gap-2 text-xs items-start"><input type="checkbox" checked={quickApplyComposition} onChange={e=>setQuickApplyComposition(e.target.checked)}/> Aplicar también a las {printComposition.length} piezas base ya asignadas. Si no, se conserva su diseño actual.</label>}
-                                    <div className="space-y-2 max-h-[44vh] overflow-y-auto overscroll-contain">{quickDesigns.map(t=><button type="button" key={t.id} onClick={()=>chooseQuickDesign(t)} className="studio-quick-design-choice" aria-pressed={printConfig.selectedTemplateId===t.id}>{t.frontBg?<img src={t.frontBg} alt=""/>:<i className="fa-solid fa-image text-blue-400" aria-hidden="true"/>}<strong>{t.name}</strong></button>)}{!quickDesigns.length&&<p className="text-xs text-slate-400">No hay plantillas compatibles con la búsqueda. Puedes cargar tu propia imagen en Formato e imagen, sin salir del estudio.</p>}</div>
-                                </>}
+                                    <div className="tq-design-theme-filter">{[['all','Todos'],...window.TocaquiTemplateLibrary.THEMES.filter(([k])=>k===quickDesignTheme||templates.some(t=>isPrintTemplateCompatible(printConfig.templateType,t.category)&&window.TocaquiTemplateLibrary.themeFor(t)===k)).map(([k,v])=>[k,v])].map(([k,v])=><button key={k} type="button" aria-pressed={quickDesignTheme===k} onClick={()=>{setQuickDesignTheme(k);setQuickDesignPage(1)}}>{v}</button>)}</div>
+                                    <div className="tq-quick-design-gallery">{quickDesignResults.items.map(t=><button type="button" key={t.id} onClick={()=>chooseQuickDesign(t)} className="studio-quick-design-choice" aria-label={t.name} aria-description={t.category===printConfig.templateType?"Misma medida":"Se adaptará al formato seleccionado"} aria-pressed={printConfig.selectedTemplateId===t.id}>{t.frontBg?<img src={t.frontBg} alt=""/>:<i className="fa-solid fa-image text-blue-400" aria-hidden="true"/>}<strong>{t.name}</strong><small>{t.category===printConfig.templateType?"Misma medida":"Adaptar a "+printFormatLabel(printConfig.templateType)}</small></button>)}{!quickDesigns.length&&<p className="text-xs text-slate-400">No hay plantillas compatibles con la búsqueda. Puedes cargar tu propia imagen en Formato e imagen, sin salir del estudio.</p>}</div>
+                                {quickDesignResults.pages>1&&<nav className="tq-library-pager" aria-label="Páginas de diseños"><button type="button" aria-label="Página anterior de diseños" disabled={quickDesignResults.page===1} onClick={()=>setQuickDesignPage(quickDesignResults.page-1)}>‹</button><span>{quickDesignResults.page} de {quickDesignResults.pages}</span><button type="button" aria-label="Página siguiente de diseños" disabled={quickDesignResults.page===quickDesignResults.pages} onClick={()=>setQuickDesignPage(quickDesignResults.page+1)}>›</button></nav>}</>}
                                 {quickPrintDialog==='mixed'&&<><div className="studio-quick-mix-visual" aria-hidden="true">{[0,1,2,3,4,5].map(i=><span key={i}>{i<4?'10 × 10':'8 × 8'}</span>)}</div><p className="text-xs text-slate-400">Al elegir esta combinación cambia el formato de la composición actual; los lotes y TAG siguen intactos.</p><button type="button" className="studio-primary w-full" onClick={()=>{selectPrintFormat('plaque-10x10');setQuickPrintDialog('');setSmallDraft({batch:smallBatch,template:smallTemplate,ids:smallIds.slice(0,2)})}}>Usar placas 10 × 10 y 8 × 8</button></>}
                                 <button type="button" className="studio-secondary w-full min-h-[44px]" onClick={()=>setQuickPrintDialog('')}>Cancelar</button>
                             </div>
@@ -4150,6 +4210,7 @@ const resetTestInventory = async () => {
                                     <div className="space-y-2 border-b border-slate-800 pb-3">
                                         <label htmlFor="print-format" className="block text-xs font-semibold text-slate-300">Formato de impresión</label>
                                         <div className="studio-format-grid">
+                                            <button type="button" className="tq-custom-new" aria-label="Nuevo formato personalizado" onClick={()=>openFormatDialog(selectPrintFormat)}>＋ Nuevo formato personalizado</button>
                                             {printFormatOptions.map(format => (
                                                 <button key={format.id} type="button" aria-pressed={printConfig.templateType===format.id}
                                                     onClick={() => selectPrintFormat(format.id)}
@@ -4189,7 +4250,7 @@ const resetTestInventory = async () => {
                                                             'plaque-8x8':[960,960],'plaque-10x10':[1200,1200],'plaque-12x12':[1440,1440],
                                                             'magnet-horizontal':[1500,1000],
                                                             'magnet-square':[1200,1200]
-                                                        }[printConfig.templateType] || [1712,1080];
+                                                        }[printConfig.templateType] || TocaquiCustomFormats.artworkDimensions(printConfig.templateType) || [1712,1080];
                                                         const [targetWidth,targetHeight] = targetSize;
 
                                                         try {
@@ -4435,7 +4496,7 @@ const resetTestInventory = async () => {
                                 <div className="studio-paper-stack">
                                 {pages.length===0&&<div className="studio-paper-empty"><i className="fa-solid fa-file-image" aria-hidden="true"/><p>La hoja aparecerá al seleccionar las tarjetas.</p><button type="button" className="studio-paper-fit" onClick={()=>document.getElementById("studio-print-preparation")?.scrollIntoView({block:"start",behavior:"smooth"})}>Preparar tarjetas</button></div>}
                                 {pages.map((pageItems, pageIdx) => (
-                                    <div key={pageIdx} className={'a4-sheet-preview preview-compact rounded-lg'+(showCutGuides ? ' cut-guides' : '')} style={{zoom: effectiveZoom + '%'}}>
+                                    <div key={pageIdx} className={'a4-sheet-preview preview-compact rounded-lg'+(showCutGuides ? ' cut-guides' : '')} data-custom-sheet={customGeometry?(landscapePreview?'landscape':'portrait'):undefined} style={{zoom: effectiveZoom + '%',...(customGeometry?{width:customGeometry.w+'mm',height:customGeometry.h+'mm',minHeight:customGeometry.h+'mm',padding:0}:{})}}>
                                         <div className="absolute top-2 right-3 text-[10px] font-mono font-bold text-slate-400 no-print">
                                             Hoja A4 #{pageIdx + 1} - Cara: {printConfig.activeSide.toUpperCase()}
                                         </div>
@@ -4445,9 +4506,10 @@ const resetTestInventory = async () => {
                                             printConfig.templateType === 'pvc-horizontal' ? "sheet-preview-grid sheet-preview-pvc-horizontal" :
                                             printConfig.templateType === 'magnet-horizontal' ? "sheet-preview-grid sheet-preview-magnet-horizontal" :
                                             printConfig.templateType === 'magnet-square' ? "sheet-preview-grid sheet-preview-magnet-square" :
+                                            customGeometry ? "sheet-preview-grid sheet-preview-custom" :
                                             plaqueFormat ? `sheet-preview-grid sheet-preview-${printConfig.templateType}` :
                                             "sheet-preview-grid sheet-preview-posters"
-                                        }>
+                                        } style={customGeometry?TocaquiCustomFormats.gridStyle(printConfig.templateType):undefined}>
                                             {pageItems.map(item => renderCardContent(item, printConfig.activeSide,true))}
                                         </div>
                                         {smallItems.slice(pageIdx*2,pageIdx*2+2).map((item,i)=><div key={item.id} className="studio-supplemental" style={{left:(23+84*i)+'mm',top:'210mm'}}>{renderCardContent(item,'front',true)}</div>)}
@@ -4609,8 +4671,8 @@ const resetTestInventory = async () => {
                         {/* Printable wrapper: exactly one physical A4 per logical page, for the selected side only. */}
                         <div id="print-area-wrapper" className="hidden" data-print-side={printConfig.activeSide}>
                             {pages.map((pageItems, pageIdx) => (
-                                <div className={'print-page-a4'+(showCutGuides ? ' cut-guides' : '')} key={pageIdx}>
-                                    <div className={printConfig.templateType === '10x15' ? 'print-grid-posters' : printConfig.templateType === 'pvc-horizontal' ? 'print-grid-pvc-horizontal' : printConfig.templateType === 'magnet-horizontal' ? 'print-grid-magnet-horizontal' : printConfig.templateType === 'magnet-square' ? 'print-grid-magnet-square' : plaqueFormat ? `print-grid-${printConfig.templateType}` : 'print-grid-pvc-vertical'}>
+                                <div className={'print-page-a4'+(showCutGuides ? ' cut-guides' : '')} data-custom-sheet={customGeometry?(landscapePreview?'landscape':'portrait'):undefined} key={pageIdx}>
+                                    <div className={printConfig.templateType === '10x15' ? 'print-grid-posters' : printConfig.templateType === 'pvc-horizontal' ? 'print-grid-pvc-horizontal' : printConfig.templateType === 'magnet-horizontal' ? 'print-grid-magnet-horizontal' : printConfig.templateType === 'magnet-square' ? 'print-grid-magnet-square' : customGeometry ? 'print-grid-custom' : plaqueFormat ? `print-grid-${printConfig.templateType}` : 'print-grid-pvc-vertical'} style={customGeometry?TocaquiCustomFormats.gridStyle(printConfig.templateType):undefined}>
                                         {pageItems.map(item => renderCardContent(item, printConfig.activeSide))}
                                     </div>
                                     {smallItems.slice(pageIdx*2,pageIdx*2+2).map((item,i)=><div key={item.id} className="studio-supplemental" style={{left:(23+84*i)+'mm',top:'210mm'}}>{renderCardContent(item,'front')}</div>)}
@@ -6285,6 +6347,7 @@ const resetTestInventory = async () => {
                         )}
                     </div>
 
+                    {formatDialog&&<CustomFormatDialog records={customFormats} ready={customFormatsReady} retry={()=>setTemplateRetry(x=>x+1)} save={saveCustomFormat} onClose={()=>setFormatDialog(null)} onChoose={id=>{formatDialog.onChoose?.(id);setFormatDialog(null)}}/>}
                     {individualQr && (
                         <div className="fixed inset-0 z-[90] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-label={'QR de ' + individualQr.trackingCode} onClick={() => setIndividualQr(null)}>
                             <div className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-5 shadow-2xl space-y-3" style={{WebkitOverflowScrolling:'touch'}} onClick={e => e.stopPropagation()}>
