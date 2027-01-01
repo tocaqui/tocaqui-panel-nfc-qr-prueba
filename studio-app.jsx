@@ -861,6 +861,12 @@ const [loginEmail,setLoginEmail]=useState('');
 const [loginPassword,setLoginPassword]=useState('');
 const [showLoginPassword,setShowLoginPassword]=useState(false);
 const [loginBusy,setLoginBusy]=useState(false);
+const [mfaPending,setMfaPending]=useState(false);
+const [mfaCode,setMfaCode]=useState('');
+const [mfaFactor,setMfaFactor]=useState('');
+const [mfaFactors,setMfaFactors]=useState([]);
+const pendingMfa=useRef(null);
+const loginAttempt=useRef(null);
 const [resumeChecking,setResumeChecking]=useState(()=>{
  try{return !sessionStorage.getItem('tocaqui_workshop_session') && /^[a-f0-9]{64}$/.test(localStorage.getItem('tocaqui_device_credential_v1')||'');}catch{return false;}
 });
@@ -951,22 +957,62 @@ useEffect(()=>{
  }finally{if(live)setResumeChecking(false)}})();
  return()=>{live=false};
 },[workshopSession]);
+const accountLabel=()=>/iPhone|iPad/i.test(navigator.userAgent)?'iPhone TOCAQUI':'Taller TOCAQUI';
+const finishAccountLogin=async(token,attempt)=>{
+ const result=await workshopApi({action:'accountLogin',label:accountLabel()},token);
+ if(loginAttempt.current!==attempt)return;
+ if(!/^[a-f0-9]{64}$/.test(result.credential||'')||!/^[a-f0-9]{64}$/.test(result.session||''))throw new Error('No se pudo abrir la sesión. Intenta nuevamente.');
+ localStorage.setItem('tocaqui_device_credential_v1',result.credential);
+ sessionStorage.setItem('tocaqui_workshop_session',result.session);
+ pendingMfa.current=null;setMfaPending(false);setMfaCode('');setMfaFactor('');setMfaFactors([]);
+ setLoginPassword('');setShowLoginPassword(false);setWorkshopSession(result.session);setAuthRevision(v=>v+1);
+};
+const cancelMfa=()=>{
+ loginAttempt.current?.abort();loginAttempt.current=null;pendingMfa.current=null;
+ setMfaPending(false);setMfaCode('');setMfaFactor('');setMfaFactors([]);setLoginPassword('');setShowLoginPassword(false);setLoginBusy(false);setCloudError('');
+};
 const signInAdmin=async(e)=>{
- e.preventDefault();if(loginBusy||resumeChecking||pairingBusyLogin)return;
+ e.preventDefault();if(loginAttempt.current||loginBusy||resumeChecking||pairingBusyLogin)return;
+ const attempt=new AbortController();loginAttempt.current=attempt;
  setLoginBusy(true);setCloudError('');
  try{
   const authResponse=await fetch('https://nasdgjalsfxnwymqicio.supabase.co/auth/v1/token?grant_type=password',{
    method:'POST',headers:{'Content-Type':'application/json','apikey':'sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3'},
-   body:JSON.stringify({email:loginEmail.trim(),password:loginPassword})
+   body:JSON.stringify({email:loginEmail.trim(),password:loginPassword}),signal:attempt.signal
   });
   const authResult=await authResponse.json();
+  if(loginAttempt.current!==attempt)return;
   if(!authResponse.ok||!authResult.access_token)throw new Error(authResponse.status===429?'Demasiados intentos. Espera un momento y vuelve a intentar.':authResponse.status>=500?'Servicio de acceso temporalmente no disponible. Intenta nuevamente.':'Correo o contraseña incorrectos.');
-  const result=await workshopApi({action:'accountLogin',label:/iPhone|iPad/i.test(navigator.userAgent)?'iPhone TOCAQUI':'Taller TOCAQUI'},authResult.access_token);
-  if(!/^[a-f0-9]{64}$/.test(result.credential||'')||!/^[a-f0-9]{64}$/.test(result.session||''))throw new Error('No se pudo abrir la sesión. Intenta nuevamente.');
-  localStorage.setItem('tocaqui_device_credential_v1',result.credential);
-  sessionStorage.setItem('tocaqui_workshop_session',result.session);
-  setLoginPassword('');setShowLoginPassword(false);setWorkshopSession(result.session);setAuthRevision(v=>v+1);
- }catch(err){setCloudError(err instanceof TypeError?'No se pudo conectar. Revisa tu conexión e intenta nuevamente.':err.message||'No se pudo iniciar sesión.');}finally{setLoginBusy(false)}
+  const factors=(authResult.user?.factors||[]).filter(f=>f.status==='verified'&&f.factor_type==='totp'&&/^[0-9a-f-]{36}$/i.test(f.id));
+  if(factors.length){
+   // Never persist the AAL1 tokens. Only the access token remains in a short-lived in-memory ref.
+   pendingMfa.current={token:authResult.access_token,expiresAt:Date.now()+5*60*1000};
+   setMfaFactors(factors.map((f,i)=>({id:f.id,label:String(f.friendly_name||('Autenticador '+(i+1))).slice(0,80)})));
+   setMfaFactor(factors[0].id);setMfaPending(true);setLoginPassword('');setShowLoginPassword(false);return;
+  }
+  await finishAccountLogin(authResult.access_token,attempt);
+ }catch(err){if(loginAttempt.current===attempt)setCloudError(err instanceof TypeError?'No se pudo conectar. Revisa tu conexión e intenta nuevamente.':err.message||'No se pudo iniciar sesión.');}finally{if(loginAttempt.current===attempt){loginAttempt.current=null;setLoginBusy(false);}}
+};
+const verifyWorkshopMfa=async(e)=>{
+ e.preventDefault();
+ if(loginBusy||loginAttempt.current||!/^\d{6}$/.test(mfaCode)||!mfaFactors.some(f=>f.id===mfaFactor))return;
+ const pending=pendingMfa.current;
+ if(!pending||Date.now()>=pending.expiresAt){cancelMfa();setCloudError('La verificación venció. Ingresa nuevamente.');return;}
+ const attempt=new AbortController();loginAttempt.current=attempt;setLoginBusy(true);setCloudError('');
+ const endpoint='https://nasdgjalsfxnwymqicio.supabase.co/auth/v1/factors/'+encodeURIComponent(mfaFactor);
+ const headers={'Content-Type':'application/json','apikey':'sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3','Authorization':'Bearer '+pending.token};
+ try{
+  const challengeResponse=await fetch(endpoint+'/challenge',{method:'POST',headers,body:'{}',signal:attempt.signal,cache:'no-store'});
+  const challenge=await challengeResponse.json();
+  if(!challengeResponse.ok||!challenge.id)throw new Error(challengeResponse.status===429?'Demasiados intentos. Espera un momento.':'No se pudo iniciar la verificación. Intenta nuevamente.');
+  if(loginAttempt.current!==attempt)return;
+  const verifiedResponse=await fetch(endpoint+'/verify',{method:'POST',headers,body:JSON.stringify({challenge_id:challenge.id,code:mfaCode}),signal:attempt.signal,cache:'no-store'});
+  const verified=await verifiedResponse.json();
+  if(loginAttempt.current!==attempt)return;
+  if(!verifiedResponse.ok||!verified.access_token)throw new Error(verifiedResponse.status===429?'Demasiados intentos. Espera un momento.':verifiedResponse.status>=500?'No se pudo verificar en este momento. Intenta nuevamente.':'Código incorrecto o vencido. Intenta nuevamente.');
+  await finishAccountLogin(verified.access_token,attempt);
+ }catch(err){if(loginAttempt.current===attempt){setMfaCode('');setCloudError(err instanceof TypeError?'No se pudo conectar. Intenta nuevamente.':err.message||'No se pudo verificar.');}}
+ finally{if(loginAttempt.current===attempt){loginAttempt.current=null;setLoginBusy(false);}}
 };
 const [serverAnalytics,setServerAnalytics]=useState({scans:null,activations:null,perCard:{},perClient:{},perBusiness:{},updatedAt:null});
 const getCardScans=(qr)=>Number(serverAnalytics.perCard?.[qr?.id]||0);
@@ -6232,7 +6278,17 @@ const resetTestInventory = async () => {
                           {(resumeChecking || workshopSession) ? <section className="workshop-entry-card" role="status" aria-live="polite">
                             <h1>Preparando tu taller</h1>
                             {cloudError ? <><p>{cloudError}</p><button className="workshop-entry-primary" type="button" onClick={()=>setLoadRetry(v=>v+1)}>Reintentar</button></> : <p><i className="fa-solid fa-spinner fa-spin mr-2" aria-hidden="true"></i>Conectando con tu cuenta…</p>}
-                          </section> : <form onSubmit={signInAdmin} className="workshop-entry-card">
+                          </section> : mfaPending ? <form onSubmit={verifyWorkshopMfa} className="workshop-entry-card" aria-label="Verificación en dos pasos">
+                            <div className="workshop-entry-kicker"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Acceso privado</div>
+                            <h1>Verificación en dos pasos</h1>
+                            <p className="workshop-entry-subtitle">Ingresa los seis dígitos de tu aplicación autenticadora.</p>
+                            {mfaFactors.length>1&&<div className="workshop-entry-mfa-factors" role="group" aria-label="Aplicación autenticadora">{mfaFactors.map(f=><button key={f.id} type="button" aria-pressed={mfaFactor===f.id} disabled={loginBusy} onClick={()=>{setMfaFactor(f.id);setMfaCode('');setCloudError('')}}>{f.label}</button>)}</div>}
+                            <label htmlFor="workshop-mfa-code">Código de verificación</label>
+                            <input id="workshop-mfa-code" type="text" inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} pattern="[0-9]{6}" maxLength={6} required value={mfaCode} onChange={e=>setMfaCode(e.target.value.replace(/[^0-9]/g,'').slice(0,6))} placeholder="000000" disabled={loginBusy}/>
+                            {cloudError&&<p role="alert" className="workshop-entry-error">{cloudError}</p>}
+                            <button type="submit" className="workshop-entry-primary" disabled={loginBusy||mfaCode.length!==6}>{loginBusy?'Verificando…':'Verificar e ingresar'}</button>
+                            <div className="workshop-entry-legacy"><button type="button" onClick={cancelMfa}>Volver al ingreso</button></div>
+                          </form> : <form onSubmit={signInAdmin} className="workshop-entry-card">
                             <div className="workshop-entry-kicker"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Acceso privado</div>
                             <h1>Bienvenido a tu taller</h1>
                             <p className="workshop-entry-subtitle">Gestiona tus tarjetas, diseños y negocios desde un solo lugar.</p>

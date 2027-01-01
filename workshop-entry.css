@@ -31,3 +31,9 @@ html[data-tq-theme=light] .workshop-entry input::placeholder{color:#687b92}
 .workshop-entry-footer{display:flex;align-items:center;justify-content:center;gap:6px}.workshop-entry-footer svg{color:#93b4db}
 .workshop-entry-spinner{width:17px;height:17px;border-radius:50%;border:2px solid #ffffff70;border-top-color:#fff;animation:workshop-entry-spin .8s linear infinite}
 @keyframes workshop-entry-spin{to{transform:rotate(360deg)}}
+
+/* Native-account MFA stays in the same centered workshop entry. */
+.workshop-entry-mfa-factors{display:grid;gap:8px;margin:0 0 12px}
+.workshop-entry-mfa-factors button{border:1px solid #334155;border-radius:12px;padding:10px 12px;text-align:left;overflow-wrap:anywhere;background:#111c30;color:#e2e8f0}
+.workshop-entry-mfa-factors button[aria-pressed=true]{border-color:#38bdf8;background:#17304a;color:#e0f2fe}
+#workshop-mfa-code{font-variant-numeric:tabular-nums;letter-spacing:.25em;text-align:center;font-size:22px}
