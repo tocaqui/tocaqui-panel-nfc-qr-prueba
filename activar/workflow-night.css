@@ -1,0 +1,77 @@
+/* Activation: one coherent flow for installed PWA, browser, and NFC handoff.
+   Scope to Activador; never change verification state, QR, URLs or session. */
+@media screen {
+  html body.tq-field-activator .topbar .tq-appearance-trigger{
+    display:grid!important;place-items:center;flex:0 0 44px;width:44px;height:44px;
+    border-radius:12px;background:#1b354d!important;border:1px solid #7b9bb95c!important;color:#d7eaff!important;
+  }
+  html body.tq-field-activator .topbar .brand img.tq-original-logo{width:100%!important;max-width:184px;min-width:0;object-fit:contain}
+  html body.tq-field-activator .topbar .device-pill{flex:0 0 auto;max-width:94px}
+  html body.tq-field-activator .topbar .brand{flex:1 1 0;min-width:0}
+  html body.tq-field-activator .topbar{gap:8px;padding-inline:16px}
+  body.tq-field-activator .app{max-width:600px}
+  body.tq-field-activator .main{padding-top:16px!important}
+  html body.tq-field-activator :is(#businessPanel,#cardPanel,#configPanel,#recoveryPanel){
+    padding:16px!important; margin-bottom:16px!important;border-radius:20px!important;
+  }
+  html body.tq-field-activator #activationSteps:not([hidden]){gap:8px;margin:16px 0}
+  html body.tq-field-activator #activationSteps .step{
+    flex-direction:column;gap:8px;padding:8px 2px;font-size:13px!important;line-height:1.2;border-radius:12px;
+  }
+  html body.tq-field-activator #activationSteps .step b{width:28px;height:28px;font-size:13px!important}
+  html body.tq-field-activator #activationSteps .step.on{background:var(--field-choice);box-shadow:inset 0 0 0 1px var(--field-line)}
+  html body.tq-field-activator .progress-card{padding:12px 16px;border-radius:16px;margin-bottom:8px}
+  html body.tq-field-activator .progress-head{align-items:start}
+  html body.tq-field-activator .progress-head>*{min-width:0;overflow-wrap:anywhere;font-size:13px!important}
+  html body.tq-field-activator .progress-head span{text-align:right;flex-shrink:0}
+  html body.tq-field-activator .handoff-banner{padding:16px;border-radius:16px;gap:12px}
+  html body.tq-field-activator .handoff-banner .copy strong{font-size:22px!important;line-height:1.2}
+  html body.tq-field-activator .panel-head{margin-bottom:16px}
+  html body.tq-field-activator .panel-head h2{font-size:22px!important;letter-spacing:-.025em}
+  html body.tq-field-activator #businessSearch,#cardSearch{padding:12px 16px 12px 44px;font-size:17px!important}
+  html body.tq-field-activator .search::before{left:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--field-muted)}
+  html body.tq-field-activator #cardBusinessSummary{margin-bottom:16px}
+  html body.tq-field-activator .studio-card-picker{padding:16px;min-height:80px;gap:12px;border-radius:14px}
+  html body.tq-field-activator .review-row{padding:12px 0!important;gap:12px!important;align-items:center}
+  html body.tq-field-activator .review-row>div{min-width:0;flex:1}
+  html body.tq-field-activator .review-row .mini-btn{white-space:normal;max-width:42%;text-align:right;line-height:1.3;flex:0 0 auto}
+  html body.tq-field-activator #selectedCardBox strong{font-size:22px!important;line-height:1.2}
+  html body.tq-field-activator #selectedCardBox .copy span{font-size:13px!important;line-height:1.4}
+  html body.tq-field-activator .summary{margin:0;padding:16px 0;gap:8px 12px}
+  html body.tq-field-activator #testDestination{padding:8px 12px;white-space:normal;text-align:center;max-width:125px}
+  html body.tq-field-activator #advancedActivation{margin:0;padding:0}
+  html body.tq-field-activator #advancedActivation summary{font-size:17px!important;min-height:48px}
+  html body.tq-field-activator #advancedActivation[open]{padding-bottom:16px}
+  html body.tq-field-activator #physicalChecks{border-top:0;margin-top:8px;gap:8px!important;padding-top:0}
+  html body.tq-field-activator #physicalChecks .physical-status{
+    display:flex;min-height:56px;gap:12px!important;padding:8px 0!important;border-radius:0!important;
+  }
+  html body.tq-field-activator .physical-status span{font-size:13px;line-height:1.4;flex:1;min-width:0}
+  html body.tq-field-activator #physicalChecks .mini-btn{padding:8px 12px;border-radius:10px;min-height:44px;border:1px solid var(--field-line)!important}
+  html body.tq-field-activator #nfcInlineRead{gap:8px;padding-top:8px}
+  html body.tq-field-activator #nfcReadUrl{font-size:17px!important;padding:12px!important;border-radius:12px;min-height:74px}
+  html body.tq-field-activator #nfcReadHelp{font-size:13px;line-height:1.45;color:var(--field-muted)}
+  html body.tq-field-activator #copyNfcLink{min-height:44px;border-color:var(--field-line)!important}
+  html body.tq-field-activator #successOverlay .sheet{overflow:auto;max-height:calc(100dvh - 32px)}
+  html body.tq-field-activator .success-wrap{padding:24px}
+  html body.tq-field-activator .success-actions{gap:8px}
+  html body.tq-field-activator .tq-appearance-dialog{position:fixed;inset:0;margin:auto;width:min(360px,calc(100% - 32px));max-height:85dvh;overflow:auto;background:var(--field-panel);color:var(--field-ink);border:1px solid var(--field-line);border-radius:20px}
+  html body.tq-field-activator .tq-appearance-dialog header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px;border-bottom:1px solid var(--field-line)}
+  html body.tq-field-activator .tq-appearance-dialog header button{width:44px;height:44px;border:1px solid var(--field-line);background:var(--field-raised);color:var(--field-ink);border-radius:12px}
+  html body.tq-field-activator .tq-appearance-options{display:grid;gap:8px;padding:16px}
+  html body.tq-field-activator .tq-appearance-options button{min-height:48px;text-align:left;padding:12px 16px;background:var(--field-raised);color:var(--field-ink);border:1px solid var(--field-line);border-radius:12px;font-size:17px}
+  html body.tq-field-activator .tq-appearance-options button[aria-pressed=true]{background:var(--field-choice);box-shadow:inset 0 0 0 1px currentColor}
+  html[data-tq-theme=dark] body.tq-field-activator :is(.restricted-note,.install,.handoff-searching,#advancedActivation,.summary,.review-row){color:var(--field-ink)!important}
+  html[data-tq-theme=dark] body.tq-field-activator :is(#copyNfcLink,#physicalChecks .mini-btn){background:#1a334c!important;color:#b6dcff!important;border-color:#557a9b!important}
+  html[data-tq-theme=dark] body.tq-field-activator :is(.progress-track,.dashboard-progress){background:#2b4258!important}
+  html[data-tq-theme=dark] body.tq-field-activator .progress-fill{background:linear-gradient(90deg,#3290da,#55d6c0)!important}
+  html[data-tq-theme=dark] body.tq-field-activator .physical-status.ok{color:var(--tq-night-good)!important}
+  html[data-tq-theme=dark] body.tq-field-activator .physical-status.bad{color:var(--tq-night-error)!important}
+  html[data-tq-theme=dark] body.tq-field-activator :is(#studioCardDialog,#pickerOverlay) :is(.filter,.pager button){box-shadow:none!important}
+  html[data-tq-theme=dark] body.tq-field-activator :is(#studioCardDialog,#pickerOverlay)::backdrop{background:#061523bd}
+  html[data-tq-theme=dark] body.tq-field-activator .bottom{border-color:#54728f65!important}
+  html[data-tq-theme=dark] body.tq-field-activator .control-dashboard{background:var(--tq-night-bg)!important}
+  html[data-tq-theme=light] body.tq-field-activator .control-dashboard{background:var(--field-panel)!important;color:var(--field-ink)!important;border-color:var(--field-line)!important}
+  html[data-tq-theme=light] body.tq-field-activator .control-dashboard :is(h1,.dashboard-caption,.dashboard-total,.dashboard-total small,.dashboard-sync,.dashboard-note,.inventory-kpis strong,.inventory-kpis small){color:var(--field-ink)!important}
+  html[data-tq-theme=light] body.tq-field-activator .inventory-kpis button{background:var(--field-raised)!important;border-color:var(--field-line)!important;color:var(--field-ink)!important}
+}

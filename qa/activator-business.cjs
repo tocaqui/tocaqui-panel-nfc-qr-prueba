@@ -7,10 +7,11 @@ const source = readFileSync(process.env.ACTIVATOR_HTML || require('node:path').j
 const html = source.replace('\nboot();', '\nObject.assign(window, {$, show, state, selectCard, renderAll, renderConfig, makeDestination, readQrForCard: typeof readQrForCard==="function"?readQrForCard:null, setApiFixture: fn => api=fn, setPlacesFixture: fn => placesApi = fn});\nboot();');
 assert.notEqual(html, source);
 
-async function fixture(t, width) {
+async function fixture(t, width, legacyTheme) {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox'] });
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width, height: 700 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  const page = await browser.newPage({ viewport: { width, height: width===414?896:700 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  if(legacyTheme) await page.addInitScript(mode=>localStorage.setItem("tocaqui.appearance",mode),legacyTheme);
   const external = [];
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -463,4 +464,54 @@ test('Activator operational night palette spans selection, verification, destina
   await page.locator('#recentDetail button[type=submit]').click();
   await page.close();
  }
+});
+
+test('existing installed Activador with legacy light/auto preference starts in coherent night appearance, on every step',async t=>{
+ for(const mode of ['light','auto']){
+  const page=await fixture(t,390,mode);
+  const dark=async selector=>{
+   const bg=await page.locator(selector).evaluate(e=>getComputedStyle(e).backgroundColor);
+   assert.ok(bg.match(/[\d.]+/g).slice(0,3).map(Number).every(n=>n<100),selector+': '+bg);
+  };
+  assert.equal(await page.locator('html').getAttribute('data-tq-theme'),'dark');
+  await dark('#businessPanel');
+  const searchPadding=await page.locator('#businessSearch').evaluate(e=>parseFloat(getComputedStyle(e).paddingLeft));
+  assert.ok(searchPadding>=40,'search icon must have its own space');
+  await search(page,'Local de ensayo');
+  await dark('#cardPanel');
+  await page.locator('#openCardChoices').click();await dark('#studioCardDialog');
+  await page.locator('[data-card="TAG-FIXTURE01"]').click();await dark('#configPanel');
+  await dark('#nfcReadUrl');await dark('#bottom');
+  if(process.env.ACTIVATOR_SCREENSHOTS)await page.screenshot({path:process.env.ACTIVATOR_SCREENSHOTS+'/review-legacy-'+mode+'.png',fullPage:true});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  const header=await page.locator('.topbar').evaluate(e=>[...e.children].filter(el=>!el.hidden&&getComputedStyle(el).display!=='none').map(el=>({left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right})));
+  assert.ok(header.every((item,i)=>i===0||item.left>=header[i-1].right-1),JSON.stringify(header));
+  assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+  assert.equal(await page.getByRole('button',{name:'Apariencia',exact:true}).isVisible(),true);
+  await page.getByRole('button',{name:'Apariencia',exact:true}).click();
+  await page.getByRole('button',{name:'Claro',exact:true}).click();
+  assert.equal(await page.locator('html').getAttribute('data-tq-theme'),'light');
+  await page.getByRole('button',{name:'Apariencia',exact:true}).click();
+  await page.getByRole('button',{name:'Oscuro',exact:true}).click();
+  await dark('#configPanel');await page.close();
+ }
+});
+
+test('iPhone XR width: existing card handoff and actual second/third step keep the same surface and controls',async t=>{
+ const page=await fixture(t,414,'light');
+ const shot=async name=>{if(process.env.ACTIVATOR_SCREENSHOTS){await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:process.env.ACTIVATOR_SCREENSHOTS+'/'+name+'.png',fullPage:false})}};
+ await page.evaluate(()=>window.selectCard('TAG-FIXTURE01'));
+ await page.locator('#handoffBanner').waitFor();
+ assert.match(await page.locator('#handoffBanner').innerText(),/TQ-123/);
+ assert.equal(await page.locator('html').getAttribute('data-tq-theme'),'dark');
+ await shot('flujo-1-negocio');
+ await search(page,'Local de ensayo');
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await shot('flujo-3-verificacion');
+ await page.locator('#changeStudioCard').click();
+ await page.locator('#studioCardDialog').waitFor();
+ await shot('flujo-2-tarjetas');
+ await page.locator('[data-card="TAG-FIXTURE01"]').click();
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
 });

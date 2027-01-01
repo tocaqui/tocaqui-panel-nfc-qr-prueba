@@ -50,6 +50,7 @@ test('390px unrecognized device: clean account login, no pairing or PIN and secu
  assert.equal(calls.find(c=>c.action==='accountLogin').auth,'Bearer test.jwt.token');
  assert.equal(calls.find(c=>c.action==='accountLogin').body.password,undefined);
  assert.equal(await page.evaluate(()=>localStorage.getItem('tocaqui_device_credential_v1')),credential);
+ await page.getByRole('button',{name:'Asignar tarjeta'}).waitFor({state:'visible'});
  assert.equal(await page.getByRole('button',{name:'Asignar tarjeta'}).count(),1);
 });
 test('320px invalid login: inline error, no pairing or session, no horizontal overflow',async t=>{
