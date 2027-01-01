@@ -8,3 +8,6 @@ Base Studio d8ab531 (producción intacta; candidato visual independiente del can
 6. Luz: ya había fondos nocturnos azules, pero sin acento cálido. Gradiente cálido sobrio y foto real desenfocada donde hay foto publicada. No se fuerza una fotografía ajena en paneles.
 Alcance: Inicio Studio, inventario Activador y vista pública compartida de perfiles. Se mantiene tema claro elegible de Studio, impresión, roles, funciones, lotes, QR, datos y assets originales. No cambios de backend. CSS solo pantalla.
 Pruebas seleccionadas offline: 23/23, 320/390/414/900/1280/1440, impresión, QR, composición de lotes, lectura Activador, navegación y perfiles; foto con y sin imagen y con error. No publicación.
+
+## Cierre de publicación
+Se actualizó el marcador de versión y la caché de Activador para que el nuevo CSS de pantalla quede disponible también sin conexión. Se restringe la excepción de caché a esa ruta CSS exacta. Batería final offline 23/23. La autorización actual se refiere al candidato visual; no se mezclan los candidatos de seguridad o formatos personalizados aún pendientes de validación integral.
