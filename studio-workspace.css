@@ -601,3 +601,17 @@ html[data-tq-theme=light] .tq-library-detail-actions .tq-library-delete{color:#a
  .studio-quick-mix-visual>span:nth-last-child(-n+2){width:80%;margin:auto;background:color-mix(in srgb,var(--studio-blue) 20%,var(--studio-surface))}
  @media(max-width:767px){.studio-print-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-print-quick-grid>button{min-height:60px;padding:8px}.studio-print-quick-head>span{font-size:10px}}
 }
+
+/* Direct QR calibration stays with the sheet; no controls are printed. */
+.studio-qr-quick{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--studio-line);background:var(--studio-surface)}
+.studio-qr-quick>div:first-child{flex:1 1 180px;min-width:0}
+.studio-qr-quick strong,.studio-qr-quick small{display:block;overflow-wrap:anywhere}
+.studio-qr-quick strong{font-size:12px;color:var(--studio-text);font-weight:700}
+.studio-qr-quick small{font-size:11px;color:var(--studio-muted);line-height:1.4}
+.studio-qr-quick-status{font-size:10px;color:#67e8f9;white-space:nowrap}
+.studio-qr-quick-actions{display:flex;flex-wrap:wrap;gap:6px}
+.studio-qr-quick-actions button{min-height:36px;padding:6px 10px;border:1px solid var(--studio-line);border-radius:8px;font-size:11px;color:var(--studio-text)}
+.studio-qr-quick-actions button:first-child{background:#0e7490;border-color:#22d3ee;color:#fff;font-weight:700}
+.a4-sheet-preview [data-qr-individual-selected="true"]{outline:3px solid #06b6d4;outline-offset:-3px}
+.a4-sheet-preview [data-signature-obstacle="qr"]{transition:none!important}
+.studio-qr-quick-status{min-height:32px;padding:5px 9px;border:1px solid var(--studio-line);border-radius:7px}

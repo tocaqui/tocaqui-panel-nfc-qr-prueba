@@ -211,3 +211,63 @@ test('quick format and design can update an assigned composition without changin
  assert.deepEqual(await base.locator('[data-identifier-ink]').allTextContents(),ids);
  assert.equal(await base.count(),4);assert.ok(!actions.includes('markCardsExposed'));
 });
+
+for(const width of [390,1280])test('QR movement is independent for both lots and a selected card saves its own position at '+width,async t=>{
+ const big=Array.from({length:4},(_,i)=>({...cards[0],id:'TAG-QR-BIG'+i,trackingCode:'TAG-QR-BIG'+i,serialNumber:i+1,batchId:'big',productType:'plaque-10x10'}));
+ const small=Array.from({length:2},(_,i)=>({...cards[0],id:'TAG-QR-SMALL'+i,trackingCode:'TAG-QR-SMALL'+i,serialNumber:11+i,batchId:'small',batchName:'Lote 8 cm',productType:'plaque-8x8'}));
+ const {page,nav,actions}=await fixture(t,width,'dark',false,false,0,[...big,...small],[{id:'base',name:'Diseño base',category:'plaque-10x10'},{id:'small',name:'Diseño pequeño',category:'plaque-8x8'}]);
+ await nav('Estudio Impresión A4');
+ const root=page.locator('.studio-print-workflow');
+ await page.getByRole('button',{name:/Placa 10 × 10/}).click();
+ if(width<768){await root.getByRole('button',{name:'Siguiente: tarjetas'}).click();await root.getByRole('button',{name:'Selección directa',exact:true}).click();}
+ await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ await root.getByRole('button',{name:'Agregar otro lote',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Agregar otro lote'});
+ await dialog.getByRole('button',{name:/Lote 8 cm/}).click();
+ await dialog.getByRole('button',{name:/Diseño pequeño/}).click();
+ await dialog.getByRole('button',{name:'Agregar 2 placas a la hoja'}).click();
+ if(width<768)await root.getByRole('button',{name:'Siguiente: ajustes'}).click();
+ const sheet=root.locator('.a4-sheet-preview').first(),base=sheet.locator('.card-plaque-10x10'),extra=sheet.locator('.card-plaque-8x8');
+ const coords=async group=>group.locator('[data-signature-obstacle="qr"]').evaluateAll(nodes=>nodes.map(n=>[n.style.left,n.style.top]));
+ async function drag(card,dx,dy){
+  const qr=card.locator('[data-signature-obstacle="qr"]');await qr.evaluate(e=>e.scrollIntoView({block:'center',inline:'center'}));const b=await qr.boundingBox();
+  if(width<768){const cdp=await page.context().newCDPSession(page);const x=b.x+b.width/2,y=b.y+b.height/2;await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/6,y:y+dy*i/6}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}else{await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2+dx,b.y+b.height/2+dy,{steps:6});await page.mouse.up();}
+ }
+ const oldBase=await coords(base),oldExtra=await coords(extra);
+ await drag(extra.first(),16,-12);
+ const movedExtra=await coords(extra);
+ assert.notDeepEqual(movedExtra,oldExtra,'supplement QR must move directly without selecting a card');
+ assert.deepEqual(movedExtra[0],movedExtra[1]);
+ assert.deepEqual(await coords(base),oldBase,'supplement must not move base');
+ await drag(base.first(),-12,16);
+ const movedBase=await coords(base);assert.notDeepEqual(movedBase,oldBase);
+ assert.deepEqual(await coords(extra),movedExtra);
+ // Clicking the artwork selects the specific card; moving its QR does not affect its neighbours.
+ await extra.first().evaluate(e=>e.scrollIntoView({block:'center'}));await extra.first().click({position:{x:8,y:8}});
+ await page.getByRole('button',{name:'Guardar posición individual'}).waitFor({timeout:3000});
+ await drag(extra.first(),-10,15);
+ const individual=await coords(extra);assert.notDeepEqual(individual[0],movedExtra[0]);assert.deepEqual(individual[1],movedExtra[1]);
+ await page.getByRole('button',{name:'Guardar posición individual'}).click();
+ assert.deepEqual(await coords(extra),individual);
+ await extra.first().evaluate(e=>e.scrollIntoView({block:'center'}));await extra.first().click({position:{x:8,y:8}});await drag(extra.first(),5,5);await page.locator('.studio-qr-quick').getByRole('button',{name:'Cancelar',exact:true}).click();assert.deepEqual(await coords(extra),individual,'cancel restores the saved individual position');
+ const print=root.locator('#print-area-wrapper .card-plaque-8x8');
+ assert.deepEqual(await coords(print),individual,'actual print uses the saved positions');
+ await page.reload();await page.getByText('Actividad reciente de tarjetas',{exact:true}).waitFor({timeout:20000});await nav('Estudio Impresión A4');
+ // Durable individual setting is keyed by card, format and design, not a mutation of the original QR.
+ const saved=await page.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('tocaqui_print_qr_individual_v1')||'{}')));
+ assert.equal(saved.length,1);assert.ok(saved[0].x!==undefined&&saved[0].y!==undefined);
+ await page.getByRole('button',{name:/Placa 10 × 10/}).click();
+ if(width<768){await root.getByRole('button',{name:'Siguiente: tarjetas'}).click();await root.getByRole('button',{name:'Selección directa',exact:true}).click();}
+ await page.getByRole('button',{name:/Seleccionar todas/}).click();
+ await root.getByRole('button',{name:'Agregar otro lote',exact:true}).click();
+ const restored=page.getByRole('dialog',{name:'Agregar otro lote'});
+ await restored.getByRole('button',{name:/Lote 8 cm/}).click();
+ await restored.getByRole('button',{name:/Diseño pequeño/}).click();
+ await restored.getByRole('button',{name:'Agregar 2 placas a la hoja'}).click();
+ if(width<768)await root.getByRole('button',{name:'Siguiente: ajustes'}).click();
+ assert.deepEqual(await coords(extra),individual,'both positions restored when the same sheet is composed again');
+ await extra.first().evaluate(e=>e.scrollIntoView({block:'center'}));await extra.first().click({position:{x:8,y:8}});
+ await page.getByRole('button',{name:'Usar posición del lote'}).click();
+ assert.deepEqual(await coords(extra),movedExtra,'reset only removes individual override');
+ assert.ok(!actions.some(a=>['save','patchCard','markCardsExposed'].includes(a)));
+});

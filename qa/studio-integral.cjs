@@ -747,7 +747,7 @@ test('choosing a theme clears the old format and shows designs of all sizes, the
 });
 
 test('optional signature renders exactly the same in preview and print without changing QR or TAG; warns before overlap',async t=>{
- const {page,nav,payloads}=await fixture(t,390,'dark',false,true);await nav('Estudio Impresión A4');
+ const {page,nav,payloads}=await fixture(t,1280,'dark',false,true,0,cards.map(c=>({...c,productType:'plaque-10x10'})));await nav('Estudio Impresión A4');
  await page.getByRole('button',{name:/Placa 10 × 10/}).click();
  await page.getByRole('button',{name:/Seleccionar todas/}).click();
  const preview=page.locator('.a4-sheet-preview').first(),printed=page.locator('#print-area-wrapper .print-page-a4').first();
