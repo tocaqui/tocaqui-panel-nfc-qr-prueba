@@ -384,6 +384,7 @@ body.tq-field-activator .topbar .brand .brand-copy{position:absolute;width:1px;h
     <div id="setupNotice" class="notice">Abre esta pantalla desde el botón <b>Activador</b> del TOCAQUI principal. El enlace autoriza este Activador una sola vez.</div>
     <div id="pairCodeWrap" style="margin-top:11px"><input id="pairCode" class="input" autocomplete="off" autocapitalize="off" placeholder="Código de vinculación"></div>
     <button id="pairBtn" class="btn primary wide" style="margin-top:8px">Autorizar Activador</button>
+    <a id="reauthStudio" href="../" class="btn wide hidden" style="margin-top:8px;text-decoration:none;text-align:center">Abrir Studio</a>
     <div class="restricted-note" style="margin-top:9px"><span><i class="fa-solid fa-lock" aria-hidden="true"></i></span><span><b>Acceso restringido.</b> Esta aplicación solo permite activar, verificar y consultar tarjetas autorizadas.</span></div>
   </section>
 </main>
@@ -522,24 +523,45 @@ body.tq-field-activator .topbar .brand .brand-copy{position:absolute;width:1px;h
 <script>
 (function(){
 'use strict';
-var BUILD='2026.12.28.brand-v3-1';
+var BUILD='2027.01.01.device-assurance-1';
 var API='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-private-workshop';
 var DEVICE='https://nasdgjalsfxnwymqicio.supabase.co/functions/v1/tocaqui-device-activation';
 var KEY='sb_publishable_b2pGQWqC4OtByq_l8r86oA_ZxLWZty3';
 var state={credential:'',session:'',cards:[],clients:[],templates:[],business:null,card:null,destination:'google_review',clientId:'',batch:localStorage.getItem('tocaqui_activator_batch_v2')||'all',batchLocked:localStorage.getItem('tocaqui_activator_batch_locked_v2')==='1',design:'all',category:'Todos',page:1,pageSize:5,scannerStream:null,scannerTimer:null,torchTrack:null,torchOn:false,recent:[],lastActivatedUrl:'',analytics:{perCard:{},perBusiness:{},totalScans:0},physicalVerified:false,physicalMismatch:'',qrTag:'',nfcTag:'',nfcMethod:'',nfcMismatch:'',sessionReady:false,inventoryReady:false,inventoryCached:false,pendingActivation:null,pendingPayload:null,recoveryChecking:false,scanPurpose:'select',requestedCardCode:'',externalHandoff:false,externalHandoffStatus:'',handoffChecking:false};
 var $=function(id){return document.getElementById(id)};
-function show(id,on){var el=$(id);if(!el)return;if(id==='pickerOverlay'){if(on&&!el.open)el.showModal();if(!on&&el.open)el.close();return}el.classList.toggle('hidden',!on)}
+function show(id,on){var el=$(id);if(!el)return;if(on&&state.reauthRequired&&['bottom','successOverlay','scannerOverlay','pickerOverlay'].includes(id))return;if(id==='pickerOverlay'){if(on&&!el.open)el.showModal();if(!on&&el.open)el.close();return}el.classList.toggle('hidden',!on)}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function cardNo(c){return c.serialNumber||c.trackingCode||c.id}
 function baseTagUrl(c,preview){var code=typeof c==='string'?c:(c&&c.trackingCode)||'';return code?'https://go.tocaqui.store/t/?tag='+encodeURIComponent(code)+(preview?'&preview=1':''):''}
-function cacheSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-function cacheGet(k,f){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v==null?f:v}catch(e){return f}}
+function privateCacheKey(k){return /^(tocaqui_activator_cards_v1|tocaqui_activator_clients_v1|tocaqui_activator_templates_v1|tocaqui_activator_recent_v2)$/.test(k)}
+function rawCache(k,f){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v==null?f:v}catch(e){return f}}
+function cacheSet(k,v){try{if(privateCacheKey(k)){if(!state.cacheScope)return;localStorage.setItem(k+'_scoped_v1',JSON.stringify({scope:state.cacheScope,data:v}));return}localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function cacheGet(k,f){if(!privateCacheKey(k))return rawCache(k,f);var saved=rawCache(k+'_scoped_v1',null);return state.cacheScope&&saved&&saved.scope===state.cacheScope&&saved.data!=null?saved.data:f}
+function loadScopedCache(scope){
+ if(scope&&state.cacheScope===scope)return;
+ state.cacheScope=scope||'';state.inventoryReady=false;state.card=null;state.business=null;state.clientId='';state.pendingPayload=null;state.analytics={perCard:{},perBusiness:{},totalScans:0};templatesLoadedAt=0;
+ var cached=cacheGet('tocaqui_activator_cards_v1',null);state.inventoryCached=Array.isArray(cached);state.cards=state.inventoryCached?cached:[];state.clients=cacheGet('tocaqui_activator_clients_v1',[]);state.templates=cacheGet('tocaqui_activator_templates_v1',[]);state.recent=cacheGet('tocaqui_activator_recent_v2',[]);
+}
+function importVerifiedRecent(cards){
+ var legacy=rawCache('tocaqui_activator_recent_v2',[]);
+ if(!Array.isArray(legacy))return;
+ var existing=new Set(state.recent.map(function(r){return r.requestId}));
+ legacy.forEach(function(r){if(!r||typeof r.requestId!=='string'||!r.requestId)return;var card=cards.find(function(c){return c.activationReceipt&&c.activationReceipt.requestId===r.requestId&&String(cardNo(c))===String(r.card)});if(card&&!existing.has(r.requestId)){state.recent.push({requestId:r.requestId,card:cardNo(card),business:card.businessName||'',destination:r.destination,at:card.activationReceipt.confirmedAt||r.at,batch:card.batchId||'',batchName:card.batchName||''});existing.add(r.requestId)}});
+ state.recent.sort(function(a,b){return Number(b.at||0)-Number(a.at||0)});state.recent=state.recent.slice(0,5);cacheSet('tocaqui_activator_recent_v2',state.recent);
+}
 function rememberPendingHandoff(code){try{if(code)localStorage.setItem('tocaqui_pending_handoff_v1',JSON.stringify({card:String(code).toUpperCase(),at:Date.now()}))}catch(e){}}
 function readPendingHandoff(){try{var p=JSON.parse(localStorage.getItem('tocaqui_pending_handoff_v1')||'null');if(p&&p.card&&Date.now()-Number(p.at||0)<10*60*1000)return String(p.card).toUpperCase();localStorage.removeItem('tocaqui_pending_handoff_v1')}catch(e){}return ''}
 function clearPendingHandoff(){try{localStorage.removeItem('tocaqui_pending_handoff_v1')}catch(e){}}
 function toast(msg,type){var old=document.getElementById('toast');if(old)old.remove();var d=document.createElement('div');d.id='toast';d.textContent=msg;var tone=type==='ok'?'#14532d':type==='error'?'#4c0519':'#0f172a';var border=type==='ok'?'#22c55e88':type==='error'?'#fb718588':'#475569';d.style.cssText='position:fixed;left:50%;bottom:112px;transform:translateX(-50%);z-index:140;background:'+tone+';border:1px solid '+border+';color:#fff;padding:14px 16px;border-radius:16px;font-size:13px;font-weight:700;line-height:1.35;width:min(92vw,430px);text-align:center;box-shadow:0 16px 42px #000a';document.body.appendChild(d);setTimeout(function(){d.remove()},3600)}
-async function call(url,payload){var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},15000);try{var r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(payload),signal:controller.signal});var j=await r.json();if(!r.ok||j.ok===false||j.error)throw new Error(j.error||'Solicitud rechazada');return j}catch(e){if(e&&e.name==='AbortError')throw new Error('La operación tardó demasiado. Revisa la conexión y vuelve a intentar.');throw e}finally{clearTimeout(timer)}}
-async function api(payload){payload.session=state.session;return call(API,payload)}
+async function call(url,payload){var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},15000);try{var r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(payload),signal:controller.signal});var j=await r.json();if(!r.ok||j.ok===false||j.error){var error=new Error(j.error||'Solicitud rechazada');error.status=r.status;error.code=j.code||'';throw error;}return j}catch(e){if(e&&e.name==='AbortError')throw new Error('La operación tardó demasiado. Revisa la conexión y vuelve a intentar.');throw e}finally{clearTimeout(timer)}}
+function showReauthorization(){
+ state.reauthRequired=true;state.sessionReady=false;state.session='';sessionValidatedAt=0;
+ try{sessionStorage.removeItem('tocaqui_activator_session_v1');localStorage.removeItem('tocaqui_activator_fast_session_v1')}catch(e){}
+ show('main',false);show('bottom',false);show('successOverlay',false);show('loading',false);show('setup',true);
+ ['inventoryDetail','recentDetail','studioCardDialog','pickerOverlay'].forEach(function(id){var dialog=$(id);if(dialog&&dialog.open)dialog.close()});stopScanner();renderSetupMode();
+ $('deviceText').textContent='Por autorizar';
+}
+async function api(payload){var session=state.session,scope=state.cacheScope;payload.session=session;try{var result=await call(API,payload);if(state.cacheScope!==scope)throw new Error('Sesión modificada');return result}catch(e){if(e.status===401&&state.credential&&state.session===session)showReauthorization();throw e}}
 var resumeInFlight=null, sessionValidatedAt=0;
 async function ensureSession(force){
  if(!force&&state.session&&Date.now()-sessionValidatedAt<60000)return state.session;
@@ -564,12 +586,13 @@ async function placesApi(payload){
   throw e;
  }
 }
-async function pair(code){code=String(code||'').trim().toLowerCase();if(!/^[a-f0-9]{64}$/.test(code))throw new Error('Código de vinculación inválido');var out=await call(DEVICE,{action:'pair',code:code,label:'TOCAQUI Activador iPhone'});state.credential=out.credential;localStorage.setItem('tocaqui_activator_credential_v1',out.credential);localStorage.setItem('tocaqui_device_credential_v1',out.credential)}
+async function pair(code){code=String(code||'').trim().toLowerCase();if(!/^[a-f0-9]{64}$/.test(code))throw new Error('Código de vinculación inválido');var out=await call(DEVICE,{action:'pair',code:code,label:'TOCAQUI Activador iPhone'});state.credential=out.credential;state.reauthRequired=false;localStorage.setItem('tocaqui_activator_credential_v1',out.credential);localStorage.setItem('tocaqui_device_credential_v1',out.credential)}
 async function resume(){
  if(!state.credential)throw new Error('Activador no autorizado');
- var out=await call(API,{action:'resume',credential:state.credential});
- state.session=out.session;sessionValidatedAt=Date.now();
- try{sessionStorage.setItem('tocaqui_activator_session_v1',out.session);localStorage.setItem('tocaqui_activator_fast_session_v1',JSON.stringify({token:out.session,expiresAt:Date.now()+7.5*60*60*1000}))}catch(e){}
+ var out;try{out=await call(API,{action:'resume',credential:state.credential})}catch(e){if(e.code==='WORKSHOP_REAUTH_REQUIRED'||e.status===401||e.status===403)showReauthorization();throw e}
+ state.session=out.session;state.reauthRequired=false;sessionValidatedAt=Date.now();
+ loadScopedCache(out.ownerId?'owner:'+out.ownerId:out.deviceId?'device:'+out.deviceId:'');
+ try{sessionStorage.setItem('tocaqui_activator_session_v1',out.session);localStorage.setItem('tocaqui_activator_fast_session_v1',JSON.stringify({token:out.session,expiresAt:Date.now()+Math.max(0,Math.min(7.5*60*60,Number(out.expiresIn??28800)))*1000}))}catch(e){}
  if(out.handoffCard&&out.handoffCard.id&&!state.card&&!state.pendingActivation){
   var found=false;
   state.cards=state.cards.map(function(c){if(c.id===out.handoffCard.id){found=true;return out.handoffCard}return c});
@@ -582,7 +605,7 @@ async function resume(){
 }
 function restoreSession(){try{var token=sessionStorage.getItem('tocaqui_activator_session_v1')||'';if(token&&token.length>=32){state.session=token;return true}var saved=JSON.parse(localStorage.getItem('tocaqui_activator_fast_session_v1')||'null');if(saved&&saved.token&&saved.token.length>=32&&Number(saved.expiresAt||0)>Date.now()){state.session=saved.token;try{sessionStorage.setItem('tocaqui_activator_session_v1',saved.token)}catch(e){}return true}localStorage.removeItem('tocaqui_activator_fast_session_v1')}catch(e){}return false}
 
-function cachedBoot(){var previous=cacheGet('tocaqui_activation_pending_v1',null);if(previous&&typeof previous.id==='string'&&typeof previous.requestId==='string')state.pendingActivation=previous;var cached=cacheGet('tocaqui_activator_cards_v1',null);state.inventoryCached=Array.isArray(cached);state.cards=state.inventoryCached?cached:[];state.clients=cacheGet('tocaqui_activator_clients_v1',[]);state.templates=cacheGet('tocaqui_activator_templates_v1',[]);state.recent=cacheGet('tocaqui_activator_recent_v2',[]);if(!state.requestedCardCode){var pending=readPendingHandoff();if(pending)state.requestedCardCode=pending}}
+function cachedBoot(){var previous=cacheGet('tocaqui_activation_pending_v1',null);if(previous&&typeof previous.id==='string'&&typeof previous.requestId==='string')state.pendingActivation=previous;if(!state.requestedCardCode){var pending=readPendingHandoff();if(pending)state.requestedCardCode=pending}}
 function notifyCoreChange(card){
  try{localStorage.setItem('tocaqui_core_signal_v1',JSON.stringify({at:Date.now(),cardId:card&&card.id||''}))}catch(e){}
  try{var bc=new BroadcastChannel('tocaqui-sync-v1');bc.postMessage({type:'card',id:card&&card.id||''});bc.close()}catch(e){}
@@ -617,7 +640,14 @@ async function claimActivationHandoff(){
  }catch(e){state.handoffChecking=false;renderBusiness();return false}
 }
 function renderSetupMode(){
- if(state.externalHandoff&&state.requestedCardCode&&!state.credential){
+ show('reauthStudio',!!state.reauthRequired);$('pairBtn').disabled=false;
+ if(state.reauthRequired){
+  $('setupEyebrow').textContent='Seguridad de tu cuenta';
+  $('setupTitle').textContent='Vuelve a autorizar este equipo';
+  $('setupText').textContent='Tu acceso necesita una verificación nueva. Las tarjetas y operaciones guardadas se conservan.';
+  $('setupNotice').textContent='En Studio, ingresa con tu cuenta, abre Activador y genera un código nuevo. Pégalo aquí para continuar.';
+  show('pairCodeWrap',true);$('pairBtn').textContent='Autorizar Activador';
+ }else if(state.externalHandoff&&state.requestedCardCode&&!state.credential){
   $('setupEyebrow').textContent=state.externalHandoffStatus==='ok'?'Tarjeta detectada':'No se pudo enviar';
   $('setupTitle').textContent=state.externalHandoffStatus==='ok'?'La tarjeta fue enviada al Activador':'La tarjeta no quedó registrada en el Activador';
   $('setupText').textContent=state.externalHandoffStatus==='ok'?'No necesitas volver a escanearla ni autorizar esta ventana.':'No cierres esta pantalla pensando que ya quedó lista.';
@@ -654,7 +684,7 @@ function loadData(force){
   if(!Array.isArray(data.cards)||!Array.isArray(data.clients))throw Error('Inventario no disponible');
   if(revision!==inventoryRevision)return;
   state.cards=data.cards;state.clients=data.clients;state.inventoryReady=true;state.inventoryCached=true;state.inventoryError=false;lastInventorySync=Date.now();
-  cacheSet('tocaqui_activator_cards_v1',state.cards);cacheSet('tocaqui_activator_clients_v1',state.clients);
+  cacheSet('tocaqui_activator_cards_v1',state.cards);cacheSet('tocaqui_activator_clients_v1',state.clients);importVerifiedRecent(state.cards);
   validateLockedBatch();applyRequestedCard();renderAll();warmTemplates();
  })().catch(function(e){state.inventoryError=true;renderDashboard();throw e}).finally(function(){dataInFlight=null});
  return dataInFlight
@@ -1099,25 +1129,25 @@ $('torchBtn').onclick=toggleTorch;
 $('quickScanBtn').onclick=function(){startScanner('select')};$('verifyPhysicalBtn').onclick=function(){if(!state.card){toast('Selecciona primero una tarjeta.');return}startScanner('verify')};$('scannerClose').onclick=stopScanner;$('scannerOverlay').onclick=function(e){if(e.target===this)stopScanner()};
 $('pairBtn').onclick=async function(){if(state.externalHandoff&&!state.credential){try{window.close()}catch(e){};toast('Abre el icono TOCAQUI Activador instalado.');return}this.disabled=true;try{await pair($('pairCode').value);await launch()}catch(e){toast(e.message);this.disabled=false}};
 async function launch(){
- show('setup',false);
- cachedBoot();
- var hadCachedSession=restoreSession(),selected=applyRequestedCard();
+ show('setup',false);show('main',false);show('loading',true);
+ state.sessionReady=false;cachedBoot();
+ var hadCachedSession=restoreSession(),selected=false;
  state.handoffChecking=false;
  renderOnline();$('deviceText').textContent='Validando sesión…';
- renderAll();
- show('loading',false);show('main',true);show('installHint',false);renderOnline();
- if(state.card&&!state.business){setTimeout(function(){$('businessPanel').scrollIntoView({block:'nearest'})},20)}
  (async function(){
   try{
-   await ensureSession(false);
+   await ensureSession(false);selected=applyRequestedCard();
+   show('loading',false);show('main',true);show('installHint',false);
+   if(state.card&&!state.business)setTimeout(function(){$('businessPanel').scrollIntoView({block:'nearest'})},20);
    var sync=loadData();
    if(!state.card&&!selected&&!state.pendingActivation)claimActivationHandoff().then(function(){renderAll()}).catch(function(){});
    state.sessionReady=true;renderOnline();renderAll();if(state.pendingActivation)recoverActivation();
    
    sync.catch(function(e){console.warn(e);toast('Sincronización secundaria pendiente; puedes seguir trabajando.')});
   }catch(e){
-   try{await ensureSession(true);state.sessionReady=true;if(!state.card&&!state.pendingActivation)await claimActivationHandoff();renderOnline();renderAll();if(state.pendingActivation)recoverActivation();loadData().then(function(){renderAll()}).catch(function(){})}
-   catch(finalError){show('main',false);show('setup',true);renderSetupMode();$('deviceText').textContent='Por autorizar'}
+   if(state.reauthRequired)return;
+   try{await ensureSession(true);state.sessionReady=true;show('loading',false);show('main',true);if(!state.card&&!state.pendingActivation)await claimActivationHandoff();renderOnline();renderAll();if(state.pendingActivation)recoverActivation();loadData().then(function(){renderAll()}).catch(function(){})}
+   catch(finalError){show('loading',false);show('main',false);show('setup',true);renderSetupMode();$('deviceText').textContent='Por autorizar'}
   }
  })();
 }

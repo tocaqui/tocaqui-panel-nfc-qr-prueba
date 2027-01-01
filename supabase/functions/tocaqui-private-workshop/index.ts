@@ -63,14 +63,19 @@ Deno.serve(async req=>{
     owner_id:user.id,device_label:label,credential_hash:await hash(credential),last_used_at:new Date().toISOString()
   }).select("id").single();
   if(deviceError||!device)return reply({ok:false,error:"No se pudo abrir el acceso. Intenta nuevamente."},503);
-  const {error:sessionError}=await db.from("tocaqui_admin_device_sessions").insert({
+  const {data:trusted,error:trustError}=await db.rpc("tocaqui_workshop_trust_device",{p_device:device.id,p_owner:user.id,p_session:claims.session_id,p_aal:claims.aal});
+  if(trustError||trusted!==true){
+    await db.from("tocaqui_admin_authorized_devices").delete().eq("id",device.id).eq("owner_id",user.id);
+    return reply({ok:false,error:"No se pudo verificar este equipo. Ingresa nuevamente con tu cuenta."},trustError?503:403);
+  }
+  const {data:issued,error:sessionError}=await db.from("tocaqui_admin_device_sessions").insert({
    token_hash:await hash(session),device_id:device.id,owner_id:user.id,expires_at:expiresAt
-  });
-  if(sessionError){
+  }).select("expires_at").single();
+  if(sessionError||!issued){
    await db.from("tocaqui_admin_authorized_devices").delete().eq("id",device.id).eq("owner_id",user.id);
    return reply({ok:false,error:"No se pudo abrir la sesión. Intenta nuevamente."},503);
   }
-  return reply({ok:true,session,credential,expiresIn:28800});
+  return reply({ok:true,session,credential,expiresIn:Math.max(0,Math.floor((Date.parse(issued.expires_at)-Date.now())/1000))});
  }
  if(action==="login"){
   const credential=String(body.credential||"");const pin=String(body.pin||"");
@@ -78,7 +83,7 @@ Deno.serve(async req=>{
   const session=token();const {data,error}=await db.rpc("tocaqui_device_login",{p_token:credential,p_pin:pin,p_session_hash:await hash(session)});
   if(error)return reply({ok:false,error:"No se pudo verificar el PIN"},403);
   if(!data?.ok)return reply({ok:false,error:data?.error||"Acceso rechazado"},403);
-  return reply({ok:true,session,expiresIn:28800});
+  return reply({ok:true,session,expiresIn:Number(data.expiresIn??28800)});
  }
  if(action==="resume"){
   const credential=String(body.credential||"");
@@ -88,13 +93,16 @@ Deno.serve(async req=>{
    .select("id,owner_id,revoked_at").eq("credential_hash",credentialHash).is("revoked_at",null).maybeSingle();
   if(deviceError)return reply({ok:false,error:"No se pudo verificar el equipo. Intenta nuevamente."},503);
   if(!device)return reply({ok:false,error:"Equipo no autorizado o revocado"},403);
+  const {data:trusted,error:trustError}=await db.rpc("tocaqui_workshop_device_assurance",{p_device:device.id,p_owner:device.owner_id});
+  if(trustError)return reply({ok:false,error:"No se pudo verificar la seguridad del equipo"},503);
+  if(trusted!==true)return reply({ok:false,error:"Verifica tu cuenta TOCAQUI nuevamente",code:"WORKSHOP_REAUTH_REQUIRED"},401);
   const session=token();
   const expiresAt=new Date(Date.now()+8*60*60*1000).toISOString();
   await db.from("tocaqui_admin_device_sessions").delete().eq("device_id",device.id).lt("expires_at",new Date().toISOString());
-  const {error:sessionError}=await db.from("tocaqui_admin_device_sessions").insert({
+  const {data:issued,error:sessionError}=await db.from("tocaqui_admin_device_sessions").insert({
    token_hash:await hash(session),device_id:device.id,owner_id:device.owner_id,expires_at:expiresAt
-  });
-  if(sessionError)return reply({ok:false,error:"No se pudo abrir la sesión del equipo"},500);
+  }).select("expires_at").single();
+  if(sessionError||!issued)return reply({ok:false,error:"No se pudo abrir la sesión del equipo"},500);
   await db.from("tocaqui_admin_authorized_devices").update({last_used_at:new Date().toISOString()}).eq("id",device.id);
 
   let handoffCard:any=null;
@@ -113,7 +121,7 @@ Deno.serve(async req=>{
     }
   }catch(e){console.error("resume handoff lookup failed",e)}
 
-  return reply({ok:true,session,expiresIn:28800,deviceId:device.id,handoffCard});
+  return reply({ok:true,session,expiresIn:Math.max(0,Math.floor((Date.parse(issued.expires_at)-Date.now())/1000)),deviceId:device.id,ownerId:device.owner_id,handoffCard});
  }
  if(action==="claimActivationHandoffFast"){
   const session=String(body.session||"");
@@ -125,8 +133,9 @@ Deno.serve(async req=>{
  }
  const session=String(body.session||"");
  if(!/^[a-f0-9]{64}$/.test(session))return reply({ok:false,error:"Acceso requerido"},401);
- const {data:auth,error:authError}=await db.from("tocaqui_admin_device_sessions").select("owner_id,device_id,expires_at,tocaqui_admin_authorized_devices!inner(revoked_at)").eq("token_hash",await hash(session)).gt("expires_at",new Date().toISOString()).maybeSingle();
- if(authError||!auth||((auth as any).tocaqui_admin_authorized_devices?.revoked_at))return reply({ok:false,error:"Sesión vencida o dispositivo revocado"},401);
+ const {data:auth,error:authError}=await db.rpc("tocaqui_workshop_session_assurance",{p_session:session});
+ if(authError)return reply({ok:false,error:"No se pudo verificar la sesión"},503);
+ if(!auth)return reply({ok:false,error:"Sesión vencida o dispositivo revocado. Verifica tu cuenta TOCAQUI nuevamente",code:"WORKSHOP_REAUTH_REQUIRED"},401);
  const owner=auth.owner_id;
 
  if(action==="markCardsExposed"||action==="patchCard"){
@@ -401,8 +410,9 @@ Deno.serve(async req=>{
  if(action==="createPairing"){
   const code=token();const now=new Date();const expires=new Date(now.getTime()+15*60*1000).toISOString();
   await db.from("tocaqui_admin_device_pairings").delete().eq("owner_id",owner).is("consumed_at",null).lt("expires_at",now.toISOString());
-  const {error}=await db.from("tocaqui_admin_device_pairings").insert({owner_id:owner,code_hash:await hash(code),expires_at:expires});
+  const {data:created,error}=await db.rpc("tocaqui_workshop_create_pairing",{p_session:session,p_code_hash:await hash(code)});
   if(error)return reply({ok:false,error:"No se pudo generar el código de vinculación"},500);
+  if(created!==true)return reply({ok:false,error:"Verifica tu cuenta TOCAQUI nuevamente"},401);
   return reply({ok:true,code,expiresAt:expires,pairingUrl:"https://go.tocaqui.store/?vincular="+code});
  }
  if(action==="revokeDevice"){
