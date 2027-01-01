@@ -1,3 +1,4 @@
+import {attachProfileAmbient} from './profile-ambient.mjs?v=1';
 import {founderDestination} from './founder-route.mjs?v=1';
 /** Página pública independiente del panel administrativo. */
 import {publicProfileMarkup,profileVcard} from './profile-public-core.mjs?v=brand-v3-2';
@@ -19,6 +20,7 @@ async function show(){
   const data=record.data;
   document.title=(data.name||'Perfil')+' · TOCAQUI';
   root.innerHTML=publicProfileMarkup(data,record.categoryId);
+  attachProfileAmbient(root,data);
   document.body.classList.toggle('tqpublic-founder',data.presentationVariant==='tocaqui-founder');
   document.body.classList.toggle('tqpublic-profession',!!root.querySelector('.tqp-v90'));
   attachFounderActions(root,data,profileVcard,slug);

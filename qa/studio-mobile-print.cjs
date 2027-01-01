@@ -360,3 +360,22 @@ for(const width of [390,1280])test('one QR editor handles each lot and an indivi
  assert.deepEqual(await sizes(base),[95,95,95,95]);assert.deepEqual(await sizes(extra),[105,105]);
  assert.ok(!actions.some(a=>['save','patchCard','markCardsExposed'].includes(a)));
 });
+
+test('night-grid dashboard emphasizes the primary total and keeps all KPI actions available',async t=>{
+ for(const width of [320,390,1280]){
+  const {page}=await fixture(t,width,'dark');
+  const primary=page.locator('.studio-dashboard-primary'),first=primary.locator('.premium-kpi').first();
+  assert.equal(await first.locator('strong').innerText(),'2');
+  const size=await first.locator('strong').evaluate(e=>getComputedStyle(e).fontSize);
+  assert.equal(size,'88px');
+  assert.equal(await primary.evaluate(e=>getComputedStyle(e).gap),'16px');
+  assert.equal(await primary.locator('.premium-kpi').count(),4);
+  assert.equal(await page.locator('.studio-dashboard-secondary .premium-kpi').count(),6);
+  assert.equal(await page.locator('.dashboard-actions>button').count(),5);
+  if(width<768)for(const b of await page.locator('.dashboard-actions>button').all()){const icon=await b.locator('div').first().boundingBox(),label=await b.locator('h3').boundingBox();assert.ok(icon.y+icon.height<=label.y+1,'icon overlaps title');}
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/night-'+width+'.png',fullPage:true});
+  await first.click();await page.getByText('Gestión de Tarjetas',{exact:true}).first().waitFor();
+  await page.close();
+ }
+});

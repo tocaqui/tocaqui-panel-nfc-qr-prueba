@@ -1,0 +1,69 @@
+/* TOCAQUI visual language: 8-point spacing, 88 / 22 / 17 / 13 typography.
+   Only dashboard and presentation surfaces. No print rules, form semantics,
+   access control, customer data or original brand assets are affected. */
+@media screen {
+:root{--tq-scale-display:88px;--tq-scale-title:22px;--tq-scale-body:17px;--tq-scale-meta:13px;--tq-space-1:8px;--tq-space-2:16px;--tq-space-3:24px;--tq-night-surface:rgba(16,33,51,.86);--tq-night-line:rgba(169,205,227,.24);--tq-night-ink:#f2f8ff;--tq-night-muted:#bfd0de;--tq-night-bg:radial-gradient(ellipse at 95% 6%,#b9803f30,transparent 36%),radial-gradient(ellipse at 12% 0%,#17699352,transparent 55%),linear-gradient(160deg,#112639,#071321 80%)}
+.tocaqui-dashboard{display:grid;gap:16px!important}
+.tocaqui-dashboard>*{margin-block:0!important;min-width:0}
+.tocaqui-dashboard .tq-dynamic-hero{padding:24px!important;min-height:0!important;border-radius:24px!important}
+.tocaqui-dashboard .tq-dynamic-hero h1,.tocaqui-dashboard>h2,.tocaqui-dashboard .premium-panel h2{font-size:var(--tq-scale-title)!important;line-height:1.2!important}
+.tocaqui-dashboard .tq-hero-copy p{font-size:var(--tq-scale-body)!important;line-height:1.45}
+.tocaqui-dashboard .tq-hero-copy>div,.tocaqui-dashboard .tq-hero-action{font-size:var(--tq-scale-meta)!important}
+.tocaqui-dashboard .studio-dashboard-primary,.tocaqui-dashboard .studio-dashboard-secondary{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important}
+.tocaqui-dashboard .studio-dashboard-primary>.premium-kpi:first-child{grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-content:start!important;align-items:center!important;gap:8px!important;min-height:0!important;padding:24px!important}
+.tocaqui-dashboard .studio-dashboard-primary>.premium-kpi:first-child>.tq-kpi-icon{grid-column:2;grid-row:1;justify-self:end}
+.tocaqui-dashboard .studio-dashboard-primary>.premium-kpi:first-child>strong{grid-column:1;grid-row:1;font-size:var(--tq-scale-display)!important;line-height:.96!important;letter-spacing:-.065em!important;font-variant-numeric:tabular-nums}
+.tocaqui-dashboard .studio-dashboard-primary>.premium-kpi:first-child>span:last-child{grid-row:2;grid-column:1/-1;font-size:var(--tq-scale-body)!important}
+.tocaqui-dashboard .studio-dashboard-primary>.premium-kpi:not(:first-child),.tocaqui-dashboard .studio-dashboard-secondary>.premium-kpi{grid-column:auto!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;padding:16px!important;gap:8px!important;min-height:0!important;text-align:left}
+.tocaqui-dashboard .premium-kpi:not(.studio-dashboard-primary>.premium-kpi:first-child)>strong{font-size:var(--tq-scale-title)!important;line-height:1.15!important}
+.tocaqui-dashboard .premium-kpi:not(.studio-dashboard-primary>.premium-kpi:first-child)>span:last-child{font-size:var(--tq-scale-meta)!important;line-height:1.35!important;overflow-wrap:anywhere}
+.tocaqui-dashboard .dashboard-actions,.tocaqui-dashboard .studio-dashboard-insights{gap:16px!important}
+.tocaqui-dashboard .dashboard-actions>button{padding:16px!important;gap:8px!important;grid-template-columns:32px minmax(0,1fr)!important}
+.tocaqui-dashboard .dashboard-actions h3{font-size:var(--tq-scale-body)!important;line-height:1.2!important}
+.tocaqui-dashboard .dashboard-actions p{font-size:var(--tq-scale-meta)!important;line-height:1.45!important}
+.tocaqui-dashboard .premium-panel{padding:16px!important}
+html:not([data-tq-theme=light]) .tocaqui-dashboard .tq-dynamic-hero,html:not([data-tq-theme=light]) .tocaqui-dashboard .studio-dashboard-primary>.premium-kpi:first-child{background:var(--tq-night-bg)!important;border:1px solid var(--tq-night-line)!important;box-shadow:inset 0 1px 0 #ffffff16,0 16px 24px #0003!important}
+html:not([data-tq-theme=light]) .tocaqui-dashboard :is(.premium-kpi,.premium-panel,.dashboard-actions>button){background:var(--tq-night-surface)!important;border-color:var(--tq-night-line)!important;box-shadow:inset 0 1px 0 #ffffff15,0 8px 16px #0003!important}
+html:not([data-tq-theme=light]) .tocaqui-dashboard :is(.premium-kpi strong,.dashboard-actions h3){color:var(--tq-night-ink)!important}
+html:not([data-tq-theme=light]) .tocaqui-dashboard :is(.premium-kpi>span:last-child,.dashboard-actions p){color:var(--tq-night-muted)!important}
+@supports(backdrop-filter:blur(8px)){html:not([data-tq-theme=light]) .tocaqui-dashboard :is(.premium-kpi,.premium-panel,.dashboard-actions>button){backdrop-filter:blur(8px)}}
+@media(max-width:767px){.tocaqui-dashboard .studio-dashboard-primary,.tocaqui-dashboard .studio-dashboard-secondary{grid-template-columns:repeat(2,minmax(0,1fr))!important}.tocaqui-dashboard .studio-dashboard-primary>.premium-kpi:last-child{grid-column:1/-1!important}.tocaqui-dashboard .tq-dynamic-hero{padding:16px!important}.tocaqui-dashboard .dashboard-actions>button{grid-template-columns:minmax(0,1fr)!important}.tocaqui-dashboard .dashboard-actions>button>div{grid-row:auto!important}.tocaqui-dashboard .tq-hero-copy{max-width:100%!important}}
+/* Keep field-operational controls and camera unchanged; only emphasize inventory. */
+html body.tq-field-activator .control-dashboard{padding:16px!important;margin-bottom:16px!important;background:var(--tq-night-bg)!important;color:var(--tq-night-ink)!important;border:1px solid var(--tq-night-line)!important;box-shadow:0 16px 24px #0003!important}
+html body.tq-field-activator .dashboard-heading{display:grid!important;grid-template-columns:minmax(0,1fr);gap:16px!important}
+html body.tq-field-activator .dashboard-caption,html body.tq-field-activator .dashboard-total small{font-size:var(--tq-scale-meta)!important;line-height:1.45}
+html body.tq-field-activator .dashboard-heading h1{font-size:var(--tq-scale-title)!important;margin-top:8px!important}
+html body.tq-field-activator .dashboard-total{text-align:left;white-space:normal}
+html body.tq-field-activator .dashboard-total strong{font-size:var(--tq-scale-display)!important;line-height:.96;letter-spacing:-.06em}
+html body.tq-field-activator .inventory-kpis{gap:8px;margin:16px 0;border:0!important}
+html body.tq-field-activator .inventory-kpis button{padding:8px!important;gap:8px!important;border:1px solid var(--tq-night-line)!important;border-radius:16px!important;background:var(--tq-night-surface)!important;min-height:72px!important}
+html body.tq-field-activator .inventory-kpis strong{font-size:var(--tq-scale-title)!important}
+html body.tq-field-activator .inventory-kpis small{font-size:var(--tq-scale-meta)!important;white-space:normal!important;margin:0!important;overflow-wrap:anywhere}
+html body.tq-field-activator .dashboard-sync,html body.tq-field-activator .dashboard-note{font-size:var(--tq-scale-meta)!important;margin:8px 0!important;color:var(--tq-night-muted)!important}
+/* Only an already configured public photograph becomes ambient wallpaper.
+   Theme and logos, links, booking and original portraits remain intact. */
+body.identity-public #tqpublic-root.tq-night-profile-root{isolation:isolate;min-height:100dvh;position:relative}
+.tq-night-profile-root>.tq-night-photo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:#071321}
+.tq-night-photo>img{position:absolute;width:100%;height:100%;object-fit:cover;filter:blur(24px) saturate(1.24);transform:scale(1.1);opacity:.74}
+.tq-night-photo:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 80% 16%,#d6995738,transparent 44%),linear-gradient(155deg,#08142170,#071321bb 60%,#071321eb)}
+body.identity-public #tqpublic-root.tq-night-profile-root>article:is(.tqf-page,.tqv78-card,.tqp-v90){background:rgba(7,19,33,.77)!important}
+body.identity-public #tqpublic-root.tq-night-profile-root>article.tqpp{background:color-mix(in srgb,var(--tqpp-bg) 82%,transparent)!important}
+.tq-night-profile-root>article{backdrop-filter:blur(8px);min-height:100dvh}
+.tq-night-profile-root>article :is(h1){font-size:var(--tq-scale-title)!important;line-height:1.2!important;overflow-wrap:anywhere}
+.tq-night-profile-root>article :is(.tq-ed-role,.tq85-role,.tqpp-hero-text p,.tq-barber-headline){font-size:var(--tq-scale-body)!important;line-height:1.4!important}
+.tq-night-profile-root>article :is(.tq-ed-section h2,.tqv78-panel h2,.tqpp-section h2){font-size:var(--tq-scale-title)!important}
+}
+@media screen {
+.tocaqui-dashboard .dashboard-actions>button{border-radius:16px!important}
+.tocaqui-dashboard .dashboard-actions>button>div{grid-column:1!important;grid-row:1/3!important;align-self:start}
+.tocaqui-dashboard .dashboard-actions>button>h3{grid-column:2!important;grid-row:1!important;min-width:0}
+.tocaqui-dashboard .dashboard-actions>button>p{grid-column:2!important;grid-row:2!important;min-width:0}
+@media(max-width:767px){
+ .tocaqui-dashboard .dashboard-actions>button>div,.tocaqui-dashboard .dashboard-actions>button>h3,.tocaqui-dashboard .dashboard-actions>button>p{grid-column:1!important;grid-row:auto!important;justify-self:start;text-align:left}
+ .tocaqui-dashboard .dashboard-actions>button{align-content:start!important}
+}
+}
+@media screen and (min-width:375px) and (max-width:767px){
+ .tocaqui-dashboard .studio-dashboard-primary{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important}
+ .tocaqui-dashboard .studio-dashboard-primary>.premium-kpi:not(:first-child){grid-column:auto!important;padding:8px!important}
+}

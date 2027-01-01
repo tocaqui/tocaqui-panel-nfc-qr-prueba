@@ -21,6 +21,9 @@ test('cached dashboard paints before simulated network, core fetched once, no an
  await page.goto('https://workshop.test/activar/',{waitUntil:'domcontentloaded'});
  await page.locator('#inventoryDashboard').waitFor();
  assert.equal(await page.locator('#invPending').innerText(),'1');
+ assert.equal(await page.locator('#invTotal').evaluate(e=>getComputedStyle(e).fontSize),'88px');
+ assert.equal(await page.locator('.inventory-kpis').evaluate(e=>getComputedStyle(e).gap),'8px');
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  assert.match(await page.locator('#inventorySyncStatus').innerText(),/actualizando/i);
  await page.waitForFunction(()=>document.querySelector('#inventorySyncStatus').textContent==='Inventario actualizado');
  await page.evaluate(()=>{window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'))});
