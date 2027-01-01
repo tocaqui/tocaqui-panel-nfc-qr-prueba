@@ -1,0 +1,188 @@
+/* One continuous workspace, not a dashboard inside another dashboard.
+   Root background is ambient. Only standalone controls and dialogs use surfaces.
+   The DOM IDs, activation state, verification, destinations and data remain intact. */
+@media screen {
+ html[data-tq-theme] body.tq-field-activator{
+   --flow-space:8px;--flow-radius:16px;
+   --flow-divider:var(--field-line);
+ }
+ html[data-tq-theme=dark]:has(body.tq-field-activator){
+   background:#0b1c2d!important;
+ }
+ html[data-tq-theme=dark] body.tq-field-activator{
+   background:var(--tq-night-bg)!important;background-attachment:fixed!important;
+   min-height:100dvh;
+ }
+ html[data-tq-theme] body.tq-field-activator .app{
+   max-width:640px;padding-inline:24px;
+ }
+ html[data-tq-theme] body.tq-field-activator .topbar{
+   margin-inline:-24px;padding-inline:24px;
+ }
+ html[data-tq-theme] body.tq-field-activator .main{
+   padding-top:24px!important;
+ }
+ html[data-tq-theme] body.tq-field-activator :is(#inventoryDashboard,#businessPanel,#cardPanel,#configPanel,#recoveryPanel,#setup>.panel){
+   background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;
+   box-shadow:none!important;padding:0!important;margin:0 0 24px!important;overflow:visible;
+ }
+ html[data-tq-theme] body.tq-field-activator :is(.flow-heading,.panel-head){
+   display:block;margin:0 0 16px!important;min-width:0;
+ }
+ html[data-tq-theme] body.tq-field-activator :is(.flow-heading h2,.panel-head h2,#recoveryTitle){
+   color:var(--field-ink)!important;font-size:22px!important;line-height:1.2;margin:0 0 8px;
+ }
+ html[data-tq-theme] body.tq-field-activator :is(.flow-heading p,.panel-head p,#recoveryMessage){
+   display:block!important;color:var(--field-muted)!important;font-size:13px!important;line-height:1.45;margin:0;max-width:50ch;
+ }
+ /* Dashboard number at the top; metrics are a rail on the same backdrop. */
+ html[data-tq-theme] body.tq-field-activator .dashboard-heading{
+   grid-template-columns:minmax(0,1fr) auto!important;align-items:end;gap:16px!important;
+   padding:0 0 16px;border-bottom:1px solid var(--flow-divider);
+ }
+ html[data-tq-theme] body.tq-field-activator .dashboard-caption{font-size:13px!important;margin-bottom:8px;display:block}
+ html[data-tq-theme] body.tq-field-activator .dashboard-heading h1{font-size:22px!important;margin:0!important}
+ html[data-tq-theme] body.tq-field-activator .dashboard-total{min-width:0;max-width:100%;text-align:right}
+ html[data-tq-theme] body.tq-field-activator .dashboard-total strong{font-size:88px!important;line-height:.9;letter-spacing:-.07em;color:var(--field-ink)!important}
+ html[data-tq-theme] body.tq-field-activator .dashboard-total small{color:var(--field-muted)!important}
+ html[data-tq-theme] body.tq-field-activator .dashboard-sync{margin:8px 0!important;color:var(--field-muted)!important}
+ html[data-tq-theme] body.tq-field-activator .inventory-kpis{gap:8px!important;margin:16px 0!important;padding:8px 0;border-block:1px solid var(--flow-divider)!important}
+ html[data-tq-theme] body.tq-field-activator .inventory-kpis button{
+   border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;
+   padding:8px!important;min-height:64px!important;color:var(--field-ink)!important;
+ }
+ html[data-tq-theme] body.tq-field-activator .inventory-kpis button+button{border-left:1px solid var(--flow-divider)!important;padding-left:16px!important}
+ html[data-tq-theme] body.tq-field-activator .inventory-kpis strong{font-size:22px!important;color:var(--field-ink)!important}
+ html[data-tq-theme] body.tq-field-activator .inventory-kpis small{color:var(--field-muted)!important;font-size:13px!important}
+ html[data-tq-theme] body.tq-field-activator .dashboard-note{color:var(--field-muted)!important}
+ html[data-tq-theme] body.tq-field-activator #quickActions{margin:0 0 24px!important;gap:8px!important}
+ html[data-tq-theme] body.tq-field-activator #quickActions .quick{min-height:64px!important;border-radius:var(--flow-radius)!important;padding:16px!important}
+ /* One selected identifier surface, then a flat progress meter and rail. */
+ html[data-tq-theme] body.tq-field-activator .handoff-banner{
+   margin:0 0 16px!important;border-radius:var(--flow-radius)!important;padding:16px!important;
+ }
+ html[data-tq-theme=dark] body.tq-field-activator .handoff-banner{
+   background:linear-gradient(125deg,#1b415a,#132a40)!important;border-color:#688ca45c!important;
+ }
+ html[data-tq-theme] body.tq-field-activator :is(.handoff-banner .ico,.handoff-banner .card-close){box-shadow:none!important}
+ html[data-tq-theme] body.tq-field-activator .handoff-banner .ico{background:transparent!important;border:0!important}
+ html[data-tq-theme] body.tq-field-activator .handoff-banner .ey{font-size:13px!important;letter-spacing:.06em}
+ html[data-tq-theme] body.tq-field-activator .handoff-banner small{font-size:13px!important;margin-top:8px}
+ html[data-tq-theme] body.tq-field-activator .progress-card{
+   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+   margin:0 0 16px!important;padding:0!important;
+ }
+ html[data-tq-theme] body.tq-field-activator .progress-track{height:6px}
+ html[data-tq-theme] body.tq-field-activator #activationSteps:not([hidden]){
+   margin:0 0 24px!important;gap:8px;padding:0;align-items:stretch;border-bottom:1px solid var(--flow-divider);
+ }
+ html[data-tq-theme] body.tq-field-activator #activationSteps .step{
+   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+   flex-direction:row;gap:8px;padding:8px 0 16px;justify-content:center;font-size:13px!important;
+ }
+ html[data-tq-theme] body.tq-field-activator #activationSteps .step.on{border-bottom:3px solid #70b7ff!important}
+ html[data-tq-theme] body.tq-field-activator #activationSteps .step b{width:24px;height:24px;flex:0 0 24px}
+ html[data-tq-theme] body.tq-field-activator #activationSteps .step.done b{background:#19493f!important;color:#b9f5d7!important}
+ /* Search and selection: a single control surface, suggestions are rows. */
+ html[data-tq-theme] body.tq-field-activator :is(#businessPanel .search,#studioCardDialog .search){
+   border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0!important;
+ }
+ html[data-tq-theme] body.tq-field-activator :is(#businessSearch,#cardSearch){
+   border-radius:var(--flow-radius)!important;min-height:56px!important;
+ }
+ html[data-tq-theme] body.tq-field-activator #businessSuggestions{
+   border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;margin:8px 0 0!important;
+ }
+ html[data-tq-theme] body.tq-field-activator #businessSuggestions button{
+   min-height:56px;border:0!important;border-bottom:1px solid var(--flow-divider)!important;border-radius:0!important;
+   background:transparent!important;box-shadow:none!important;text-align:left;padding:12px 0!important;
+ }
+ html[data-tq-theme] body.tq-field-activator #cardBusinessSummary{margin:0 0 16px!important}
+ html[data-tq-theme] body.tq-field-activator #openCardChoices{background:var(--field-raised)!important;padding:16px!important;border-radius:var(--flow-radius)!important}
+ /* Review: editorial identity, followed by three sections on a continuous background. */
+ html[data-tq-theme] body.tq-field-activator :is(#configPanel .review-row,#selectedCardBox,#summaryBox,#physicalChecks){
+   background:transparent!important;background-image:none!important;box-shadow:none!important;border-radius:0!important;border:0!important;
+ }
+ html[data-tq-theme] body.tq-field-activator #configPanel .review-row{
+   border-bottom:1px solid var(--flow-divider)!important;padding:16px 0!important;
+ }
+ html[data-tq-theme] body.tq-field-activator #configPanel .flow-card-identity{border-top:1px solid var(--flow-divider)!important}
+ html[data-tq-theme] body.tq-field-activator #selectedCardBox{padding:0!important}
+ html[data-tq-theme] body.tq-field-activator #selectedCardBox strong{font-size:22px!important;line-height:1.1}
+ html[data-tq-theme] body.tq-field-activator #summaryBox{margin:0!important;padding:16px 0!important}
+ html[data-tq-theme] body.tq-field-activator #summaryMain{font-size:17px!important}
+ html[data-tq-theme] body.tq-field-activator #summarySub{font-size:13px!important}
+ html[data-tq-theme] body.tq-field-activator #advancedActivation{border:0!important;border-top:1px solid var(--flow-divider)!important;border-bottom:1px solid var(--flow-divider)!important}
+ html[data-tq-theme] body.tq-field-activator #advancedActivation summary{padding:8px 0;min-height:56px}
+ html[data-tq-theme] body.tq-field-activator #physicalChecks{margin:24px 0 0!important;padding:0!important;gap:0!important}
+ html[data-tq-theme] body.tq-field-activator #physicalChecksTitle{font-size:17px!important;line-height:1.3;color:var(--field-ink);margin:0 0 8px}
+ html[data-tq-theme] body.tq-field-activator #physicalChecks .physical-status{min-height:56px;padding:8px 0!important;gap:8px!important}
+ html[data-tq-theme] body.tq-field-activator .flow-read-icon{width:22px;flex:0 0 22px;color:var(--tq-night-focus);font-size:17px!important;text-align:center}
+ html[data-tq-theme=light] body.tq-field-activator .flow-read-icon{color:#28538e}
+ html[data-tq-theme] body.tq-field-activator #physicalChecks .physical-status.ok .flow-read-icon{color:#50c99d}
+ html[data-tq-theme] body.tq-field-activator #physicalChecks .physical-status.bad .flow-read-icon{color:#f094a3}
+ html[data-tq-theme] body.tq-field-activator #nfcInlineRead{padding:16px 0 0!important;gap:8px}
+ html[data-tq-theme] body.tq-field-activator #nfcReadUrl{min-height:80px!important}
+ /* Destination options remain individual controls, never framed inside another box. */
+ html[data-tq-theme] body.tq-field-activator .destinations{
+   border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;gap:8px!important;margin:8px 0 16px!important;
+ }
+ html[data-tq-theme] body.tq-field-activator .destinations .dest{min-height:56px!important;border-radius:12px!important;padding:8px 12px!important}
+ html[data-tq-theme] body.tq-field-activator :is(#transferWrap,#wifiWrap,#customWrap){padding:16px 0 0!important;border:0!important;border-top:1px solid var(--flow-divider)!important;margin:16px 0!important}
+ html[data-tq-theme] body.tq-field-activator :is(#transferWrap,#wifiWrap)>label{font-size:13px!important}
+ /* Modal is one glass layer. Inner list uses separators, no nested shell. */
+ html[data-tq-theme] body.tq-field-activator :is(#studioCardDialog,#pickerOverlay,#inventoryDetail,#recentDetail,#nfcReadDialog){
+   border-radius:var(--flow-radius)!important;
+ }
+ html[data-tq-theme] body.tq-field-activator :is(#studioCardDialog>header,#pickerOverlay>.sheet-head,#inventoryDetail>.sheet-head){padding:16px 24px!important;border-bottom:1px solid var(--flow-divider)!important}
+ html[data-tq-theme] body.tq-field-activator #studioCardDialog :is(.studio-card-controls,.studio-card-results){padding:16px 24px!important}
+ html[data-tq-theme] body.tq-field-activator #studioCardDialog :is(#cards,.studio-card-results),
+ html[data-tq-theme] body.tq-field-activator #pickerBody,
+ html[data-tq-theme] body.tq-field-activator #recentList{
+   background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+ }
+ html[data-tq-theme] body.tq-field-activator #studioCardDialog #cards button.card,
+ html[data-tq-theme] body.tq-field-activator #pickerBody button.choice,
+ html[data-tq-theme] body.tq-field-activator #recentList .recent-item{
+   background:transparent!important;border:0!important;border-bottom:1px solid var(--flow-divider)!important;box-shadow:none!important;border-radius:0!important;min-height:56px!important;
+ }
+ html[data-tq-theme] body.tq-field-activator #studioCardDialog #cards button.card.selected,
+ html[data-tq-theme] body.tq-field-activator #pickerBody .choice.active{background:var(--field-choice)!important;box-shadow:inset 3px 0 var(--tq-night-focus)!important}
+ html[data-tq-theme] body.tq-field-activator #studioCardDialog #cards button.card .thumb{background:transparent!important;border:0!important}
+ html[data-tq-theme] body.tq-field-activator .inventory-list-label{padding-inline:0!important}
+ html[data-tq-theme] body.tq-field-activator #studioCardDialog .pager{border:0!important;box-shadow:none!important}
+ html[data-tq-theme] body.tq-field-activator #recentToggle{
+   border:0!important;border-block:1px solid var(--flow-divider)!important;background:transparent!important;box-shadow:none!important;
+   border-radius:0!important;min-height:56px;margin:0!important;padding:8px 0!important;
+ }
+ html[data-tq-theme] body.tq-field-activator #recentToggle>span:first-child{font-size:17px!important}
+ html[data-tq-theme] body.tq-field-activator #successOverlay .metric-grid .metric{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+ html[data-tq-theme] body.tq-field-activator #successOverlay .metric+.metric{border-left:1px solid var(--flow-divider)!important}
+ html[data-tq-theme] body.tq-field-activator .bottom-inner{max-width:640px;padding-inline:16px}
+ @media(max-width:600px){
+   html[data-tq-theme] body.tq-field-activator .dashboard-heading{grid-template-columns:minmax(0,1fr)!important}
+   html[data-tq-theme] body.tq-field-activator .dashboard-total{text-align:left}
+ }
+ @media(max-width:380px){
+   html[data-tq-theme] body.tq-field-activator .app{padding-inline:16px}
+   html[data-tq-theme] body.tq-field-activator .topbar{margin-inline:-16px;padding-inline:16px}
+   html[data-tq-theme] body.tq-field-activator #activationSteps .step{gap:4px;font-size:13px!important;flex-direction:column}
+   html[data-tq-theme] body.tq-field-activator #studioCardDialog :is(.studio-card-controls,.studio-card-results){padding:16px!important}
+   html[data-tq-theme] body.tq-field-activator .dashboard-heading{grid-template-columns:minmax(0,1fr)!important}
+   html[data-tq-theme] body.tq-field-activator .dashboard-total{text-align:left}
+ }
+ @media(min-width:960px){
+   html[data-tq-theme] body.tq-field-activator .main{padding-top:32px!important}
+   html[data-tq-theme] body.tq-field-activator .app{max-width:1040px}
+   html[data-tq-theme] body.tq-field-activator :is(#setup,#main)>.flow-section{max-width:100%}
+   html[data-tq-theme] body.tq-field-activator #configPanel:not(.hidden){
+     display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start;
+   }
+   html[data-tq-theme] body.tq-field-activator #configPanel>.flow-heading{grid-column:1/-1}
+   html[data-tq-theme] body.tq-field-activator #configPanel>:is(.review-row,#summaryBox,#advancedActivation){grid-column:1}
+   html[data-tq-theme] body.tq-field-activator #configPanel #physicalChecks{
+     grid-column:2;grid-row:2/6;margin:0!important;padding:0 0 0 24px!important;border-left:1px solid var(--flow-divider)!important;
+   }
+   html[data-tq-theme] body.tq-field-activator .bottom-inner{max-width:1040px}
+ }
+}

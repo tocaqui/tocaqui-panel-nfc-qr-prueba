@@ -515,3 +515,57 @@ test('iPhone XR width: existing card handoff and actual second/third step keep t
  assert.equal(await page.locator('#activateBtn').isEnabled(),false);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
 });
+
+test('structural hierarchy: no perimeter card around the flow or around lists, real control rows remain usable',async t=>{
+ const page=await fixture(t,414,'light');
+ const chrome=async selector=>page.locator(selector).evaluate(e=>{
+  const s=getComputedStyle(e);
+  return {bg:s.backgroundColor,image:s.backgroundImage,border:s.borderTopWidth,shadow:s.boxShadow};
+ });
+ const flat=async selector=>{
+  const s=await chrome(selector);
+  assert.equal(s.bg,'rgba(0, 0, 0, 0)',selector+' must be a transparent layout region');
+  assert.equal(s.image,'none',selector+' must not create an enclosing gradient box');
+  assert.equal(s.border,'0px',selector+' must not create an enclosing border');
+  assert.equal(s.shadow,'none',selector+' must not create an enclosing shadow');
+ };
+ await flat('#inventoryDashboard');await flat('#businessPanel');
+ assert.equal(await page.locator('#inventoryHeading').evaluate(e=>getComputedStyle(e).fontSize),'22px');
+ await search(page,'Local de ensayo');
+ await flat('#cardPanel');
+ await page.locator('#openCardChoices').click();await flat('#cards');
+ assert.equal(await page.locator('#studioCardDialog').isVisible(),true);
+ await page.locator('[data-card="TAG-FIXTURE01"]').click();
+ await flat('#configPanel');await flat('#selectedCardBox');await flat('#summaryBox');await flat('#physicalChecks');
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await page.locator('#advancedActivation summary').click();
+ await page.locator('[data-dest="transfer"]').click();
+ assert.equal(await page.locator('#transferHolder').isVisible(),true);
+ await page.locator('#transferType').click();
+ await flat('#pickerBody');
+ await page.locator('#pickerClose').click();
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ await page.locator('#changeStudioCard').click();
+ await page.locator('#closeCardChoices').click();
+ assert.equal(await page.locator('#cardPanel').isVisible(),true);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+});
+
+test('activation structure desktop has an aligned workspace, centered inventory selector and scroll-safe verification',async t=>{
+ const page=await fixture(t,1440,'light');
+ await search(page,'Local de ensayo');
+ await page.locator('#openCardChoices').click();
+ const bounds=await page.locator('#studioCardDialog').boundingBox();
+ assert.ok(Math.abs(bounds.x+bounds.width/2-720)<3,JSON.stringify(bounds));
+ await page.locator('[data-card="TAG-FIXTURE01"]').click();
+ await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+ const [input,footer]=await Promise.all([page.locator('#nfcReadUrl').boundingBox(),page.locator('#bottom').boundingBox()]);
+ assert.ok(input.y+input.height<=footer.y+2,JSON.stringify({input,footer}));
+ assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+ if(process.env.ACTIVATOR_SCREENSHOTS){
+  await page.setViewportSize({width:1440,height:1000});
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.screenshot({path:process.env.ACTIVATOR_SCREENSHOTS+'/desktop-review.png'});
+ }
+});

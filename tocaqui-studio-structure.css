@@ -1,0 +1,374 @@
+/* TOCAQUI workshop administration. One ambient canvas with flat workbenches,
+   distinct record rows and one primary number per module. Screen-only; printed
+   art, QR matrices, paper geometry and the public presentation designs are
+   deliberately outside the structural selectors. */
+@media screen {
+ :root{
+  --sc-space-1:8px;--sc-space-2:16px;--sc-space-3:24px;
+  --sc-display:88px;--sc-title:22px;--sc-body:17px;--sc-meta:13px;
+  --sc-canvas:radial-gradient(ellipse at 90% 8%,#b9803f30,transparent 44%),radial-gradient(ellipse at 10% 0%,#17699352,transparent 62%),linear-gradient(160deg,#112639,#071321 82%);
+  --sc-surface:rgba(17,36,55,.86);--sc-line:#7292ad48;--sc-ink:#eef6ff;--sc-muted:#bed1e0;--sc-raised:#1b3550;--sc-accent:#a3caff;
+  --sc-depth:inset 0 1px 0 #ffffff15,0 16px 24px #0003;
+ }
+ :root[data-tq-theme=light]{
+  --sc-canvas:radial-gradient(ellipse at 90% 8%,#d4bda755,transparent 44%),radial-gradient(ellipse at 10% 0%,#b2cfe7,transparent 62%),linear-gradient(160deg,#dce6f0,#c8d7e6);
+  --sc-surface:#e9f0f7;--sc-line:#809db755;--sc-ink:#19334e;--sc-muted:#465e77;--sc-raised:#d4e0ed;--sc-accent:#1f519c;
+  --sc-depth:0 8px 16px #22395613;
+ }
+ main.tocaqui-app-main:has(.studio-module),main.studio-portal-main{background:var(--sc-canvas)!important;padding-inline:24px!important}
+ .studio-module>div:not(.tocaqui-dashboard)>*+*{margin-block-start:24px}
+ .studio-module>div:not(.tocaqui-dashboard),.studio-portal{max-width:1200px;margin-inline:auto}
+ .studio-module .studio-back,.studio-portal .studio-back{min-height:40px;align-items:center;gap:8px;font-size:13px!important;color:var(--sc-accent)!important}
+ .studio-masthead{
+  min-width:0;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(152px,auto);
+  grid-template-areas:"copy number" "actions number";gap:16px;align-items:start;
+  border:1px solid var(--sc-line);border-radius:24px!important;background:var(--sc-canvas)!important;
+  color:var(--sc-ink);box-shadow:var(--sc-depth);
+ }
+ .studio-masthead-copy{grid-area:copy;min-width:0}
+ .studio-masthead-copy h1,.studio-masthead-detail h1,.studio-masthead-portal h1{font-size:var(--sc-title)!important;line-height:1.2;text-wrap:balance;margin-block:8px}
+ .studio-masthead-copy :is(p:not(.tq-library-eyebrow),.text-slate-400){font-size:var(--sc-body)!important;line-height:1.45;color:var(--sc-muted)!important;max-width:65ch}
+ .studio-masthead-copy :is(.tq-library-eyebrow,[class*="tracking-"]):not(h1){font-size:var(--sc-meta)!important;line-height:1.35}
+ .studio-masthead-stat{grid-area:number;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;justify-self:start;padding:0 0 0 16px;border-inline-start:1px solid var(--sc-line)}
+ .studio-masthead-stat>strong,.studio-inventory-primary>strong{display:block;font-size:var(--sc-display)!important;line-height:.98;letter-spacing:-.06em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--sc-ink)!important}
+ .studio-masthead-stat>span,.studio-inventory-primary>span{display:block;font-size:var(--sc-body)!important;line-height:1.25;color:var(--sc-ink)!important}
+ .studio-masthead-stat>small{display:block;color:var(--sc-muted)!important;font-size:var(--sc-meta)!important;line-height:1.35}
+ .studio-masthead-actions,.studio-masthead-clients>button,.studio-masthead-library>button,.studio-masthead-print>.studio-print-actions{grid-area:actions;min-width:0;align-self:end}
+ .studio-masthead-actions{display:flex;flex-wrap:wrap;gap:8px!important;max-width:100%}
+ .studio-masthead-actions button,.studio-masthead-clients>button,.studio-masthead-library>button{min-height:44px;max-width:100%;white-space:normal;font-size:13px!important}
+ .studio-masthead-inventory{grid-template-areas:"copy number" "actions number"}
+ .studio-masthead-inventory-stats{grid-area:number;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;margin:0!important;min-width:0;border-inline-start:1px solid var(--sc-line);padding-inline-start:16px}
+ .studio-masthead-inventory-stats>button{margin:0!important;padding:8px!important;min-height:44px;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;min-width:0;text-align:left}
+ .studio-masthead-inventory-stats>button.studio-inventory-primary{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;position:relative;align-items:end;border-bottom:1px solid var(--sc-line)!important;padding:0 0 16px!important}
+ .studio-masthead-inventory-stats>button.studio-inventory-primary>strong{grid-column:1/-1}
+ .studio-masthead-inventory-stats>button.studio-inventory-primary>i{font-size:22px;color:var(--sc-accent);justify-self:end}
+ .studio-masthead-inventory-stats>button:not(.studio-inventory-primary)>strong{display:block;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.15}
+ .studio-masthead-inventory-stats>button:not(.studio-inventory-primary)>span{font-size:13px;line-height:1.25}
+ .studio-masthead-inventory-stats>button:hover,.studio-masthead-inventory-stats>button:focus-visible{background:var(--sc-raised)!important;border-radius:8px!important}
+ .studio-masthead-detail,.studio-masthead-portal{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:none;gap:24px}
+ .studio-detail-stat-rail{display:grid!important;grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,1fr));align-items:end;gap:16px!important;min-width:0;border-top:1px solid var(--sc-line);padding-block-start:16px}
+ .studio-detail-stat-rail .studio-masthead-stat{border:0;padding:0;grid-area:auto}
+ .studio-detail-stat{padding-inline-start:16px;border-inline-start:1px solid var(--sc-line);min-width:0;display:grid;gap:8px}
+ .studio-detail-stat strong{font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--sc-ink)}
+ .studio-detail-stat span{font-size:13px;color:var(--sc-muted)}
+ .studio-masthead-portal>div:first-child{align-items:stretch!important}
+ .studio-masthead-portal .studio-detail-stat-rail{border-top:0;border-inline-start:1px solid var(--sc-line);padding:0 0 0 16px}
+ .studio-masthead-portal .studio-detail-stat-rail .studio-masthead-stat>strong{font-size:88px!important}
+ /* Ledger: a single layer. Child sections are flat divisions and records. */
+ .studio-workbench{min-width:0;background:var(--sc-surface)!important;border:1px solid var(--sc-line)!important;border-radius:16px!important;box-shadow:var(--sc-depth)!important;color:var(--sc-ink)}
+ .studio-workbench>:not(dialog){margin:0!important;min-width:0}
+ .studio-workbench-filter,.studio-workbench>.glass-panel:not(:is(.tq-library-row,[role=dialog] *)),.studio-workbench>.studio-danger-zone,.studio-workbench .studio-batch-list>section {
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+ }
+ .studio-workbench-filter,.studio-workbench>.glass-panel:not(:is(.studio-client-detail-ledger,[role=dialog] *)),.studio-workbench>.studio-danger-zone{padding:16px!important}
+ .studio-workbench>:not(:first-child):not(dialog){border-top:1px solid var(--sc-line)!important}
+ .studio-workbench .premium-toolbar{background:transparent!important;box-shadow:none!important;border:0!important;padding:16px!important}
+ .studio-batch-ledger .studio-batch-list>section>div:first-child{padding:16px!important;border-bottom:1px solid var(--sc-line)!important}
+ .studio-batch-ledger .studio-batch-list>section>div:first-child p{font-size:13px!important;line-height:1.4}
+ .studio-batch-ledger .studio-batch-list>section>.divide-y>button,.studio-batch-ledger .studio-batch-list>section>.premium-batch-grid>button{padding:16px!important}
+ .studio-batch-ledger .studio-batch-list>section>.divide-y>button:not(:first-child){border-color:var(--sc-line)!important}
+ .studio-batch-ledger .studio-batch-list>section>.divide-y>button .text-sm.font-semibold,.studio-batch-ledger .studio-batch-list>section>.premium-batch-grid>button .text-sm.font-semibold{font-size:17px!important;line-height:1.3}
+ .studio-batch-ledger .studio-batch-list>section>.divide-y>button :is(.text-\[9px\],.text-\[10px\]),.studio-batch-ledger .studio-batch-list>section>.premium-batch-grid>button :is(.text-\[9px\],.text-\[10px\]){font-size:13px!important;line-height:1.35}
+ .studio-inventory-ledger>section:not(.studio-workbench-filter){padding:0 16px!important}
+ .studio-inventory-ledger .tq-card-folder{margin:0!important;border:0!important;border-bottom:1px solid var(--sc-line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
+ .studio-inventory-ledger .tq-card-folder:last-child{border-bottom:0!important}
+ .studio-inventory-ledger .tq-card-folder>summary{padding:16px 0!important}
+ .studio-inventory-ledger .tq-folder-content{background:transparent!important;border:0!important;box-shadow:none!important}
+ .studio-inventory-ledger .tq-folder-card{border:0!important;border-top:1px solid var(--sc-line)!important;background:transparent!important;border-radius:0!important}
+ .studio-inventory-ledger .tq-folder-card-row{padding-inline:8px!important}
+ .studio-inventory-ledger .tq-folder-actions{gap:8px!important}
+ .studio-inventory-ledger .studio-card-nfc-link{border-radius:0!important;box-shadow:none!important;background:transparent!important;border:0!important;border-block-end:1px solid var(--sc-line)!important}
+ .studio-client-ledger>section:nth-child(2){padding:0!important}
+ .studio-client-ledger>section:nth-child(2)>div:first-child{background:transparent!important;border-color:var(--sc-line)!important}
+ .studio-client-ledger article,.studio-client-detail-ledger article{padding:16px!important}
+ .studio-client-ledger article>div>div:first-child .font-semibold,.studio-client-detail-ledger article .font-mono.font-bold{font-size:17px!important}
+ .studio-client-ledger article :is(.text-\[9px\],.text-\[10px\],.text-\[11px\]),.studio-client-detail-ledger article :is(.text-\[9px\],.text-\[10px\],.text-\[11px\]){font-size:13px!important}
+ .studio-client-ledger article button,.studio-client-detail-ledger article>div>button{min-height:44px}
+ .studio-client-detail-ledger{background:var(--sc-surface)!important;border-color:var(--sc-line)!important}
+ /* Template artwork is the exception: each independent design remains a tile.
+    Filters are a flat rail, with no surrounding box for the design grid. */
+ .studio-module .tq-library-heading.studio-masthead{margin-bottom:24px!important}
+ .studio-module .tq-library-filters{background:transparent!important;box-shadow:none!important;border:0!important;border-top:1px solid var(--sc-line)!important;border-bottom:1px solid var(--sc-line)!important;border-radius:0!important;padding:16px 0!important;margin:0 0 24px!important}
+ .studio-module .tq-library-results{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;min-width:0}
+ .studio-module .tq-library-results .tq-library-results-head{padding:0 0 16px!important;border-bottom:1px solid var(--sc-line)}
+ .studio-module .tq-library-results-head h2{font-size:17px!important}
+ .studio-module .tq-library-results-head p,.studio-module .tq-library-theme-caption{font-size:13px!important}
+ .studio-module .tq-library-grid{margin-top:16px!important;gap:16px!important}
+ .studio-module .tq-library-card{padding:0!important;background:var(--sc-surface)!important;border:1px solid var(--sc-line)!important;box-shadow:var(--sc-depth)!important;overflow:hidden!important}
+ .studio-module .tq-library-card>.tq-library-thumb{border-radius:0!important;border:0!important;background:transparent!important;box-shadow:none!important;margin:0!important}
+ .studio-module .tq-library-card>.tq-library-card-meta{padding:8px 16px 0!important}
+ .studio-module .tq-library-card>.tq-library-card-actions{padding:8px 16px 16px!important;border:0!important}
+ .studio-module .tq-library-card h3{font-size:17px!important}
+ /* Config workspace: a single plane with two-column section rails on wide
+    screens and full-width sections on mobile. Fields and clicks remain intact. */
+ .studio-module .tq-settings{max-width:1200px!important}
+ .studio-settings-ledger{display:grid;grid-template-columns:minmax(0,1fr)}
+ .studio-settings-ledger>div.glass-panel,.studio-settings-ledger>details{padding:24px!important}
+ .studio-settings-ledger>div.glass-panel :is(.text-\[9px\],.text-\[10px\],.text-\[11px\]){font-size:13px!important;line-height:1.4}
+ .studio-settings-ledger>div.glass-panel>h2,.studio-settings-ledger>div.glass-panel h2{font-size:17px!important}
+ .studio-settings-ledger>div.glass-panel .rounded-2xl.border:not(:is(button,[role=dialog] *,[class*="bg-rose-"],[class*="bg-emerald-"],[class*="bg-cyan-"])),.studio-settings-ledger>div.glass-panel .rounded-xl.border:not(:is(button,[role=dialog] *,[class*="bg-rose-"],[class*="bg-emerald-"],[class*="bg-cyan-"])){
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;border-block-end:1px solid var(--sc-line)!important;
+ }
+ .studio-settings-ledger>div.glass-panel .grid.grid-cols-2>div:not([role=dialog] *){background:transparent!important;border:0!important;border-radius:0!important;border-inline-start:1px solid var(--sc-line)!important;padding-inline-start:16px!important}
+ .studio-settings-ledger>div.glass-panel .grid.grid-cols-2>div>div:first-child{font-size:22px!important}
+ .studio-settings-ledger .studio-danger-zone>section{background:transparent!important;box-shadow:none!important;border:0!important;border-top:1px solid #bd708c88!important;border-radius:0!important;margin-top:8px}
+ /* Print: the sheet and artwork itself are untouched. One controls plane and
+    flat command rows; the stepper, preview zoom and sticky navigation retain
+    their original behavior. */
+ .studio-print-workflow>.studio-print-quick{padding:16px!important;background:var(--sc-surface)!important;border:1px solid var(--sc-line)!important;border-radius:16px!important}
+ .studio-print-workflow>.studio-print-quick .studio-print-quick-grid{gap:0!important;margin:8px 0 16px!important}
+ .studio-print-workflow>.studio-print-quick .studio-print-quick-grid>button{
+  background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;border-bottom:1px solid var(--sc-line)!important;padding:16px 8px!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px!important;min-width:0;
+ }
+ .studio-print-workflow>.studio-print-quick .studio-print-quick-grid>button:not(:first-child){border-left:1px solid var(--sc-line)!important}
+ .studio-print-workflow>.studio-print-quick .studio-print-quick-grid>button:hover,.studio-print-workflow>.studio-print-quick .studio-print-quick-grid>button:focus-visible{background:var(--sc-raised)!important}
+ .studio-print-workflow>.studio-print-quick .studio-print-quick-grid strong{font-size:17px!important}
+ .studio-print-workflow>.studio-print-quick .studio-print-quick-grid small{font-size:13px!important}
+ .studio-print-workflow .studio-print-preparation{min-width:0}
+ .studio-print-workflow .studio-print-preparation :is(.studio-print-format-section,.studio-print-lots,.studio-print-direct){background:var(--sc-surface)!important;border:1px solid var(--sc-line)!important;border-radius:16px!important;box-shadow:var(--sc-depth)!important;padding:16px!important}
+ .studio-print-workflow .studio-print-format-section>.glass-panel,.studio-print-workflow .studio-print-lots .glass-panel,.studio-print-workflow .studio-print-direct .glass-panel,.studio-print-workflow .studio-print-format-section>.studio-poster-side,.studio-print-workflow .studio-print-supplement{
+  background:transparent!important;border:0!important;border-bottom:1px solid var(--sc-line)!important;border-radius:0!important;box-shadow:none!important;padding:16px 0!important;margin:0!important;
+ }
+ .studio-print-workflow .studio-print-format-section>.glass-panel:last-child,.studio-print-workflow .studio-print-direct .glass-panel:last-child{border-bottom:0!important}
+ .studio-print-workflow .studio-print-format-section .studio-format-grid{gap:8px!important}
+ .studio-print-workflow #studio-print-preview .studio-output-fold,.studio-print-workflow #studio-print-preview .studio-output-row,.studio-print-workflow #studio-print-preview .studio-output-note{
+  border-radius:0!important;border:0!important;border-bottom:1px solid var(--sc-line)!important;box-shadow:none!important;background:transparent!important;
+ }
+ .studio-print-workflow .studio-print-adjustments{background:var(--sc-surface)!important;border:1px solid var(--sc-line);border-radius:16px;padding:16px!important;box-shadow:var(--sc-depth)}
+ .studio-print-workflow .studio-paper-stage{background:var(--sc-surface);border:1px solid var(--sc-line);border-radius:16px;padding:8px;box-shadow:var(--sc-depth)}
+ .studio-print-workflow .studio-paper-toolbar,.studio-print-workflow .studio-qr-quick{background:transparent!important;box-shadow:none!important;border:0!important;border-bottom:1px solid var(--sc-line)!important;border-radius:0!important}
+ .studio-print-workflow .studio-paper-scroll{border-radius:8px}
+ .studio-portal-notes>div{border:0!important;box-shadow:none!important;border-radius:0!important;background:transparent!important;border-inline-start:1px solid var(--sc-line)!important}
+ .studio-portal-notes>div>div{font-size:13px!important;color:var(--sc-accent)!important}
+ .studio-portal-notes>div>p{font-size:13px!important;line-height:1.4}
+ /* Dialogs remain independent and centered. Remove secondary frames, not
+    selection/action surfaces or the artwork canvas. */
+ .tq-global-dialog .studio-qr-editor-size,.tq-global-dialog .studio-qr-editor-tabs{background:transparent!important;border:0!important;border-radius:0!important;border-bottom:1px solid var(--sc-line)!important;box-shadow:none!important;padding:8px 0!important}
+ .tq-global-dialog .studio-qr-editor{gap:16px!important}
+ .tq-global-dialog .studio-qr-editor-header p{font-size:13px!important}
+ .tq-global-dialog .studio-qr-editor-header h2{font-size:22px!important}
+ .tq-global-dialog .studio-qr-editor-canvas{background:#0a1724!important}
+ @media(min-width:900px){
+  .studio-settings-ledger{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio-settings-ledger>:nth-child(1),.studio-settings-ledger>:nth-child(2){border-top:0!important}
+  .studio-settings-ledger>:nth-child(2),.studio-settings-ledger>:nth-child(5){border-inline-start:1px solid var(--sc-line)!important}
+  .studio-settings-ledger>:nth-child(3),.studio-settings-ledger>:last-child{grid-column:1/-1}
+ }
+ @media(max-width:767px){
+  main.tocaqui-app-main:has(.studio-module),main.studio-portal-main{padding-inline:16px!important}
+  .studio-module>div:not(.tocaqui-dashboard)>*+*{margin-block-start:16px}
+  .studio-masthead{padding:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "number" "actions";gap:16px}
+  .studio-masthead-copy :is(p:not(.tq-library-eyebrow),.text-slate-400){font-size:13px!important;line-height:1.45}
+  .studio-masthead-stat{border:0;padding:0;justify-self:stretch}
+  .studio-masthead-stat>strong,.studio-inventory-primary>strong{font-size:88px!important}
+  .studio-masthead-stat>span{font-size:17px!important}
+  .studio-masthead-inventory-stats{border:0;padding:0}
+  .studio-masthead-inventory-stats>button.studio-inventory-primary{grid-template-columns:minmax(0,1fr) auto}
+  .studio-masthead-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;max-width:100%}
+  .studio-masthead-actions>button:first-child{grid-column:1/-1}
+  .studio-masthead-clients>button,.studio-masthead-library>button{width:100%;justify-content:center}
+  .studio-masthead-library>button .tq-library-new-long{display:inline!important}
+  .studio-masthead-library>button .tq-library-new-short{display:none!important}
+  .studio-detail-stat-rail{grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));gap:8px!important}
+  .studio-detail-stat{padding-inline-start:8px}
+  .studio-detail-stat-rail .studio-masthead-stat>strong{font-size:clamp(48px,16vw,88px)!important}
+  .studio-masthead-portal .studio-detail-stat-rail{border:0;padding:16px 0 0;border-top:1px solid var(--sc-line)}
+  .studio-masthead-portal .studio-detail-stat-rail .studio-masthead-stat>strong{font-size:clamp(48px,16vw,88px)!important}
+  .studio-settings-ledger>div.glass-panel,.studio-settings-ledger>details{padding:16px 8px!important}
+  .studio-workbench .premium-toolbar{padding:8px!important}
+  .studio-print-workflow>.studio-print-quick .studio-print-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .studio-print-workflow>.studio-print-quick .studio-print-quick-grid>button:nth-child(2n+1){border-left:0!important}
+  .studio-print-workflow>.studio-print-quick .studio-print-quick-grid>button{padding:8px!important}
+  .studio-print-workflow .studio-print-preparation :is(.studio-print-format-section,.studio-print-direct,.studio-print-lots){padding:8px!important}
+  .studio-print-workflow .studio-print-format-section>.glass-panel,.studio-print-workflow .studio-print-lots .glass-panel,.studio-print-workflow .studio-print-direct .glass-panel{padding:8px 0!important}
+  .studio-print-workflow .studio-print-adjustments{padding:8px!important}
+  /* Keep the existing sticky print footer and stepper as operational controls. */
+  .studio-print-workflow .studio-print-quick{margin-top:16px!important}
+  .studio-portal-notes>div{border:0!important;border-bottom:1px solid var(--sc-line)!important;padding-inline:8px!important}
+ }
+ @media(max-width:350px){
+  .studio-masthead{padding:8px}
+  .studio-masthead-stat>strong,.studio-inventory-primary>strong{font-size:clamp(56px,24vw,88px)!important}
+  .studio-workbench-filter,.studio-workbench>.glass-panel:not(:is(.studio-client-detail-ledger,[role=dialog] *)),.studio-workbench>.studio-danger-zone{padding:8px!important}
+  .studio-inventory-ledger>section:not(.studio-workbench-filter){padding:0 8px!important}
+ }
+}
+@media screen {
+ /* Specificity matches the earlier application-wide night layer; these
+    sections share the visible ledger surface rather than painting their own. */
+ html body .studio-module .studio-workbench>.glass-panel:not(:is([role=dialog] *,.studio-client-detail-ledger)),
+ html body .studio-module .studio-workbench>.studio-danger-zone,
+ html body .studio-module .studio-workbench .tq-card-folder,
+ html body .studio-module .studio-workbench .studio-workbench-filter {
+  background:transparent!important;border-radius:0!important;box-shadow:none!important;border-inline:0!important;border-bottom:0!important;
+ }
+ html body .studio-module .studio-workbench .tq-card-folder{border-block-end:1px solid var(--sc-line)!important;border-block-start:0!important}
+ html body .studio-module .studio-workbench .tq-card-folder:last-child{border-block-end:0!important}
+ html body .studio-module .studio-workbench>.glass-panel:first-child{border-block-start:0!important}
+ html body .studio-module .studio-workbench>.glass-panel:not(:first-child){border-block-start:1px solid var(--sc-line)!important}
+ html body .studio-module .studio-print-workflow .studio-print-format-section>.glass-panel,
+ html body .studio-module .studio-print-workflow .studio-print-lots .glass-panel,
+ html body .studio-module .studio-print-workflow .studio-print-direct .glass-panel,
+ html body .studio-module .studio-print-workflow .studio-print-supplement{
+  background:transparent!important;border-radius:0!important;box-shadow:none!important;border:0!important;border-block-end:1px solid var(--sc-line)!important;
+ }
+ html body .studio-module .studio-print-workflow .studio-print-format-section>.glass-panel:last-child,
+ html body .studio-module .studio-print-workflow .studio-print-direct .glass-panel:last-child{border-block-end:0!important}
+ html body .studio-module .studio-print-workflow :is(.studio-paper-toolbar,.studio-qr-quick){background:transparent!important;border-radius:0!important;box-shadow:none!important;border:0!important;border-block-end:1px solid var(--sc-line)!important}
+ html body .studio-module .studio-masthead-inventory-stats>button.studio-inventory-primary:hover{background:transparent!important}
+ html body .studio-module .studio-masthead-inventory-stats>button.studio-inventory-primary:focus-visible{outline:2px solid var(--sc-accent);outline-offset:4px}
+ @media(max-width:767px) {
+  .studio-masthead:not(.studio-masthead-detail,.studio-masthead-portal) .studio-masthead-stat{
+   display:grid;grid-template-columns:max-content minmax(0,1fr);align-content:center;align-items:center;gap:0 16px;justify-self:stretch;
+  }
+  .studio-masthead:not(.studio-masthead-detail,.studio-masthead-portal) .studio-masthead-stat>strong{grid-row:1/3;grid-column:1}
+  .studio-masthead:not(.studio-masthead-detail,.studio-masthead-portal) .studio-masthead-stat>span{grid-row:1;grid-column:2;align-self:end}
+  .studio-masthead:not(.studio-masthead-detail,.studio-masthead-portal) .studio-masthead-stat>small{grid-row:2;grid-column:2;align-self:start;margin-top:4px}
+  .studio-masthead-inventory-stats>button.studio-inventory-primary{grid-template-columns:max-content minmax(0,1fr) auto;gap:16px;align-items:center;padding-block-end:8px!important}
+  .studio-masthead-inventory-stats>button.studio-inventory-primary>strong{grid-column:1}
+  .studio-masthead-inventory-stats>button.studio-inventory-primary>span{grid-column:2}
+  .studio-masthead-inventory-stats>button.studio-inventory-primary>i{grid-column:3}
+ }
+}
+
+@media screen {
+ /* Identities: hero and a flat, browsable professional index. Preview dialogs
+    and their individually branded presentations are never restyled. */
+ body.identity-embedded .identity-shell{padding:8px 0 24px!important;max-width:1200px;min-width:0}
+ body.identity-embedded .identity-structure-masthead{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(144px,auto);gap:24px;align-items:start;
+  padding:24px;border:1px solid var(--sc-line);border-radius:24px;background:var(--sc-canvas);box-shadow:var(--sc-depth);
+ }
+ body.identity-embedded .identity-structure-masthead h1{font-size:22px!important;line-height:1.2}
+ body.identity-embedded .identity-structure-masthead p{font-size:17px!important;line-height:1.4;color:var(--sc-muted)}
+ body.identity-embedded .identity-structure-stat{border-inline-start:1px solid var(--sc-line);padding-inline-start:16px;min-width:0;display:flex;flex-direction:column;gap:8px}
+ body.identity-embedded .identity-structure-stat>strong{font-size:88px;line-height:.98;letter-spacing:-.06em;font-variant-numeric:tabular-nums;color:var(--sc-ink)}
+ body.identity-embedded .identity-structure-stat>span{font-size:17px;line-height:1.3;color:var(--sc-muted)}
+ html body.identity-embedded .identity-owner{padding:16px 0!important;margin:16px 0!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--sc-line)!important;border-radius:0!important;box-shadow:none!important}
+ body.identity-embedded .identity-owner h2{font-size:17px!important}
+ body.identity-embedded .identity-owner p{font-size:13px!important}
+ body.identity-embedded .identity-actions{gap:8px!important}
+ body.identity-embedded .identity-tabs{padding:0 0 16px!important;gap:8px!important;margin-bottom:16px!important;border-color:var(--sc-line)!important}
+ body.identity-embedded .identity-grid{gap:0!important;border:1px solid var(--sc-line);border-radius:16px;background:var(--sc-surface);box-shadow:var(--sc-depth);overflow:hidden}
+ html body.identity-embedded .identity-grid>.identity-option{background:transparent!important;border:0!important;border-bottom:1px solid var(--sc-line)!important;border-radius:0!important;box-shadow:none!important;padding:16px!important;gap:16px!important;align-items:center;min-width:0}
+ html body.identity-embedded .identity-grid>.identity-option:hover,html body.identity-embedded .identity-grid>.identity-option:focus-visible{background:var(--sc-raised)!important}
+ body.identity-embedded .identity-grid>.identity-option>span:first-of-type{min-width:0}
+ body.identity-embedded .identity-grid>.identity-option strong{font-size:17px!important;line-height:1.3}
+ body.identity-embedded .identity-grid>.identity-option small{font-size:13px!important;line-height:1.35}
+ body.identity-embedded .identity-sector-glyph{width:32px;height:32px}
+ body.identity-embedded .identity-search{margin-bottom:16px!important}
+ body.identity-embedded .identity-manager .tqph-stats{
+  display:grid;grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,1fr));gap:16px!important;
+  padding:24px;border:1px solid var(--sc-line);border-radius:24px;background:var(--sc-canvas);box-shadow:var(--sc-depth);
+ }
+ html body.identity-embedded .identity-manager .tqph-stat{background:transparent!important;border:0!important;border-inline-start:1px solid var(--sc-line)!important;border-radius:0!important;box-shadow:none!important;padding:8px 0 8px 16px;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:8px}
+ html body.identity-embedded .identity-manager .tqph-stat:first-child{border-inline-start:0!important;padding-inline-start:0}
+ body.identity-embedded .identity-manager .tqph-stat:first-child>strong{font-size:88px!important;line-height:.98}
+ body.identity-embedded .identity-manager .tqph-stat:not(:first-child)>strong{font-size:22px!important}
+ body.identity-embedded .identity-manager .tqph-stat>span{font-size:13px!important;line-height:1.3;overflow-wrap:anywhere}
+ html body.identity-embedded .identity-manager .tqph-panel{border-radius:16px!important;box-shadow:var(--sc-depth)}
+ html body.identity-embedded .identity-manager .tqph-profile-row,
+ html body.identity-embedded .identity-manager .tqph-category{
+  background:transparent!important;border:0!important;border-bottom:1px solid var(--sc-line)!important;border-radius:0!important;box-shadow:none!important;padding:16px 8px!important
+ }
+ body.identity-embedded .identity-manager .tqph-list,.identity-manager .tqph-category-list{gap:0!important}
+ body.identity-embedded .identity-manager .tqph-panel .tqph-upload,.identity-manager .tqph-panel .tqph-file-row{background:transparent!important;border:0!important;border-bottom:1px solid var(--sc-line)!important;border-radius:0!important}
+ @media(max-width:600px){
+  body.identity-embedded .identity-structure-masthead{grid-template-columns:minmax(0,1fr);padding:16px;gap:16px}
+  body.identity-embedded .identity-structure-masthead p{font-size:13px!important}
+  body.identity-embedded .identity-structure-stat{border:0;padding:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:16px;align-items:center}
+  body.identity-embedded .identity-structure-stat>strong{font-size:88px!important}
+  body.identity-embedded .identity-structure-stat>span{font-size:17px!important}
+  body.identity-embedded .identity-manager .tqph-stats{padding:16px;gap:8px!important}
+  body.identity-embedded .identity-manager .tqph-stat{padding-inline-start:8px}
+  body.identity-embedded .identity-manager .tqph-stat:first-child>strong{font-size:clamp(48px,15vw,88px)!important}
+  body.identity-embedded .identity-manager .tqph-profile-row{flex-wrap:wrap}
+ }
+ /* Loyalty administration: hero first, side program index and a single
+    operation ledger. Public loyalty and the physical reward design retain
+    all colors, dimensions, stamps and QR. */
+ body.tq-loyalty-admin .loyalty-admin-grid{display:grid!important;grid-template-columns:300px minmax(0,1fr);gap:24px!important;padding:24px}
+ body.tq-loyalty-admin .loyalty-admin-side{min-width:0;margin-top:0!important}
+ body.tq-loyalty-admin .loyalty-admin-side .loyalty-programs>button{min-width:0;border-radius:0!important;border:0!important;border-bottom:1px solid var(--sc-line)!important;background:transparent!important}
+ body.tq-loyalty-admin .loyalty-admin-side .loyalty-programs>button:hover,body.tq-loyalty-admin .loyalty-admin-side .loyalty-programs>button[class*="border-blue-400"]{background:var(--sc-raised)!important}
+ body.tq-loyalty-admin .loyalty-operation{margin:0!important;min-width:0}
+ body.tq-loyalty-admin .loyalty-hero{padding:24px!important;margin:0 0 24px!important;background:var(--sc-canvas)!important;border-radius:24px!important}
+ body.tq-loyalty-admin .loyalty-hero h1{font-size:22px!important;line-height:1.2}
+ body.tq-loyalty-admin .loyalty-hero p{font-size:17px!important;line-height:1.4}
+ body.tq-loyalty-admin .loyalty-structure-stat-rail{margin-top:24px;display:grid;grid-template-columns:minmax(0,1.8fr) repeat(3,minmax(0,1fr));gap:16px;align-items:end}
+ body.tq-loyalty-admin .loyalty-structure-stat-rail>div{display:flex;flex-direction:column;gap:8px;border-inline-start:1px solid var(--sc-line);padding-inline-start:16px;min-width:0}
+ body.tq-loyalty-admin .loyalty-structure-stat-rail>div:first-child{border:0;padding:0}
+ body.tq-loyalty-admin .loyalty-structure-stat-rail strong{font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}
+ body.tq-loyalty-admin .loyalty-structure-stat-rail span{font-size:13px;color:var(--sc-muted)}
+ body.tq-loyalty-admin .loyalty-structure-stat-rail .loyalty-structure-primary>strong{font-size:88px;line-height:.98;letter-spacing:-.06em}
+ body.tq-loyalty-admin .loyalty-structure-stat-rail .loyalty-structure-primary>span{font-size:17px;line-height:1.3}
+ body.tq-loyalty-admin .loyalty-structure-workbench{background:var(--sc-surface);border:1px solid var(--sc-line);border-radius:16px;box-shadow:var(--sc-depth);min-width:0}
+ html body.tq-loyalty-admin .loyalty-structure-workbench .panel{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:24px!important;margin:0!important;min-width:0}
+ html body.tq-loyalty-admin .loyalty-structure-workbench>:not(:first-child){border-block-start:1px solid var(--sc-line)!important}
+ html body.tq-loyalty-admin .loyalty-structure-workbench>.grid{gap:0!important}
+ html body.tq-loyalty-admin .loyalty-structure-workbench .panel section:not(#rewardDesign *),html body.tq-loyalty-admin .loyalty-structure-workbench .panel [class*="rounded-"][class*="border "]:not(:is(button,a,input,select,textarea,#rewardDesign,#rewardDesign *)){
+  background:transparent!important;box-shadow:none!important;border:0!important;border-bottom:1px solid var(--sc-line)!important;border-radius:0!important
+ }
+ body.tq-loyalty-admin .loyalty-structure-workbench :is(.panel h1,.panel h2,.panel summary){font-size:17px!important;line-height:1.3}
+ body.tq-loyalty-admin .loyalty-structure-workbench :is(.panel label,.text-slate-400,.text-slate-500):not(#rewardDesign *){font-size:13px!important;line-height:1.4}
+ body.tq-loyalty-admin .loyalty-structure-workbench .loyalty-design-stage{background:transparent!important;border:0!important;border-radius:0!important}
+ @media(min-width:1280px){
+  html body.tq-loyalty-admin .loyalty-structure-workbench>.grid>.panel+ .panel{border-inline-start:1px solid var(--sc-line)!important}
+ }
+ @media(max-width:1023px){
+  body.tq-loyalty-admin .loyalty-admin-grid{display:flex!important;flex-direction:column;padding:16px;gap:16px!important}
+  body.tq-loyalty-admin .loyalty-admin-side{order:2}
+  body.tq-loyalty-admin .loyalty-operation{order:1}
+  body.tq-loyalty-admin .loyalty-hero{padding:16px!important;margin-bottom:16px!important}
+  body.tq-loyalty-admin .loyalty-hero p{font-size:13px!important}
+  body.tq-loyalty-admin .loyalty-structure-stat-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  body.tq-loyalty-admin .loyalty-structure-stat-rail .loyalty-structure-primary{grid-column:1/-1;display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:16px;border-bottom:1px solid var(--sc-line);padding-bottom:8px}
+  body.tq-loyalty-admin .loyalty-structure-stat-rail>div:nth-child(2){border:0;padding:0}
+  html body.tq-loyalty-admin .loyalty-structure-workbench .panel{padding:16px 8px!important}
+  html body.tq-loyalty-admin .loyalty-structure-workbench>.grid>.panel+.panel{border-block-start:1px solid var(--sc-line)!important}
+ }
+}
+@media screen {
+ /* Ledger records can be selected/focused by their controls, but never put a
+    contrasting rounded rectangle around each record inside the ledger. */
+ html body .studio-module :is(.studio-client-ledger,.studio-client-detail-ledger,.studio-inventory-ledger) :is(.divide-y,article,.tq-folder-content,.tq-folder-card){
+  background:transparent!important;box-shadow:none!important;border-radius:0!important;
+ }
+ html body .studio-module .studio-client-detail-ledger{padding:0!important;background:var(--sc-surface)!important;border-radius:16px!important;box-shadow:var(--sc-depth)!important}
+ html body .studio-module .studio-client-detail-ledger>div:first-child{padding:16px!important;border-color:var(--sc-line)!important;background:transparent!important}
+ html body .studio-module .studio-client-detail-ledger>div:nth-child(2)>article{
+  border-radius:0!important;box-shadow:none!important;background:transparent!important;padding:16px!important;
+ }
+ html body .studio-module .studio-client-detail-ledger>div:nth-child(2)>article+article{border-top:1px solid var(--sc-line)!important}
+ html body .studio-module .studio-batch-ledger .studio-batch-list>section>.divide-y>button{background:transparent!important;border-radius:0!important;box-shadow:none!important}
+ html body .studio-module .studio-batch-ledger .studio-batch-list>section>.divide-y>button:focus-visible{outline:2px solid var(--sc-accent);outline-offset:-4px}
+ html body .studio-module .studio-batch-ledger .studio-batch-list>section>.divide-y>button+button{border-top:1px solid var(--sc-line)!important}
+ html body .studio-module .studio-settings-ledger>div.glass-panel>.space-y-3>.grid.grid-cols-2>button{
+  box-shadow:none!important;border-radius:0!important;border:0!important;border-bottom:1px solid var(--sc-line)!important;background:transparent!important
+ }
+ html body .studio-module .studio-settings-ledger>div.glass-panel>.space-y-3>.grid.grid-cols-2>button[class*="border-emerald-"],
+ html body .studio-module .studio-settings-ledger>div.glass-panel>.space-y-3>.grid.grid-cols-2>button[class*="border-rose-"]{border-bottom:2px solid var(--sc-accent)!important}
+ body.tq-loyalty-admin .loyalty-admin-grid>.loyalty-hero{grid-column:1/-1;margin:0!important}
+ @media(max-width:1023px){
+   body.tq-loyalty-admin .loyalty-admin-grid>.loyalty-hero{order:0}
+   body.tq-loyalty-admin .loyalty-admin-side{order:1}
+   body.tq-loyalty-admin .loyalty-operation{order:2}
+ }
+}
+@media screen {
+ /* Exact flat regions deliberately outrank the older broad .glass-panel
+    rules, without touching any portal modal or preview outside the ledger. */
+ html body .studio-module[data-studio-module] .studio-workbench.studio-inventory-ledger>.studio-workbench-filter.glass-panel,
+ html body .studio-module[data-studio-module] .studio-workbench.studio-client-ledger>.glass-panel,
+ html body .studio-module[data-studio-module] .studio-workbench.studio-settings-ledger>.glass-panel,
+ html body .studio-module[data-studio-module] .studio-workbench.studio-inventory-ledger .tq-card-folder.glass-panel{
+  background:transparent!important;border-radius:0!important;box-shadow:none!important;
+ }
+ html body .studio-module[data-studio-module] .studio-workbench.studio-inventory-ledger .tq-card-folder.glass-panel{
+  border:0!important;border-bottom:1px solid var(--sc-line)!important;
+ }
+ html body .studio-module[data-studio-module] .studio-workbench.studio-inventory-ledger .tq-card-folder.glass-panel:last-child{border-bottom:0!important}
+ body.tq-loyalty-admin .loyalty-admin-side .loyalty-programs>button[class*="border-blue-400"]{background:transparent!important;border-inline-start:3px solid var(--sc-accent)!important;padding-inline-start:8px!important}
+ body.tq-loyalty-admin .loyalty-admin-side #programForm label.rounded-xl{background:transparent!important;border:0!important;border-inline-start:1px solid var(--sc-line)!important;border-radius:0!important}
+}

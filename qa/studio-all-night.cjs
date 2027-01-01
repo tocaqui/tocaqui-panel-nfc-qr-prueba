@@ -105,10 +105,11 @@ test('all Studio sections inherit the operational night system, not only the das
 test('Studio explicitly selected light appearance remains available in all sections',async t=>{
  const {page,nav}=await fixture(t,390,'light');
  await nav('Configuración & APIs');
- const panel=page.locator('[data-studio-module=settings] .glass-panel').first();
+ const panel=page.locator('[data-studio-module=settings] .studio-settings-ledger');
  assert.equal(await page.locator('html').getAttribute('data-tq-theme'),'light');
  const background=await panel.evaluate(e=>getComputedStyle(e).backgroundColor);
  assert.match(background,/rgb\(23[0-9], 24[0-9], 2[45][0-9]\)/);
+ assert.equal(await panel.locator('> .glass-panel').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
  await page.close();
 });
 

@@ -1979,19 +1979,17 @@ const resetTestInventory = async () => {
                     <div className="tocaqui-operation-page max-w-6xl mx-auto space-y-5">
                         <BackToDashboardButton />
 
-                        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-                            <div>
+                        <header className="studio-masthead studio-masthead-batch">
+                            <div className="studio-masthead-copy">
                                 <div className="text-[10px] uppercase tracking-[.18em] text-blue-300 font-bold mb-1">Fabricación & trazabilidad</div>
                                 <h1 className="text-2xl font-bold text-white tracking-tight">Centro de Lotes</h1>
                                 {fromPrint&&<button type="button" onClick={()=>setAdminTab('print')} className="text-sm text-cyan-300 mt-2">← Volver al Estudio A4</button>}
                                 <p className="text-slate-400 text-sm mt-1">Crea, revisa y prepara lotes de tarjetas con TAG únicos antes de asignar diseños o destinos.</p>
                             </div>
-                            <div className="text-xs text-slate-500">
-                                <span className="text-white font-semibold">{batchGroups.length}</span> lotes · <span className="text-white font-semibold">{qrs.filter(q=>q.batchId).length}</span> tarjetas
-                            </div>
-                        </div>
+                            <div className="studio-masthead-stat"><strong>{batchGroups.length}</strong><span>Lotes registrados</span><small>{qrs.filter(q=>q.batchId).length} tarjetas</small></div>
+                        </header>
 
-                        <div className="rounded-2xl border border-slate-800 bg-slate-900/55 overflow-hidden">
+                        <div className="studio-workbench studio-batch-ledger overflow-hidden">
                             <div className="studio-batch-list">
                                 {createBatchOpen&&<TqTopDialog label="Crear nuevo lote" onClose={()=>{if(!creatingBatch)setCreateBatchOpen(false)}}><section className="studio-batch-create p-4 sm:p-5">
                                     <div className="mb-4">
@@ -2498,13 +2496,13 @@ const resetTestInventory = async () => {
                     <div className="tocaqui-operation-page space-y-5">
                         <BackToDashboardButton />
 
-                        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
-                            <div>
+                        <header className="studio-masthead studio-masthead-inventory">
+                            <div className="studio-masthead-copy">
                                 <div className="text-[10px] uppercase tracking-[.18em] text-cyan-300 font-bold">Centro operativo</div>
                                 <h1 className="text-2xl font-bold text-white tracking-tight mt-1">Gestión de Tarjetas NFC / QR</h1>
                                 <p className="text-slate-400 text-sm mt-1">Encuentra un lote o una tarjeta sin recorrer listas largas ni tablas horizontales.</p>
                             </div>
-                            <div className="grid grid-cols-2 sm:flex gap-2 w-full lg:w-auto">
+                            <div className="studio-masthead-actions grid grid-cols-2 sm:flex gap-2 w-full lg:w-auto">
                                 <button onClick={openNfcProgrammer} className="col-span-2 sm:col-span-1 min-h-[42px] bg-violet-500/10 hover:bg-violet-500/15 border border-violet-500/30 text-violet-200 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2">
                                     <i className="fa-brands fa-nfc-symbol"></i> Programar NFC
                                 </button>
@@ -2515,9 +2513,15 @@ const resetTestInventory = async () => {
                                     <i className="fa-solid fa-plus"></i> Generar Lote
                                 </button>
                             </div>
-                        </div>
+                            <div className="tq-inventory-counts studio-masthead-inventory-stats" aria-label="Inventario filtrado">
+                                <button type="button" onClick={()=>setStatusFilter('all')} className="studio-inventory-primary"><strong>{filteredQrs.length}</strong><span>resultados</span><i className="fa-solid fa-layer-group" aria-hidden="true"/></button>
+                                <button type="button" onClick={()=>setStatusFilter('active')} className="text-emerald-300"><strong>{visibleActive}</strong> <span>activas</span></button>
+                                <button type="button" onClick={()=>setStatusFilter('pending')} className="text-amber-300"><strong>{visiblePending}</strong> <span>pendientes</span></button>
+                            </div>
+                        </header>
 
-                        <section className="glass-panel p-3.5 sm:p-4 rounded-2xl border border-slate-800 space-y-3">
+                        <div className="studio-workbench studio-inventory-ledger">
+                        <section className="studio-workbench-filter glass-panel p-3.5 sm:p-4 rounded-2xl border border-slate-800 space-y-3">
                             <div className="grid lg:grid-cols-[1fr_300px] gap-3">
                                 <div className="relative">
                                     <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-500 text-sm"></i>
@@ -2588,7 +2592,7 @@ const resetTestInventory = async () => {
                             </div>
                         </section>
 
-                        <div className="tq-inventory-counts"><button type="button" onClick={()=>setStatusFilter('all')}><i className="fa-solid fa-layer-group text-blue-400"/> {filteredQrs.length} resultados</button><button type="button" onClick={()=>setStatusFilter('active')} className="text-emerald-300">{visibleActive} activas</button><button type="button" onClick={()=>setStatusFilter('pending')} className="text-amber-300">{visiblePending} pendientes</button></div>
+                        
                         <section className="space-y-2">
                             {pagedFolders.map(folder=><details key={folder.id} className="tq-card-folder glass-panel rounded-xl border border-slate-800" open={openedCardFolders.has(folder.id)} onToggle={e=>toggleCardFolder(folder.id,e.currentTarget.open)}><summary><i className="fa-solid fa-folder text-amber-300"/><span className="min-w-0 flex-1"><strong className="block truncate">{folder.name}</strong><small className="text-slate-400">{cardNumber(folder.cards[0])} – {cardNumber(folder.cards[folder.cards.length-1])}</small></span><span className="text-emerald-300 text-xs">{folder.cards.filter(q=>q.status==='active').length} activas</span><span className="text-amber-300 text-xs">{folder.cards.filter(q=>q.status!=='active').length} pendientes</span><i className="fa-solid fa-chevron-down tq-folder-arrow"/></summary>{openedCardFolders.has(folder.id)&&<div className="tq-folder-content">{folder.cards.map(qr=><div key={qr.id} className="tq-folder-card"><button type="button" className="tq-folder-card-row" aria-expanded={folderCardId===qr.id} onClick={()=>setFolderCardId(v=>v===qr.id?null:qr.id)}><i className="fa-solid fa-credit-card text-violet-300"/><span className="min-w-0 flex-1"><strong>{cardNumber(qr)}</strong><small>{qr.businessName||'Sin asignar'}</small></span><span className={qr.status==='active'?'text-emerald-300':'text-amber-300'}>{qr.status==='active'?'Activa':'Por activar'}</span><i className={'fa-solid '+(folderCardId===qr.id?'fa-chevron-up':'fa-chevron-right')}/></button>{folderCardId===qr.id&&<>{qr.id===qr.trackingCode&&/^TAG-[A-Z0-9]{5,32}$/.test(qr.trackingCode)&&<div className="studio-card-nfc-link"><div className="studio-nfc-label"><span>URL para grabar NFC<br/><strong>{cardNumber(qr)}</strong></span><button type="button" onClick={()=>copyProgrammerUrl(qr)}>Copiar URL</button></div><div className="studio-nfc-line"><textarea aria-label="URL original del NFC" readOnly rows={getNfcTagUrl(qr.trackingCode).length>52?3:2} value={getNfcTagUrl(qr.trackingCode)} onFocus={e=>e.target.select()}/></div><small>Enlace fijo del QR y NFC. No modifica el destino.</small></div>}<div className="tq-folder-actions"><button type="button" className="tq-row-edit" onClick={()=>setIndividualQr(qr)}><i className="fa-solid fa-pen-to-square"/> Editar / QR</button><button type="button" className="tq-row-activate" onClick={()=>setActivateModal({open:true,qr})}><i className="fa-solid fa-bolt"/> {qr.status==='active'?'Editar destino':'Activar'}</button>{((qr.status==='pending'&&(!qr.productType||['pvc-horizontal','pvc-vertical'].includes(qr.productType)))||qr.destinationType==='personal_profile')&&<button type="button" className="tq-row-personal" onClick={()=>setPersonalClaimCard(qr)}><WorkshopGlyph name="card" size={15}/> Entrega personal</button>}<button type="button" className="tq-row-nfc" onClick={()=>writeWebNFC(qr.trackingCode)}><i className="fa-brands fa-nfc-symbol"/> NFC</button>{qr.status==='active'&&<button type="button" className="tq-row-danger" onClick={()=>requestReleaseCard(qr)}><i className="fa-solid fa-arrow-rotate-left"/> Liberar</button>}{getCardScans(qr)>0&&<button type="button" className="tq-row-danger" onClick={()=>requestResetCardScans(qr)}><i className="fa-solid fa-chart-simple"/> Reiniciar scans</button>}</div></>}</div>)}</div>}</details>)}
                             {!pagedFolders.length && <div className="glass-panel rounded-2xl border border-slate-800 p-8 text-center text-sm text-slate-500">No hay tarjetas con estos filtros.</div>}
@@ -2602,6 +2606,7 @@ const resetTestInventory = async () => {
                             </div>
                         )}
 
+                        </div>
                         {nfcProgrammerOpen && (
                             <div className="fixed inset-0 z-[95] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-label="Programador NFC por lote">
                                 <div className="tq-nfc-workspace w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-3xl border border-slate-700 bg-slate-950 shadow-2xl">
@@ -2688,8 +2693,8 @@ const resetTestInventory = async () => {
                         <div className="tocaqui-operation-page space-y-4">
                             <BackToDashboardButton label="Volver al Directorio de Clientes" targetTab="clients" />
 
-                            <section className="glass-panel rounded-2xl border border-slate-800 p-3.5 sm:p-4">
-                                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                            <header className="studio-masthead studio-masthead-detail">
+                                <div className="studio-detail-copy flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                                     <div className="flex items-center gap-3 min-w-0">
                                         <div className="w-10 h-10 shrink-0 bg-indigo-500/10 border border-indigo-500/20 rounded-xl flex items-center justify-center text-indigo-300">
                                             <i className="fa-solid fa-user-tie"></i>
@@ -2709,15 +2714,14 @@ const resetTestInventory = async () => {
                                         <i className="fa-solid fa-file-pdf"></i> Imprimir ficha
                                     </button>
                                 </div>
-                            </section>
+                              <div className="studio-detail-stat-rail">
+                                <div className="studio-masthead-stat"><strong>{clientQrs.length}</strong><span>Tarjetas</span></div>
+                                <div className="studio-detail-stat"><strong>{activeCount}</strong><span>Activas</span></div>
+                                <div className="studio-detail-stat"><strong>{totalScans}</strong><span>Escaneos</span></div>
+                              </div>
+                            </header>
 
-                            <div className="grid grid-cols-3 gap-2">
-                                <div className="rounded-xl border border-slate-800 bg-slate-900/45 p-3"><div className="text-[9px] uppercase tracking-wider text-slate-500">Tarjetas</div><div className="text-xl sm:text-2xl font-black text-white mt-1">{clientQrs.length}</div></div>
-                                <div className="rounded-xl border border-slate-800 bg-slate-900/45 p-3"><div className="text-[9px] uppercase tracking-wider text-slate-500">Activas</div><div className="text-xl sm:text-2xl font-black text-emerald-300 mt-1">{activeCount}</div></div>
-                                <div className="rounded-xl border border-slate-800 bg-slate-900/45 p-3"><div className="text-[9px] uppercase tracking-wider text-slate-500">Escaneos</div><div className="text-xl sm:text-2xl font-black text-amber-300 mt-1">{totalScans}</div></div>
-                            </div>
-
-                            <section className="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
+                            <section className="studio-workbench studio-client-detail-ledger glass-panel rounded-2xl border border-slate-800 overflow-hidden">
                                 <div className="px-3.5 sm:px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-3">
                                     <div><h2 className="font-bold text-white text-sm">Tarjetas del cliente</h2><p className="text-[10px] text-slate-500 mt-0.5">Estado, destino, escaneos y último cambio.</p></div>
                                     <span className="text-[10px] rounded-full border border-slate-700 px-2 py-1 text-slate-400">{clientQrs.length}</span>
@@ -2753,8 +2757,8 @@ const resetTestInventory = async () => {
                     <div className="tocaqui-operation-page space-y-4">
                         <BackToDashboardButton />
 
-                        <section className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
-                            <div>
+                        <header className="studio-masthead studio-masthead-clients">
+                            <div className="studio-masthead-copy">
                                 <div className="text-[10px] uppercase tracking-[.18em] text-indigo-300 font-bold">Clientes vinculados</div>
                                 <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-1">Directorio de Clientes</h1>
                                 <p className="text-slate-400 text-xs sm:text-sm mt-1">Busca un cliente, revisa sus tarjetas y entra a su expediente sin tarjetas gigantes.</p>
@@ -2762,14 +2766,12 @@ const resetTestInventory = async () => {
                             <button onClick={() => setShowAddModal(true)} className="min-h-[42px] bg-blue-600 hover:bg-blue-500 text-white px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20">
                                 <i className="fa-solid fa-user-plus"></i> Registrar cliente
                             </button>
-                        </section>
+                            <div className="studio-masthead-stat"><strong>{filteredClients.length}</strong><span>Clientes</span><small>{qrs.filter(q=>q.clientId).length} tarjetas asignadas</small></div>
+                        </header>
 
-                        <section className="glass-panel p-3 rounded-2xl border border-slate-800">
+                        <div className="studio-workbench studio-client-ledger">
+                        <section className="studio-workbench-filter glass-panel p-3 rounded-2xl border border-slate-800">
                             <div className="relative"><i className="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-500 text-xs"></i><input value={clientSearch} onChange={e=>setClientSearch(e.target.value)} placeholder="Buscar cliente, local, correo o teléfono…" className="glass-input w-full rounded-xl py-2.5 pl-9 pr-3 text-sm"/></div>
-                            <div className="flex flex-wrap gap-2 mt-2">
-                                <span className="text-[10px] rounded-full border border-slate-700 px-2.5 py-1 text-slate-400">{filteredClients.length} clientes</span>
-                                <span className="text-[10px] rounded-full border border-slate-700 px-2.5 py-1 text-slate-400">{qrs.filter(q=>q.clientId).length} tarjetas asignadas</span>
-                            </div>
                         </section>
 
                         <section className="glass-panel rounded-2xl border border-slate-800 overflow-hidden">
@@ -2801,6 +2803,7 @@ const resetTestInventory = async () => {
                             </div>
                         </section>
 
+                        </div>
                         {showAddModal && (
                             <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Nuevo cliente">
                                 <div className="glass-panel w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-4 sm:p-5 border border-slate-700 space-y-4">
@@ -2992,13 +2995,14 @@ const resetTestInventory = async () => {
                 return (
                     <div className="tq-library-page">
                         <BackToDashboardButton />
-                        <header className="tq-library-heading">
-                            <div className="tq-library-heading-copy">
+                        <header className="tq-library-heading studio-masthead studio-masthead-library">
+                            <div className="tq-library-heading-copy studio-masthead-copy">
                                 <p className="tq-library-eyebrow">ESTUDIO · DISEÑOS</p>
                                 <h1 className="font-bold text-white">Biblioteca de Plantillas Guardadas</h1>
                                 <p>Elige un tema y explora todos sus formatos.</p>
                             </div>
                             <button type="button" aria-label="Nueva Plantilla" onClick={createTemplate} className="tq-library-create"><WorkshopGlyph name="plus" size={17}/><span className="tq-library-new-long">Nueva plantilla</span><span className="tq-library-new-short">Nueva</span></button>
+                            <div className="studio-masthead-stat"><strong>{pageInfo.total}</strong><span>Diseños visibles</span><small>{templates.length} en biblioteca</small></div>
                         </header>
                         <section className="tq-library-filters" aria-label="Filtrar la biblioteca">
                             <div className="tq-library-search">
@@ -4035,8 +4039,8 @@ const resetTestInventory = async () => {
                     <div className="studio-print-workflow space-y-4" data-mobile-print-stage={mobilePrintStage} data-mobile-print-selection={mobilePrintSelection}>
                         <BackToDashboardButton />
 
-                        <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                            <div>
+                        <header className="studio-masthead studio-masthead-print no-print">
+                            <div className="studio-masthead-copy">
                                 <h1 className="text-2xl font-bold text-white tracking-tight">Estudio de Impresión Masiva en Hoja A4</h1>
                                 <p className="text-slate-400 text-sm mt-1">{plaqueFormat?(`Placa ${isLargePlaque?"12 × 12":printConfig.templateType==='plaque-8x8'?"8 × 8":"10 × 10"} cm · una cara · ${itemsPerPage} piezas por hoja.`):singleSidePoster?"Letreros de 10 × 15 cm: una sola cara, dos espacios por hoja.":"Imprime exactamente la cara seleccionada. Para dúplex, imprime Anverso y luego Reverso por separado."}</p>
                             </div>
@@ -4046,7 +4050,8 @@ const resetTestInventory = async () => {
                             >
                                 <i className="fa-solid fa-print text-sm"></i> Imprimir {printConfig.activeSide==='front'?'ANVERSO':'REVERSO'} · {pages.length} hoja{pages.length===1?'':'s'}
                             </button>{selectedPosterKey&&<button type="button" aria-pressed={duplicatePoster} className="studio-paper-fit studio-duplicate-poster" onClick={()=>setDuplicatePosterKey(duplicatePoster?'':selectedPosterKey)}><i className="fa-solid fa-copy" aria-hidden="true"/> {duplicatePoster?'Quitar copia':'Duplicar letrero'}</button>}</div>
-                        </div>
+                            <div className="studio-masthead-stat"><strong>{allPrintItems.length}</strong><span>TAG seleccionados</span><small>{pages.length} {pages.length===1?'hoja A4':'hojas A4'}</small></div>
+                        </header>
                         <nav id="studio-print-stepper" className="studio-mobile-print-stepper no-print" aria-label="Pasos de impresión">
                             {printSteps.map(([id,label],i)=><button key={id} type="button" aria-current={id===mobilePrintStage?'step':undefined}
                                 disabled={i>=2&&!pages.length} onClick={()=>goMobilePrintStage(id)}>
@@ -4644,7 +4649,7 @@ const resetTestInventory = async () => {
                 return (
                     <div className="studio-portal max-w-5xl mx-auto space-y-4"><div className="studio-portal-nav"><button type="button" className="studio-back" onClick={back}><i className="fa-solid fa-arrow-left"/> Volver al taller</button><button type="button" className="studio-back" onClick={()=>{setEditingQr(null);setPortalClientId("");setPortalSearch("")}}>Cambiar cliente <i className="fa-solid fa-chevron-right"/></button></div>
 
-                        <section className="rounded-2xl border border-indigo-500/20 bg-gradient-to-r from-indigo-600/10 via-slate-900/80 to-blue-500/5 p-4 sm:p-5">
+                        <section className="studio-masthead studio-masthead-portal">
                             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                                 <div className="flex items-start gap-3 min-w-0">
                                     <div className="w-11 h-11 shrink-0 rounded-xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 flex items-center justify-center">
@@ -4656,10 +4661,10 @@ const resetTestInventory = async () => {
                                         <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl">Este portal permite administrar el destino de las tarjetas NFC/QR del negocio, comprobar su estado y revisar cuántas veces han sido escaneadas.</p>
                                     </div>
                                 </div>
-                                <div className="grid grid-cols-3 gap-2 shrink-0">
-                                    <div className="rounded-xl border border-slate-800 bg-slate-950/35 px-3 py-2 text-center"><div className="text-lg font-black text-white">{clientQrs.length}</div><div className="text-[9px] text-slate-500">Tarjetas</div></div>
-                                    <div className="rounded-xl border border-slate-800 bg-slate-950/35 px-3 py-2 text-center"><div className="text-lg font-black text-emerald-300">{activeCards}</div><div className="text-[9px] text-slate-500">Activas</div></div>
-                                    <div className="rounded-xl border border-slate-800 bg-slate-950/35 px-3 py-2 text-center"><div className="text-lg font-black text-amber-300">{totalScans}</div><div className="text-[9px] text-slate-500">Escaneos</div></div>
+                                <div className="studio-detail-stat-rail">
+                                    <div className="studio-masthead-stat"><strong>{clientQrs.length}</strong><span>Tarjetas</span></div>
+                                    <div className="studio-detail-stat"><strong>{activeCards}</strong><span>Activas</span></div>
+                                    <div className="studio-detail-stat"><strong>{totalScans}</strong><span>Escaneos</span></div>
                                 </div>
                             </div>
                         </section>
@@ -4686,7 +4691,7 @@ const resetTestInventory = async () => {
                             </div>
                         </section>
 
-                        <section className="grid sm:grid-cols-3 gap-2.5">
+                        <section className="studio-portal-notes grid sm:grid-cols-3 gap-2.5">
                             <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3"><div className="text-[9px] uppercase text-slate-500">1 · Tarjeta física</div><p className="text-[11px] text-slate-300 mt-1">El QR y NFC mantienen siempre la misma identidad.</p></div>
                             <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3"><div className="text-[9px] uppercase text-slate-500">2 · Destino dinámico</div><p className="text-[11px] text-slate-300 mt-1">La URL puede cambiar sin volver a imprimir ni grabar.</p></div>
                             <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3"><div className="text-[9px] uppercase text-slate-500">3 · Seguimiento</div><p className="text-[11px] text-slate-300 mt-1">Las lecturas quedan contabilizadas por tarjeta.</p></div>
@@ -5041,11 +5046,12 @@ const resetTestInventory = async () => {
                         )}
                         <BackToDashboardButton />
 
-                        <div>
+                        <header className="studio-masthead studio-masthead-settings"><div className="studio-masthead-copy">
                             <h1 className="text-2xl font-bold text-white tracking-tight">Configuración & APIs Cloud</h1>
                             <p className="text-slate-400 text-sm mt-1">Configura el PIN de 4 dígitos y conectores con Google Cloud APIs.</p>
-                        </div>
+                        </div><div className="studio-masthead-stat"><strong>{activeDevices.length}</strong><span>Equipos activos</span><small>{revokedDevices.length} revocados</small></div></header>
 
+                        <div className="studio-workbench studio-settings-ledger">
                         <div className="glass-panel p-6 rounded-2xl space-y-4">
                             <h2 className="text-lg font-bold text-white flex items-center gap-2">
                                 <i className="fa-solid fa-lock text-amber-400"></i> PIN Maestro de Activación (4 dígitos)
@@ -5275,7 +5281,7 @@ const resetTestInventory = async () => {
                             </div>
                         </section>
 
-                        </details>{resetOpen && (
+                        </details></div>{resetOpen && (
                             <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
                                 <div className="glass-panel w-full max-w-md rounded-2xl border border-rose-500/25 p-4 sm:p-5 shadow-2xl">
                                     <div className="flex items-start justify-between gap-3">
@@ -6279,7 +6285,7 @@ const resetTestInventory = async () => {
 <nav className="tq-mobile-nav no-print" aria-label="Accesos rápidos">{[['dashboard','Inicio','fa-chart-pie'],['batch','Lotes','fa-layer-group'],['qrs','Tarjetas','fa-credit-card'],['templates','Diseños','fa-swatchbook'],['more','Más','fa-bars']].map(([id,label,icon])=><button key={id} type="button" aria-current={adminTab===id?'page':undefined} onClick={()=>{if(id==='more'){setMobileSidebarOpen(true);}else{setAdminTab(id);setMobileSidebarOpen(false);}}}><StudioLineIcon icon={icon} size={20}/><span>{label}</span></button>)}</nav>
                             </>
                         ) : (
-                            <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 no-print">
+                            <main className="tocaqui-app-main studio-portal-main flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 no-print">
                                 <StableClientPortalView />
                             </main>
                         )}
