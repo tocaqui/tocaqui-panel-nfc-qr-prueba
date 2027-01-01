@@ -3293,6 +3293,7 @@ const resetTestInventory = async () => {
                 const [individualQrPositions,setIndividualQrPositions]=useState(()=>readQrPositions('tocaqui_print_qr_individual_v1'));
                 const [individualQrSelection,setIndividualQrSelection]=useState(null);
                 const [individualQrDraft,setIndividualQrDraft]=useState(null);
+                const [qrEditor,setQrEditor]=useState(null);
                 const individualKeyFor=item=>JSON.stringify([item.id,item._printFormat||printConfig.templateType,item._printTemplate?.id||printConfig.selectedTemplateId||'default']);
                 const supplementKeyFor=item=>JSON.stringify([item.batchId,item._printTemplate?.id||'default']);
                 const cancelIndividualQr=()=>{setIndividualQrSelection(null);setIndividualQrDraft(null);};
@@ -3309,7 +3310,13 @@ const resetTestInventory = async () => {
                     catch {showToast('No se pudo restablecer la posición.','error');}
                 };
                 // Keep independent, unsaved adjustments for each design while editing the sheet.
-                const [qrLayoutDrafts, setQrLayoutDrafts] = useState({});
+                const [qrLayoutDrafts, setQrLayoutDrafts] = useState(()=>{
+                    try{
+                        const saved=JSON.parse(localStorage.getItem('tocaqui_print_qr_layout_drafts_v1')||'{}');
+                        return Object.fromEntries(Object.entries(saved||{}).filter(([,layout])=>layout?.position&&Number.isFinite(layout.position.x)&&Number.isFinite(layout.position.y)&&layout.position.x>=0&&layout.position.x<=100&&layout.position.y>=0&&layout.position.y<=100&&Number.isFinite(layout.size)&&layout.size>=35&&layout.size<=130));
+                    }catch{return {};}
+                });
+                useEffect(()=>{try{localStorage.setItem('tocaqui_print_qr_layout_drafts_v1',JSON.stringify(qrLayoutDrafts));}catch{}},[qrLayoutDrafts]);
                 const qrDefaultLayout = useRef({position:qrDragPosition || {x:50,y:50}, size:printConfig.qrSizePx});
                 const qrDragRef = useRef(null);
                 const activeQrPosition = qrDragDraft?.scope==='base' ? qrDragDraft.position : qrDragPosition;
@@ -3341,7 +3348,8 @@ const resetTestInventory = async () => {
                     if(rect.width && rect.height) {
                         const x=Math.min(100-drag.marginX,Math.max(drag.marginX,drag.start.x+(event.clientX-drag.startClientX)/rect.width*100));
                         const y=Math.min(100-drag.marginY,Math.max(drag.marginY,drag.start.y+(event.clientY-drag.startClientY)/rect.height*100));
-                        if(drag.scope==='individual') setIndividualQrDraft({x,y});
+                        if(drag.scope==='editor') setQrEditor(prev=>prev?{...prev,drafts:{...prev.drafts,[drag.key]:{...prev.drafts[drag.key],position:{x,y},changed:true,clear:false}}}:prev);
+                        else if(drag.scope==='individual') setIndividualQrDraft({x,y});
                         else if(drag.scope==='supplement'){
                             const next={...supplementQrPositions,[drag.key]:{x,y}};
                             setSupplementQrPositions(next);
@@ -3738,7 +3746,96 @@ const resetTestInventory = async () => {
                     return <svg aria-hidden="true" className="sheet-cut-guides" viewBox={`0 0 ${g.w} ${g.h}`} preserveAspectRatio="none"><g fill="none" stroke="white" strokeWidth="0.35">{lines}</g><g fill="none" stroke="#111827" strokeWidth="0.12">{lines}</g></svg>;
                 };
 
-                const renderCardContent = (item, side = printConfig.activeSide, preview=false) => {
+                // One editor for the actual sheet: select a lot/design or a single TAG; drafts never alter print until Save.
+                const qrBaseGroupKey=item=>JSON.stringify(['base',item._printTemplate?.id||printConfig.selectedTemplateId||printMixTemplateId||'default']);
+                const qrEditKey=(item,mode)=>mode==='individual'?JSON.stringify(['individual',individualKeyFor(item)]):item._printFormat?JSON.stringify(['supplement',supplementKeyFor(item)]):qrBaseGroupKey(item);
+                const qrGroupPosition=item=>{
+                    if(item._printFormat)return supplementQrPositions[supplementKeyFor(item)]||item._printTemplate?.printQrLayout?.position||qrDefaultLayout.current.position;
+                    const tpl=item._printTemplate;
+                    return (!tpl||tpl.id===printMixTemplateId)?qrDragPosition||{x:50,y:50}:(qrLayoutDrafts[tpl.id]||tpl.printQrLayout||qrDefaultLayout.current).position||{x:50,y:50};
+                };
+                const qrEditItems=qrEditor?.mode==='supplement'?smallItems:qrEditor?.mode==='individual'?allPrintItems:selectedItems;
+                const qrEditGroups=[...new Map(qrEditItems.map(item=>[qrEditKey(item,qrEditor?.mode),item])).values()];
+                const qrEditItem=qrEditor?.itemId?qrEditItems.find(item=>item.id===qrEditor.itemId):null;
+                const qrEditActiveKey=qrEditItem?qrEditKey(qrEditItem,qrEditor.mode):null;
+                const qrEditActive=qrEditActiveKey?qrEditor.drafts[qrEditActiveKey]:null;
+                const makeQrEditorDraft=(item,mode)=>{
+                    const position=(mode==='individual'?(individualQrSelection?.key===individualKeyFor(item)?individualQrDraft:null)||individualQrPositions[individualKeyFor(item)]:null)||qrGroupPosition(item);
+                    return {mode,itemId:item.id,position:{...position},changed:false};
+                };
+                const openQrPositionEditor=(requestedMode='base')=>{
+                    if(!allPrintItems.length||printConfig.activeSide!=='front')return;
+                    const selected=individualQrSelection?allPrintItems.find(item=>individualKeyFor(item)===individualQrSelection.key):null;
+                    const mode=selected?'individual':requestedMode;
+                    const item=selected||(mode==='supplement'?smallItems[0]:selectedItems[0]);
+                    if(!item)return;
+                    const key=qrEditKey(item,mode);
+                    setQrEditor({mode,itemId:item.id,drafts:{[key]:makeQrEditorDraft(item,mode)}});
+                };
+                const changeQrEditorTarget=(mode,item)=>{
+                    const target=item||(mode==='base'?selectedItems[0]:mode==='supplement'?smallItems[0]:null);
+                    setQrEditor(prev=>{
+                        if(!prev)return prev;
+                        if(!target)return {...prev,mode,itemId:null};
+                        const key=qrEditKey(target,mode);
+                        return {...prev,mode,itemId:target.id,drafts:{...prev.drafts,[key]:prev.drafts[key]||makeQrEditorDraft(target,mode)}};
+                    });
+                };
+                const adjustQrEditor=(dx,dy,center=false)=>{
+                    if(!qrEditActive)return;
+                    const canvas=document.querySelector('.studio-qr-editor-canvas');
+                    const card=canvas?.querySelector('[data-qr-editor-card]'),qr=canvas?.querySelector('[data-signature-obstacle="qr"]');
+                    const b=card?.getBoundingClientRect(),q=qr?.getBoundingClientRect();
+                    const mx=b?.width&&q?Math.min(50,Math.max(10,q.width/b.width*50)):10;
+                    const my=b?.height&&q?Math.min(50,Math.max(10,q.height/b.height*50)):10;
+                    const x=center?50:Math.min(100-mx,Math.max(mx,qrEditActive.position.x+dx));
+                    const y=center?50:Math.min(100-my,Math.max(my,qrEditActive.position.y+dy));
+                    setQrEditor(prev=>({...prev,drafts:{...prev.drafts,[qrEditActiveKey]:{...prev.drafts[qrEditActiveKey],position:{x,y},changed:true,clear:false}}}));
+                };
+                const resetQrEditorIndividual=()=>{
+                    if(!qrEditItem||qrEditor?.mode!=='individual')return;
+                    const position=qrGroupPosition(qrEditItem);
+                    setQrEditor(prev=>({...prev,drafts:{...prev.drafts,[qrEditActiveKey]:{...prev.drafts[qrEditActiveKey],position,changed:true,clear:true}}}));
+                };
+                const closeQrEditor=()=>{qrDragRef.current=null;setQrDragDraft(null);setQrEditor(null);};
+                const saveQrEditor=()=>{
+                    if(!qrEditor)return;
+                    const individualNext={...individualQrPositions},supplementNext={...supplementQrPositions};
+                    const baseDrafts={};let lastBase=null,individualChanged=false,supplementChanged=false;
+                    const drafts=Object.values(qrEditor.drafts).filter(d=>d.changed);
+                    for(const draft of drafts){
+                        const item=allPrintItems.find(i=>i.id===draft.itemId);
+                        if(!item)continue;
+                        if(draft.mode==='individual'){if(draft.clear)delete individualNext[individualKeyFor(item)];else individualNext[individualKeyFor(item)]=draft.position;individualChanged=true;}
+                        else if(draft.mode==='supplement'){supplementNext[supplementKeyFor(item)]=draft.position;supplementChanged=true;}
+                        else{
+                            const id=item._printTemplate?.id||printMixTemplateId;
+                            const size=id&&id!==printMixTemplateId?(qrLayoutDrafts[id]?.size??item._printTemplate?.printQrLayout?.size??qrDefaultLayout.current.size):printConfig.qrSizePx;
+                            if(id)baseDrafts[id]={...(qrLayoutDrafts[id]||{}),position:draft.position,size};
+                            lastBase={id,position:draft.position,size};
+                        }
+                    }
+                    try{
+                        if(individualChanged)localStorage.setItem('tocaqui_print_qr_individual_v1',JSON.stringify(individualNext));
+                        if(supplementChanged)localStorage.setItem('tocaqui_print_qr_supplement_v1',JSON.stringify(supplementNext));
+                        if(lastBase){
+                            localStorage.setItem('tocaqui_print_qr_position_v1',JSON.stringify(lastBase.position));
+                            localStorage.setItem('tocaqui_print_qr_layout_drafts_v1',JSON.stringify({...qrLayoutDrafts,...baseDrafts}));
+                        }
+                    }catch{showToast('No se pudo guardar la posición. Vuelve a intentarlo.','error');return;}
+                    if(individualChanged)setIndividualQrPositions(individualNext);
+                    if(supplementChanged)setSupplementQrPositions(supplementNext);
+                    if(lastBase){
+                        setQrLayoutDrafts(prev=>({...prev,...baseDrafts}));
+                        if(lastBase.id)setPrintMixTemplateId(lastBase.id);
+                        setQrDragPosition(lastBase.position);
+                        setPrintConfig(prev=>({...prev,qrSizePx:lastBase.size}));
+                    }
+                    if(individualChanged)cancelIndividualQr();
+                    closeQrEditor();
+                    if(drafts.length)showToast('Posición QR guardada. La hoja está actualizada.','success');
+                };
+                const renderCardContent = (item, side = printConfig.activeSide, preview=false, editor=false) => {
                     const itemFormat=item._printFormat||printConfig.templateType;
                     const qrImg = qrCodeImages[item.id] || '';
                     const itemTemplate = item._printTemplate || null;
@@ -3750,7 +3847,7 @@ const resetTestInventory = async () => {
                     const groupPosition= supplementalKey
                         ? (qrDragDraft?.scope==='supplement'&&qrDragDraft.key===supplementalKey ? qrDragDraft.position : supplementQrPositions[supplementalKey] || itemTemplate?.printQrLayout?.position || qrDefaultLayout.current.position)
                         : (editingTemplate || !itemTemplate ? activeQrPosition : (otherLayout.position || qrDefaultLayout.current.position));
-                    const itemQrPosition=(individualSelected && qrDragDraft?.scope==='individual' && qrDragDraft.key===cardQrKey ? qrDragDraft.position : null)
+                    const itemQrPosition=(editor?(qrDragDraft?.scope==='editor'?qrDragDraft.position:qrEditActive?.position):null)||(individualSelected && qrDragDraft?.scope==='individual' && qrDragDraft.key===cardQrKey ? qrDragDraft.position : null)
                         || (individualSelected ? individualQrDraft : null) || individualQrPositions[cardQrKey] || groupPosition;
                     const selectIndividual=()=>{
                         if(!preview||side!=='front'||!qrMoveEnabled)return;
@@ -3783,6 +3880,7 @@ const resetTestInventory = async () => {
                             key={item._printEntryId || item.id}
                             className={cardClass}
                             data-qr-individual-selected={preview&&individualSelected?'true':undefined}
+                            data-qr-editor-card={editor?'true':undefined}
                             onClick={preview&&side==='front'?selectIndividual:undefined}
                             onKeyDown={preview&&side==='front'?event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();selectIndividual();}}:undefined}
                             tabIndex={preview&&side==='front'?0:undefined}
@@ -3810,23 +3908,23 @@ const resetTestInventory = async () => {
                                     <div
                                         data-signature-obstacle="qr"
                                         onPointerDown={event => {
-                                            if (!preview || !qrMoveEnabled || !event.currentTarget.closest('.a4-sheet-preview')) return;
+                                            if (!editor && (!preview || !qrMoveEnabled || !event.currentTarget.closest('.a4-sheet-preview'))) return;
                                             event.stopPropagation();
                                             event.preventDefault();
                                             const card = event.currentTarget.closest('.card-pvc-vertical, .card-pvc-horizontal, .card-poster-10x15, .card-magnet-horizontal, .card-magnet-square, .card-plaque-8x8, .card-plaque-10x10, .card-plaque-12x12');
                                             if (!card) return;
                                             const rect = card.getBoundingClientRect();
                                             const elementRect = event.currentTarget.getBoundingClientRect();
-                                            if(!individualSelected&&!supplementalKey&&itemTemplate && !editingTemplate) selectQrTemplate(itemTemplate);
+                                            if(!editor&&!individualSelected&&!supplementalKey&&itemTemplate && !editingTemplate) selectQrTemplate(itemTemplate);
                                             const start = itemQrPosition || {x: ((elementRect.left+elementRect.width/2-rect.left)/rect.width)*100, y: ((elementRect.top+elementRect.height/2-rect.top)/rect.height)*100};
-                                            qrDragRef.current = {card, pointerId:event.pointerId, start, startClientX:event.clientX, startClientY:event.clientY,scope:individualSelected?'individual':supplementalKey?'supplement':'base',key:individualSelected?cardQrKey:supplementalKey,marginX:Math.min(50,Math.max(10,elementRect.width/rect.width*50)),marginY:Math.min(50,Math.max(10,elementRect.height/rect.height*50))};
+                                            qrDragRef.current = {card, pointerId:event.pointerId, start, startClientX:event.clientX, startClientY:event.clientY,scope:editor?'editor':individualSelected?'individual':supplementalKey?'supplement':'base',key:editor?qrEditActiveKey:individualSelected?cardQrKey:supplementalKey,marginX:Math.min(50,Math.max(10,elementRect.width/rect.width*50)),marginY:Math.min(50,Math.max(10,elementRect.height/rect.height*50))};
                                             event.currentTarget.setPointerCapture(event.pointerId);
                                         }}
                                         onPointerMove={event => { if (qrDragRef.current) { event.preventDefault(); updateQrDrag(event); } }}
                                         onPointerUp={finishQrDrag}
                                         onClick={event=>event.stopPropagation()}
                                         onPointerCancel={() => { qrDragRef.current = null; setQrDragDraft(null); }}
-                                        style={itemQrPosition ? { position: 'absolute', left: itemQrPosition.x + '%', top: itemQrPosition.y + '%', transform: 'translate(-50%, -50%)', pointerEvents: qrMoveEnabled ? 'auto' : 'none', touchAction: qrMoveEnabled ? 'none' : 'auto', cursor: qrMoveEnabled ? 'grab' : 'default', zIndex: 5 } : { pointerEvents: qrMoveEnabled ? 'auto' : 'none', touchAction: qrMoveEnabled ? 'none' : 'auto', cursor: qrMoveEnabled ? 'grab' : 'default' }}
+                                        style={itemQrPosition ? { position: 'absolute', left: itemQrPosition.x + '%', top: itemQrPosition.y + '%', transform: 'translate(-50%, -50%)', pointerEvents: (editor||qrMoveEnabled) ? 'auto' : 'none', touchAction: (editor||qrMoveEnabled) ? 'none' : 'auto', cursor: (editor||qrMoveEnabled) ? 'grab' : 'default', zIndex: 5 } : { pointerEvents: (editor||qrMoveEnabled) ? 'auto' : 'none', touchAction: (editor||qrMoveEnabled) ? 'none' : 'auto', cursor: (editor||qrMoveEnabled) ? 'grab' : 'default' }}
                                         className={`transition-all ${
                                             printConfig.qrBgStyle === 'white-box' ? 'bg-white rounded-xl shadow-md p-1.5' :
                                             printConfig.qrBgStyle === 'glass' ? 'bg-white/25 backdrop-blur-md border border-white/30 rounded-xl p-1.5 shadow-lg' :
@@ -3934,7 +4032,22 @@ const resetTestInventory = async () => {
                                 <button type="button" aria-label="Cambiar diseño base" onClick={openQuickDesign}><span className="studio-print-quick-label"><i className="fa-solid fa-swatchbook" aria-hidden="true"/> Diseño base</span><strong>{templates.find(t=>t.id===printConfig.selectedTemplateId)?.name||selectedPrintTemplate?.name||'Elegir plantilla'}</strong><small>Cambiar diseño</small></button>
                                 <button type="button" aria-label="Preparar segundo lote" onClick={openQuickSmall} className="studio-print-quick-secondary"><span className="studio-print-quick-label"><i className="fa-solid fa-plus" aria-hidden="true"/> Segundo lote</span><strong>{smallEnabled&&smallIds.length?smallIds.length+' placas preparadas':'Agregar 8 × 8'}</strong><small>{smallEnabled?'Opcional · misma A4':'Mezclar con 10 × 10'}</small></button>
                             </div>
+                            {pages.length>0&&printConfig.activeSide==='front'&&<button type="button" className="studio-qr-editor-launch" onClick={()=>openQrPositionEditor()}><i className="fa-solid fa-qrcode" aria-hidden="true"/> <span><strong>Editar QR</strong><small>Ambos lotes o una sola tarjeta</small></span><i className="fa-solid fa-chevron-right" aria-hidden="true"/></button>}
                         </section>
+                        {qrEditor&&<TqTopDialog label="Editor de posición QR" onClose={closeQrEditor}><section className="studio-qr-editor">
+                            <header className="studio-qr-editor-header"><div><h2>Editar posición QR</h2><p>Elige qué quieres modificar. Guarda para aplicar a la hoja.</p></div><button type="button" aria-label="Cerrar editor QR" onClick={closeQrEditor} className="studio-qr-editor-close">×</button></header>
+                            <div className="studio-qr-editor-tabs" role="group" aria-label="Qué quieres ajustar">
+                                <button type="button" aria-pressed={qrEditor.mode==='base'} onClick={()=>changeQrEditorTarget('base')}>Lote base</button>
+                                <button type="button" aria-pressed={qrEditor.mode==='supplement'} disabled={!smallItems.length} onClick={()=>changeQrEditorTarget('supplement')}>Segundo lote</button>
+                                <button type="button" aria-pressed={qrEditor.mode==='individual'} onClick={()=>changeQrEditorTarget('individual')}>Una tarjeta</button>
+                            </div>
+                            {qrEditor.mode==='individual'?<div className="studio-qr-editor-targets">
+                                <div className="studio-qr-editor-target-header"><strong>{qrEditItem?'TAG '+cardNumber(qrEditItem):'Selecciona la tarjeta'}</strong>{qrEditItem&&<button type="button" onClick={()=>changeQrEditorTarget('individual')}>Cambiar tarjeta</button>}</div>
+                                {!qrEditItem&&<div className="studio-qr-editor-list" aria-label="Tarjetas de la hoja">{allPrintItems.map(item=><button type="button" key={item.id} onClick={()=>changeQrEditorTarget('individual',item)}><strong>{cardNumber(item)}</strong><small>{item._printFormat?'Segundo lote':'Lote base'} · {item.trackingCode||item.id}</small></button>)}</div>}
+                            </div>:<div className="studio-qr-editor-targets"><div className="studio-qr-editor-target-header"><strong>{qrEditItem?printFormatLabel(qrEditItem._printFormat||printConfig.templateType):'Sin tarjetas'}</strong><span>{qrEditItems.length} {qrEditItems.length===1?'pieza':'piezas'}</span></div>{qrEditGroups.length>1&&<div className="studio-qr-editor-list">{qrEditGroups.map(item=><button type="button" key={qrEditKey(item,qrEditor.mode)} aria-pressed={qrEditActiveKey===qrEditKey(item,qrEditor.mode)} onClick={()=>changeQrEditorTarget(qrEditor.mode,item)}>{item._printTemplate?.name||'Diseño base'}</button>)}</div>}</div>}
+                            {qrEditItem&&qrEditActive&&<><div className="studio-qr-editor-canvas" data-format={qrEditItem._printFormat||printConfig.templateType}>{renderCardContent(qrEditItem,'front',false,true)}</div><div className="studio-qr-editor-controls"><div><strong>Arrastra el QR</strong><span>{qrEditor.mode==='individual'?'Solo cambia esta tarjeta.':'Las posiciones individuales guardadas se conservan.'}</span>{qrEditor.mode==='individual'&&individualQrPositions[individualKeyFor(qrEditItem)]&&<button type="button" className="studio-qr-editor-reset" onClick={resetQrEditorIndividual}>Usar posición del lote</button>}</div><div className="studio-qr-editor-arrows" role="group" aria-label="Ajuste fino del QR"><button type="button" className="qr-up" aria-label="Desplazar QR hacia arriba" onClick={()=>adjustQrEditor(0,-2)}>↑</button><button type="button" className="qr-left" aria-label="Desplazar QR a la izquierda" onClick={()=>adjustQrEditor(-2,0)}>←</button><button type="button" className="qr-center" aria-label="Centrar QR en editor" onClick={()=>adjustQrEditor(0,0,true)}>◎</button><button type="button" className="qr-right" aria-label="Desplazar QR a la derecha" onClick={()=>adjustQrEditor(2,0)}>→</button><button type="button" className="qr-down" aria-label="Desplazar QR hacia abajo" onClick={()=>adjustQrEditor(0,2)}>↓</button></div></div></>}
+                            <footer className="studio-qr-editor-footer">{Object.values(qrEditor.drafts).filter(d=>d.changed).length>1&&<small className="studio-qr-editor-pending">{Object.values(qrEditor.drafts).filter(d=>d.changed).length} ajustes pendientes de guardar</small>}<button type="button" onClick={closeQrEditor}>Cancelar</button><button type="button" disabled={!Object.values(qrEditor.drafts).some(d=>d.changed)} onClick={saveQrEditor}>Guardar posición</button></footer>
+                        </section></TqTopDialog>}
                         {quickPrintDialog&&<TqTopDialog label={quickPrintDialog==='format'?'Formato de impresión':quickPrintDialog==='design'?'Diseño base':'Composición mixta'} onClose={()=>setQuickPrintDialog('')}>
                             <div className="studio-quick-dialog p-4 sm:p-5 space-y-3">
                                 <header className="flex items-start gap-3 justify-between"><div className="min-w-0"><h2 className="text-lg font-bold text-white">{quickPrintDialog==='format'?'Formato de impresión':quickPrintDialog==='design'?'Diseño base':'Composición mixta'}</h2><p className="text-xs text-slate-400 mt-1">{quickPrintDialog==='format'?'Cambia el tamaño aquí, sin salir del estudio. Los TAG incompatibles no se imprimirán.':quickPrintDialog==='design'?'Elige una plantilla del formato actual. Los TAG se conservan.':'Combina 4 placas 10 × 10 y hasta 2 de 8 × 8 en cada hoja A4.'}</p></div><button type="button" aria-label="Cerrar" onClick={()=>setQuickPrintDialog('')} className="shrink-0 w-9 h-9 rounded-xl border border-slate-700 text-slate-300"><i className="fa-solid fa-xmark" aria-hidden="true"/></button></header>
@@ -4285,7 +4398,8 @@ const resetTestInventory = async () => {
                                     <span className="studio-paper-note">Impresión: 100% · el zoom no modifica el tamaño real.</span>
                                 </div>
                                 {pages.length>0&&printConfig.activeSide==='front'&&<section className="studio-qr-quick no-print" aria-label="Ajuste directo del QR">
-                                    <div><strong>{individualQrSelection?'Tarjeta '+individualQrSelection.label:'Posición del QR'}</strong><small>{individualQrSelection?'Arrastra su QR y guarda. Las demás tarjetas no cambian.':'Arrastra un QR para ajustar su diseño en el lote. Toca una tarjeta para mover solo su QR.'}</small></div>
+                                    <div><strong>{individualQrSelection?'Tarjeta '+individualQrSelection.label:'Ajuste QR'}</strong><small>{individualQrSelection?'Arrastra y guarda.':'Arrastra para mover, o abre el editor ampliado.'}</small></div>
+                                    <button type="button" className="studio-qr-editor-inline" onClick={()=>openQrPositionEditor()}>Abrir editor QR <i className="fa-solid fa-chevron-right" aria-hidden="true"/></button>
                                     {individualQrSelection?<div className="studio-qr-quick-actions"><button type="button" onClick={saveIndividualQr}>Guardar posición individual</button><button type="button" onClick={cancelIndividualQr}>Cancelar</button>{individualQrPositions[individualQrSelection.key]&&<button type="button" onClick={resetIndividualQr}>Usar posición del lote</button>}</div>:<button type="button" className="studio-qr-quick-status" aria-pressed={qrMoveEnabled} onClick={()=>setQrMoveEnabled(v=>!v)}>{qrMoveEnabled?'Movimiento activo':'Activar movimiento'}</button>}
                                 </section>}
                                 <div className="studio-paper-scroll" ref={paperViewportRef} role="region" aria-label="Hojas A4 de vista previa" tabIndex={0}>
@@ -4380,7 +4494,7 @@ const resetTestInventory = async () => {
                                         </div>
                                         {qrDragPosition && <div className="flex items-center justify-between gap-2">
                                             <span className="text-[11px] text-emerald-400">Posición guardada: {Math.round(qrDragPosition.x)}% · {Math.round(qrDragPosition.y)}%</span>
-                                            <button type="button" onClick={() => { setQrDragPosition(null); setQrDragDraft(null); localStorage.removeItem('tocaqui_print_qr_position_v1'); showToast('Posición del QR restablecida.', 'info'); }} className="text-xs text-cyan-300 underline">Restablecer</button>
+                                            <button type="button" onClick={() => { setQrDragPosition(null); setQrDragDraft(null); setQrLayoutDrafts(prev=>{const next={...prev};delete next[printMixTemplateId];return next;}); localStorage.removeItem('tocaqui_print_qr_position_v1'); showToast('Posición del QR restablecida.', 'info'); }} className="text-xs text-cyan-300 underline">Restablecer</button>
                                         </div>}
                                         <div className="pt-2 border-t border-slate-800">
                                             <div className="flex justify-between text-xs text-slate-300 mb-1">

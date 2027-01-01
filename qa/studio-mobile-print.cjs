@@ -271,3 +271,74 @@ for(const width of [390,1280])test('QR movement is independent for both lots and
  assert.deepEqual(await coords(extra),movedExtra,'reset only removes individual override');
  assert.ok(!actions.some(a=>['save','patchCard','markCardsExposed'].includes(a)));
 });
+
+for(const width of [390,1280])test('one QR editor handles each lot and an individual card with cancel and explicit save at '+width,async t=>{
+ const big=Array.from({length:4},(_,i)=>({...cards[0],id:'TAG-EDITOR-BIG'+i,trackingCode:'TAG-EDITOR-BIG'+i,serialNumber:i+1,batchId:'big',productType:'plaque-10x10'}));
+ const small=Array.from({length:2},(_,i)=>({...cards[0],id:'TAG-EDITOR-SMALL'+i,trackingCode:'TAG-EDITOR-SMALL'+i,serialNumber:11+i,batchId:'small',batchName:'Lote 8 cm',productType:'plaque-8x8'}));
+ const {page,nav,actions}=await fixture(t,width,'dark',false,false,0,[...big,...small],[{id:'base',name:'Diseño base',category:'plaque-10x10',printQrLayout:{position:{x:40,y:40},size:75}},{id:'small',name:'Diseño pequeño',category:'plaque-8x8'}]);
+ await nav('Estudio Impresión A4');
+ const root=page.locator('.studio-print-workflow'),quick=root.getByRole('region',{name:'Composición rápida A4'});
+ await quick.getByRole('button',{name:'Preparar segundo lote'}).click();
+ await page.getByRole('dialog',{name:'Composición mixta'}).getByRole('button',{name:'Usar placas 10 × 10 y 8 × 8'}).click();
+ const add=page.getByRole('dialog',{name:'Agregar otro lote'});
+ await add.getByRole('button',{name:/Lote 8 cm/}).click();
+ await add.getByRole('button',{name:/Diseño pequeño/}).click();
+ await add.getByRole('button',{name:'Preparar 2 placas'}).click();
+ await quick.getByRole('button',{name:'Elegir lote base'}).click();
+ if(width<768){await root.getByRole('button',{name:'Selección directa',exact:true}).click();}
+ await root.getByRole('button',{name:/Seleccionar todas/}).click();
+ if(width<768){await root.getByRole('button',{name:'Siguiente: ajustes'}).click();await root.getByRole('button',{name:'Siguiente: revisar'}).click();}
+ const sheet=root.locator('.a4-sheet-preview').first(),base=sheet.locator('.card-plaque-10x10'),extra=sheet.locator('.card-plaque-8x8');
+ const coords=async group=>group.locator('[data-signature-obstacle="qr"]').evaluateAll(nodes=>nodes.map(n=>[n.style.left,n.style.top]));
+ const beforeBase=await coords(base),beforeExtra=await coords(extra);
+ const open=async()=>{await quick.getByRole('button',{name:'Editar QR'}).click({timeout:3000});return page.getByRole('dialog',{name:'Editor de posición QR'});};
+ let editor=await open();await editor.getByRole('button',{name:'Segundo lote',exact:true}).click();
+ const qr=editor.locator('[data-signature-obstacle="qr"]');await qr.waitFor();
+ const before=await qr.evaluate(n=>[n.style.left,n.style.top]);
+ const b=await qr.boundingBox();
+ if(width<768){
+  const cdp=await page.context().newCDPSession(page),x=b.x+b.width/2,y=b.y+b.height/2;
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for(let i=1;i<=5;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+i*3,y:y-i}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
+ }else{await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2+15,b.y+b.height/2-5,{steps:5});await page.mouse.up();}
+ assert.notDeepEqual(await qr.evaluate(n=>[n.style.left,n.style.top]),before,'large editor supports dragging directly');
+ assert.deepEqual(await coords(extra),beforeExtra,'sheet remains unchanged until save');
+ await editor.getByRole('button',{name:'Cancelar',exact:true}).click();
+ assert.deepEqual(await coords(extra),beforeExtra);
+ editor=await open();await editor.getByRole('button',{name:'Segundo lote',exact:true}).click();
+ await editor.getByRole('button',{name:'Desplazar QR a la derecha'}).click();
+ await editor.getByRole('button',{name:'Lote base',exact:true}).click();
+ await editor.getByRole('button',{name:'Desplazar QR hacia abajo'}).click();
+ assert.equal(await editor.getByText('2 ajustes pendientes de guardar').isVisible(),true);
+ assert.deepEqual(await coords(base),beforeBase);
+ assert.deepEqual(await coords(extra),beforeExtra);
+ await editor.getByRole('button',{name:'Guardar posición',exact:true}).click();
+ const savedExtra=await coords(extra);assert.notDeepEqual(savedExtra,beforeExtra);assert.deepEqual(savedExtra[0],savedExtra[1]);
+ const savedBase=await coords(base);assert.notDeepEqual(savedBase,beforeBase);
+ editor=await open();await editor.getByRole('button',{name:'Una tarjeta',exact:true}).click();
+ await editor.getByRole('button',{name:/TAG-EDITOR-SMALL0/}).click();
+ await editor.getByRole('button',{name:'Desplazar QR hacia arriba'}).click();
+ if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/qr-editor-'+width+'.png'});
+ const geo=await editor.evaluate(e=>{const b=e.getBoundingClientRect(),a=e.querySelector('.studio-qr-editor-footer').getBoundingClientRect(),c=e.querySelector('.studio-qr-editor-canvas').getBoundingClientRect();return {left:b.left,right:b.right,top:b.top,bottom:b.bottom,w:innerWidth,h:innerHeight,footerBottom:a.bottom,canvasRight:c.right,canvasLeft:c.left}});assert.ok(geo.left>=0&&geo.right<=geo.w&&geo.top>=0&&geo.bottom<=geo.h&&geo.footerBottom<=geo.bottom+2&&geo.canvasRight<=geo.right+1&&geo.canvasLeft>=geo.left-1,JSON.stringify(geo));
+ await editor.getByRole('button',{name:'Guardar posición',exact:true}).click();
+ const individual=await coords(extra);assert.notDeepEqual(individual[0],savedExtra[0]);assert.deepEqual(individual[1],savedExtra[1]);
+ assert.deepEqual(await coords(root.locator('#print-area-wrapper .card-plaque-8x8')),individual);
+ assert.equal(await sheet.locator('.card-plaque-10x10').count(),4);assert.equal(await sheet.locator('.card-plaque-8x8').count(),2);
+ editor=await open();await editor.getByRole('button',{name:'Una tarjeta',exact:true}).click();
+ await editor.getByRole('button',{name:/TAG-EDITOR-SMALL0/}).click();
+ await editor.getByRole('button',{name:'Usar posición del lote'}).click();
+ await editor.getByRole('button',{name:'Guardar posición',exact:true}).click();
+ assert.deepEqual(await coords(extra),savedExtra);
+ await page.reload();await page.getByText('Actividad reciente de tarjetas',{exact:true}).waitFor({timeout:20000});await nav('Estudio Impresión A4');
+ await quick.getByRole('button',{name:'Elegir lote base'}).click();
+ if(width<768)await root.getByRole('button',{name:'Selección directa',exact:true}).click();
+ await root.getByRole('button',{name:/Seleccionar todas/}).click();
+ await quick.getByRole('button',{name:'Preparar segundo lote'}).click();
+ const restored=page.getByRole('dialog',{name:'Agregar otro lote'});
+ await restored.getByRole('button',{name:/Lote 8 cm/}).click();await restored.getByRole('button',{name:/Diseño pequeño/}).click();await restored.getByRole('button',{name:'Agregar 2 placas a la hoja'}).click();
+ if(width<768)await root.getByRole('button',{name:'Siguiente: ajustes'}).click();
+ assert.deepEqual(await coords(base),savedBase,'base position survives reload even with a stored template layout');
+ assert.deepEqual(await coords(extra),savedExtra,'supplement position survives reload');
+ assert.ok(!actions.some(a=>['save','patchCard','markCardsExposed'].includes(a)));
+});
