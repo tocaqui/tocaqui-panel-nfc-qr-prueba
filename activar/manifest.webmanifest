@@ -6,8 +6,8 @@
   "scope": "/activar/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#e3ecf5",
-  "theme_color": "#24364c",
+  "background_color": "#0c1b2c",
+  "theme_color": "#10283e",
   "description": "Activación rápida de tarjetas NFC y QR TOCAQUI.",
   "icons": [
     {

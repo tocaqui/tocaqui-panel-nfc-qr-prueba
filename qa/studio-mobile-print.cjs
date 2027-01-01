@@ -372,7 +372,7 @@ test('night-grid dashboard emphasizes the primary total and keeps all KPI action
   assert.equal(await primary.locator('.premium-kpi').count(),4);
   assert.equal(await page.locator('.studio-dashboard-secondary .premium-kpi').count(),6);
   assert.equal(await page.locator('.dashboard-actions>button').count(),5);
-  if(width<768)for(const b of await page.locator('.dashboard-actions>button').all()){const icon=await b.locator('div').first().boundingBox(),label=await b.locator('h3').boundingBox();assert.ok(icon.y+icon.height<=label.y+1,'icon overlaps title');}
+  if(width<768)for(const b of await page.locator('.dashboard-actions>button').all()){const icon=await b.locator('div').first().boundingBox(),label=await b.locator('h3').boundingBox();assert.ok(label.x-icon.x-icon.width>=7,'icon must be horizontally separated from title');}
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   if(process.env.STUDIO_SCREENSHOTS)await page.screenshot({path:process.env.STUDIO_SCREENSHOTS+'/night-'+width+'.png',fullPage:true});
   await first.click();await page.getByText('Gestión de Tarjetas',{exact:true}).first().waitFor();

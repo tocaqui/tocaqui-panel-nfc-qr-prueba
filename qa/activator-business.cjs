@@ -16,12 +16,14 @@ async function fixture(t, width) {
   page.on('pageerror', e => errors.push(String(e)));
   await page.route('**/*', route => {
     if (route.request().url().includes('/assets/jsQR.min.js'))return route.fulfill({path:require('node:path').join(__dirname,'../activar/assets/jsQR.min.js'),contentType:'text/javascript'});
+    if (route.request().url().includes('/tocaqui-night-grid.css'))return route.fulfill({path:require('node:path').join(__dirname,'../tocaqui-night-grid.css'),contentType:'text/css'});
     if (route.request().url().includes('/dashboard.css'))return route.fulfill({path:require('node:path').join(__dirname,'../activar/dashboard.css'),contentType:'text/css'});
     if (route.request().url().includes('/assets/icons.css'))return route.fulfill({path:require('node:path').join(__dirname,'../activar/assets/icons.css'),contentType:'text/css'});
     if (route.request().url().includes('/dashboard.js'))return route.fulfill({path:require('node:path').join(__dirname,'../activar/dashboard.js'),contentType:'text/javascript'});
     if (route.request().url().includes('/activation-safety.js'))return route.fulfill({path:require('node:path').join(__dirname,'../activar/activation-safety.js'),contentType:'text/javascript'});
     if (route.request().url().includes('/destinations.js'))return route.fulfill({path:require('node:path').join(__dirname,'../destinations.js'),contentType:'text/javascript'});
     if (route.request().url() === 'http://localhost/activar/') return route.fulfill({ contentType: 'text/html', body: html });
+    const u=new URL(route.request().url());const f=require('node:path').join(__dirname,'..',u.pathname);if(u.hostname==='localhost'&&require('node:fs').existsSync(f)&&require('node:fs').statSync(f).isFile())return route.fulfill({path:f});
     if (route.request().method() !== 'GET') external.push(route.request().url());
     return route.abort();
   });
@@ -433,4 +435,32 @@ test('Transferencia: formulario validado, cambio de negocio borra datos, guarda 
  assert.equal(saved.trackingCode,'TAG-FIXTURE01');assert.equal(saved.functionType,'custom_url');assert.equal(saved.destinationType,'transfer');assert.match(saved.dynamicUrl,/^https:\/\/go.tocaqui.store\/transferencia\/#/);
  assert.equal(require('../destinations.js').parseTransferUrl(saved.dynamicUrl).business,'Otro negocio');
  assert.equal(require('../destinations.js').parseTransferUrl(saved.dynamicUrl).account,'000123456789');
+});
+
+test('Activator operational night palette spans selection, verification, destination dialogs and history',async t=>{
+ for(const width of [320,390]){
+  const page=await fixture(t,width);
+  const dark=async selector=>{
+   const bg=await page.locator(selector).evaluate(e=>getComputedStyle(e).backgroundColor);
+   const nums=bg.match(/[\d.]+/g)?.map(Number)||[];assert.ok(nums.length>=3&&nums.slice(0,3).every(x=>x<100),selector+': '+bg);
+  };
+  const shot=async suffix=>{if(process.env.ACTIVATOR_SCREENSHOTS)await page.screenshot({path:process.env.ACTIVATOR_SCREENSHOTS+'/all-activator-'+suffix+'-'+width+'.png',fullPage:true})};
+  await dark('#businessPanel');await dark('#businessSearch');assert.equal(await page.locator('#businessSearch').evaluate(e=>getComputedStyle(e,'::placeholder').color),'rgb(167, 191, 210)');await shot('business');
+  await search(page,'Local de ensayo');
+  await dark('#cardPanel');await page.locator('#openCardChoices').click();await dark('#studioCardDialog');await dark('#cards');
+  await shot('cards');await page.locator('[data-card="TAG-FIXTURE01"]').click();
+  await dark('#configPanel');await dark('#nfcReadUrl');assert.equal(await page.locator('#nfcReadUrl').evaluate(e=>getComputedStyle(e,'::placeholder').color),'rgb(167, 191, 210)');
+  await page.locator('#advancedActivation summary').click();
+  await page.locator('[data-dest="wifi_guest"]').click();await dark('#wifiSsid');await shot('wifi');
+  await page.locator('[data-dest="transfer"]').click();await dark('#transferHolder');await shot('transfer');
+  await page.locator('#transferType').click();await dark('#pickerOverlay');await dark('#pickerOverlay .choice:first-child');await shot('picker');
+  await page.locator('#pickerClose').click();
+  assert.equal(await page.locator('#activateBtn').isEnabled(),false);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  await page.evaluate(()=>{window.state.recent=[{business:'Negocio ficticio',card:'TQ-000123',destination:'Google Reseñas',at:Date.now()}];window.renderAll()});
+  await page.locator('#recentToggle').click();await page.locator('#recentList .recent-item').first().click();
+  await dark('#recentDetail');await shot('history');
+  await page.locator('#recentDetail button[type=submit]').click();
+  await page.close();
+ }
 });
