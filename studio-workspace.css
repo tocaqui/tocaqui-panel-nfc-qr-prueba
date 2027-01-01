@@ -674,3 +674,10 @@ html[data-tq-theme=light] .tq-library-detail-actions .tq-library-delete{color:#a
 .tq-global-dialog:has(.studio-qr-editor){top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;margin:0!important;transform:translate(-50%,-50%)!important}
 @media(min-width:351px) and (max-width:430px){.studio-qr-editor-canvas[data-format="plaque-8x8"] [data-qr-editor-card]{zoom:.92}.studio-qr-editor-canvas[data-format="plaque-10x10"] [data-qr-editor-card]{zoom:.79}}
 @media(max-width:350px){.studio-qr-editor-canvas[data-format="plaque-8x8"] [data-qr-editor-card]{zoom:.82}}
+.studio-qr-editor-size{display:grid;gap:3px;padding:6px 9px;background:var(--studio-raised);border:1px solid var(--studio-line);border-radius:10px}
+.studio-qr-editor-size-label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700}
+.studio-qr-editor-size-label output{font-size:12px;color:var(--studio-blue);font-variant-numeric:tabular-nums}
+.studio-qr-editor-size-row{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:10px;align-items:center}
+.studio-qr-editor-size-row button{height:40px;border:1px solid var(--studio-line);border-radius:8px;background:var(--studio-bg);font-size:23px;line-height:1;font-weight:600;color:var(--studio-text)}
+.studio-qr-editor-size-row button:disabled{opacity:.35}
+.studio-qr-editor-size-row input{width:100%;min-width:0;min-height:36px;accent-color:#22d3ee;cursor:pointer}
