@@ -159,8 +159,8 @@ begin
  end if;
  card_id=p_card->>'id';
  if card_id is null or card_id !~ '^TAG-[A-Z0-9]{5,32}$' then raise exception 'Invalid card ID'; end if;
- if p_card->>'status'<>'active' or p_card->>'functionType' not in ('google_review','review_gate','custom_url') then raise exception 'Invalid card configuration'; end if;
- if p_card->>'dynamicUrl' !~ '^https://' or length(p_card->>'dynamicUrl')>2048 then raise exception 'Invalid destination'; end if;
+ if p_card->>'status' is distinct from 'active' or coalesce(p_card->>'functionType','') not in ('google_review','review_gate','custom_url') then raise exception 'Invalid card configuration'; end if;
+ if coalesce(p_card->>'dynamicUrl','') !~ '^https://' or length(p_card->>'dynamicUrl')>2048 then raise exception 'Invalid destination'; end if;
  if p_card->>'functionType' in ('google_review','review_gate') and (p_card->>'placeId' is null or length(p_card->>'placeId')<8) then raise exception 'Place ID required'; end if;
  perform pg_catalog.set_config('tocaqui.device_activation_verified','yes',true);
    perform pg_catalog.set_config('tocaqui.device_activation_owner',d.owner_id::text,true);
@@ -252,14 +252,14 @@ begin
       continue;
     end if;
 
-    if item->>'status' <> 'active'
-       or item->>'functionType' not in ('google_review','review_gate','custom_url') then
+    if item->>'status' is distinct from 'active'
+       or coalesce(item->>'functionType','') not in ('google_review','review_gate','custom_url') then
       failures := failures || jsonb_build_array(jsonb_build_object('id',card_id,'error','Invalid card configuration'));
       failure_count := failure_count + 1;
       continue;
     end if;
 
-    if item->>'dynamicUrl' !~ '^https://' or length(item->>'dynamicUrl') > 2048 then
+    if coalesce(item->>'dynamicUrl','') !~ '^https://' or length(item->>'dynamicUrl') > 2048 then
       failures := failures || jsonb_build_array(jsonb_build_object('id',card_id,'error','Invalid destination'));
       failure_count := failure_count + 1;
       continue;
@@ -763,4 +763,46 @@ grant execute on function public.tocaqui_device_activate(text,text,jsonb),
  public.tocaqui_device_claim_handoff_session(text),
  public.tocaqui_device_login(text,text,text),
  public.tocaqui_personal_card_action(text,text,text,jsonb) to service_role;
+-- BEGIN OWNER SCOPED SAVE
+-- Make writes atomic and bind owner to the live workshop session, not caller input.
+create or replace function public.tocaqui_workshop_save_owned(p_session text,p_kind text,p_items jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare a jsonb; v_owner uuid; v_table text; v_count integer; v_saved jsonb;
+begin
+ a:=public.tocaqui_workshop_session_assurance(p_session);
+ if a is null then return jsonb_build_object('ok',false,'error','Sesión vencida'); end if;
+ v_owner:=(a->>'owner_id')::uuid;
+ v_table:=case p_kind when 'cards' then 'tocaqui_admin_qr_cards'
+  when 'clients' then 'tocaqui_admin_qr_clients'
+  when 'templates' then 'tocaqui_admin_qr_templates' end;
+ if v_table is null or jsonb_typeof(p_items) is distinct from 'array' then
+  return jsonb_build_object('ok',false,'error','Datos inválidos'); end if;
+ if jsonb_array_length(p_items)>500 or exists(
+   select 1 from jsonb_array_elements(p_items) x
+   where jsonb_typeof(x) is distinct from 'object'
+   or jsonb_typeof(x->'id') is distinct from 'string'
+   or length(x->>'id')>120
+ ) then return jsonb_build_object('ok',false,'error','Datos inválidos'); end if;
+ begin
+  execute format(
+   'with saved as (
+      insert into public.%I as target(id,owner_id,data)
+      select x->>''id'', $1, x from jsonb_array_elements($2) x
+      on conflict(id) do update set data=excluded.data
+      where target.owner_id=excluded.owner_id
+      returning data
+    ) select count(*)::integer,coalesce(jsonb_agg(data),''[]''::jsonb) from saved',v_table)
+  into v_count,v_saved using v_owner,p_items;
+  if v_count<>jsonb_array_length(p_items) then
+   raise exception 'No se pudo guardar' using errcode='42501';
+  end if;
+ exception when insufficient_privilege or unique_violation or cardinality_violation or check_violation then
+  return jsonb_build_object('ok',false,'error','No se pudo guardar');
+ end;
+ return jsonb_build_object('ok',true,'count',v_count,'item',case when v_count=1 then v_saved->0 else null end);
+end $$;
+revoke all on function public.tocaqui_workshop_save_owned(text,text,jsonb) from public,anon,authenticated;
+grant execute on function public.tocaqui_workshop_save_owned(text,text,jsonb) to service_role;
+-- END OWNER SCOPED SAVE
+
 commit;

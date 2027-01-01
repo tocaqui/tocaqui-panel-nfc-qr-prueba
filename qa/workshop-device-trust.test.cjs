@@ -147,3 +147,41 @@ test('removing the last factor does not resurrect existing MFA-backed device cre
  assert.equal(await rpc(db,'tocaqui_workshop_device_assurance',[device,owner]),false);
  assert.equal(await rpc(db,'tocaqui_workshop_session_assurance',[session]),null);
 });
+test('five wrong PIN attempts lock even the correct PIN, while an unknown device cannot increment the owner counter',async t=>{
+ const db=await setup(t);
+ for(let i=0;i<5;i++){
+   const denied=await rpc(db,'tocaqui_device_login',[credential,'9999','c'.repeat(64)]);
+   assert.equal(denied.ok,false);
+ }
+ assert.equal(await result(db,'select failures=5 and locked_until>now() result from public.tocaqui_admin_qr_pins'),true);
+ assert.equal((await login(db)).ok,false);
+ for(let i=0;i<3;i++)assert.equal((await login(db,'f'.repeat(64))).ok,false);
+ assert.equal(await result(db,'select failures result from public.tocaqui_admin_qr_pins'),5);
+ await db.exec("update public.tocaqui_admin_qr_pins set locked_until=now()-interval '1 second'");
+ assert.equal((await login(db)).ok,true);
+ assert.equal(await result(db,'select failures result from public.tocaqui_admin_qr_pins'),0);
+});
+test('a valid session cannot activate or administer another owner card, preserving data and ownership',async t=>{
+ const db=await setup(t);
+ await db.query("insert into public.tocaqui_admin_qr_cards(id,owner_id,data) values('TAG-FOREIGN',$1,$2)",[other,JSON.stringify({id:'TAG-FOREIGN',trackingCode:'TAG-FOREIGN',status:'pending'})]);
+ const card={id:'TAG-FOREIGN',status:'active',functionType:'custom_url',dynamicUrl:'https://example.test'};
+ await db.exec('set role service_role');
+ assert.equal((await rpc(db,'tocaqui_device_activate_session',[session,JSON.stringify(card)])).ok,false);
+ assert.equal((await rpc(db,'tocaqui_personal_card_action',['adminStatus','TAG-FOREIGN',session,'{}'])).ok,false);
+ const bulk=await rpc(db,'tocaqui_device_activate_bulk',[credential,pin,JSON.stringify([card])]);
+ assert.equal(bulk.successCount,0);
+ await db.exec('reset role');
+ assert.equal(await result(db,"select owner_id = $1 and data->>'status'='pending' result from public.tocaqui_admin_qr_cards where id='TAG-FOREIGN'",[other]),true);
+});
+test('legacy single and batch activation reject incomplete card payload rather than setting active with null destination',async t=>{
+ const db=await setup(t);
+ await db.exec('set role service_role');
+ for(const bad of [{id:'TAG-TEST01',status:'active',functionType:'custom_url'},{id:'TAG-TEST01',status:'active',dynamicUrl:'https://example.test'},{id:'TAG-TEST01',functionType:'custom_url',dynamicUrl:'https://example.test'}]){
+  let single;try{single=await rpc(db,'tocaqui_device_activate',[credential,pin,JSON.stringify(bad)])}catch(e){assert.match(e.message,/Invalid/);single={ok:false}}
+  assert.equal(single.ok,false);
+  const batch=await rpc(db,'tocaqui_device_activate_bulk',[credential,pin,JSON.stringify([bad])]);
+  assert.equal(batch.successCount,0);
+ }
+ await db.exec('reset role');
+ assert.equal(await result(db,"select data->>'status' result from public.tocaqui_admin_qr_cards where id='TAG-TEST01'"),'pending');
+});

@@ -64,3 +64,16 @@ test('verified owner account establishes trust before issuing a session; failed 
  else {assert.ok(calls.includes('delete:tocaqui_admin_authorized_devices'));assert.equal(out.data.session,undefined)}
  }
 });
+test('every privileged workshop action denies missing or revoked session before any business table read or write',async()=>{
+ const src=readFileSync(join(__dirname,'../supabase/functions/tocaqui-private-workshop/index.ts'),'utf8');
+ const actions=Array.from(new Set([...src.matchAll(/action==="([^"]+)"/g)].map(m=>m[1]).concat(['createBatchReservation','manageReservation','manageBatch']))).filter(a=>!['accountLogin','login','resume','claimActivationHandoffFast'].includes(a));
+ assert.ok(actions.length>25);
+ const calls=[];
+ const db={from:()=>{throw Error('private table accessed')},rpc:async(fn)=>{calls.push(fn);assert.equal(fn,'tocaqui_workshop_session_assurance');return {data:null}}};
+ const workshop=edge('tocaqui-private-workshop',db);
+ for(const action of actions){
+  assert.equal((await workshop({action})).status,401,action+' missing session');
+  assert.equal((await workshop({action,session:token,ownerId:uid})).status,401,action+' revoked session');
+ }
+ assert.equal(calls.length,actions.length);
+});

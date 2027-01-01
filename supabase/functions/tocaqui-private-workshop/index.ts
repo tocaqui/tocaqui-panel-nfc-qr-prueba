@@ -458,17 +458,17 @@ Deno.serve(async req=>{
   const kind=String(body.kind||"") as keyof typeof tables;
   const item=body.item;
   if(!tables[kind]||!item||typeof item!=="object"||typeof item.id!=="string"||item.id.length>120)return reply({ok:false,error:"Datos inválidos"},400);
-  const row={id:item.id,owner_id:owner,data:item};
-  const {data,error}=await db.from(tables[kind]).upsert(row,{onConflict:"id"}).select("id,data").single();
-  if(error||!data)return reply({ok:false,error:"No se pudo guardar"},409);
-  return reply({ok:true,item:{...data.data,id:data.id}});
+  const {data,error}=await db.rpc("tocaqui_workshop_save_owned",{p_session:session,p_kind:kind,p_items:[item]});
+  if(error||!data?.ok||!data.item)return reply({ok:false,error:"No se pudo guardar"},409);
+  return reply({ok:true,item:data.item});
  }
  if(action==="save"){
   const kind=String(body.kind||"") as keyof typeof tables;const items=body.items;
   if(!tables[kind]||!Array.isArray(items)||items.length>500||items.some((x:any)=>!x||typeof x!=="object"||typeof x.id!=="string"||x.id.length>120))return reply({ok:false,error:"Datos inválidos"},400);
-  const rows=items.map((x:any)=>({id:x.id,owner_id:owner,data:x}));
-  if(rows.length){const {error}=await db.from(tables[kind]).upsert(rows,{onConflict:"id"});if(error)return reply({ok:false,error:"No se pudieron guardar los datos"},409);}
-  return reply({ok:true,count:rows.length});
+  if(!items.length)return reply({ok:true,count:0});
+  const {data,error}=await db.rpc("tocaqui_workshop_save_owned",{p_session:session,p_kind:kind,p_items:items});
+  if(error||!data?.ok)return reply({ok:false,error:"No se pudieron guardar los datos"},409);
+  return reply({ok:true,count:data.count});
  }
  if(action==="activateCard"){
   const input=body.card;
